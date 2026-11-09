@@ -189,6 +189,15 @@ test('全部环境探索使用各自物件或出口，特写与结局模式不�
     const state = { ...base, scene, flags: { ...base.flags, checkedIn: true, firstNightSlept: true } };
     assert.ok(present(state).groups.some(group => group.anchor), `${scene} 缺少图内入口`);
   }
+  // 林间道路朝村庄延伸：去遗迹是路面前的画中热点，回旅馆是身后方向的左侧画外出口。
+  const road = { ...base, scene: 'forestRoad', forestSteps: 5 };
+  const roadBack = actionGroup(road, 'road-to-inn');
+  const roadAhead = actionGroup(road, 'road-to-ruins');
+  assert.equal(roadBack.kind, 'exit');
+  assert.equal(roadBack.edge, 'left');
+  assert.equal(roadBack.anchor, undefined);
+  assert.equal(roadAhead.kind, 'exit');
+  assert.ok(roadAhead.anchor, '前往遗迹应在画中');
   for (const scene of ['escape', 'drownedEnding', 'checkoutEnding', 'innkeeperEnding']) {
     assert.equal(present({ ...base, scene }).mode, 'ending');
     assert.deepEqual(present({ ...base, scene }).groups, []);

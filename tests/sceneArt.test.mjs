@@ -43,7 +43,7 @@ test('夜间门前近景与林中远景区分，进入后返回门前恢复原�
   assert.equal(artForScene(follow(entrance, 'enter')).src, '/scenes/reception-attended.webp');
 });
 
-test('清晨与衰老分别作用于森林远景和门前近景，进门只重置衰老不重置时间', () => {
+test('清晨与衰老分别作用于森林远景和门前近景，门前四态各用正式图且不再回退远景', () => {
   // 森林远景：衰老与清晨叠加时仍用衰老的清晨图。
   let state = follow(createGame(), 'walk', 'walk', 'walk', 'walk', 'walk');
   assert.equal(state.scene, 'forest');
@@ -51,32 +51,32 @@ test('清晨与衰老分别作用于森林远景和门前近景，进门只重�
   assert.equal(artForScene({ ...state, time: 'morning' }).src, '/scenes/forest-inn-aged-morning.webp');
   assert.equal(artForScene({ ...state, time: 'morning' }).age, 2);
 
-  // 门前近景：不再回退成森林远景，清晨与衰老都在门前机位上换图（新图到位前为占位）。
+  // 门前近景：昼夜 × 衰老各用同机位的正式图，不再回退成森林远景。
   const base = createGame();
   const morning = { ...base, scene: 'entrance', time: 'morning' };
-  assert.equal(artForScene(morning).src, '/scenes/inn-entrance.webp');
-  assert.notEqual(artForScene(morning).src, '/scenes/forest-inn-morning.webp');
+  assert.equal(artForScene(morning).src, '/scenes/inn-entrance-morning.webp');
   const aged = { ...base, scene: 'entrance', forestSteps: 8 };
-  assert.equal(artForScene(aged).src, '/scenes/inn-entrance.webp');
+  assert.equal(artForScene(aged).src, '/scenes/inn-entrance-aged.webp');
   assert.equal(artForScene(aged).age, 3);
   const agedMorning = { ...aged, time: 'morning' };
-  assert.equal(artForScene(agedMorning).src, '/scenes/inn-entrance.webp');
+  assert.equal(artForScene(agedMorning).src, '/scenes/inn-entrance-aged-morning.webp');
   assert.equal(artForScene(agedMorning).age, 3);
-  // 进过旅馆后衰老归零，但清晨时间保持。
+  // 进过旅馆后衰老归零，但清晨时间保持；夜间回到原始门前图。
   const returned = { ...agedMorning, flags: { ...base.flags, enteredInn: true } };
   assert.equal(returned.time, 'morning');
   assert.equal(artForScene(returned).age, 0);
-  assert.equal(artForScene(returned).src, '/scenes/inn-entrance.webp');
+  assert.equal(artForScene(returned).src, '/scenes/inn-entrance-morning.webp');
+  assert.equal(artForScene({ ...returned, time: 'night' }).src, '/scenes/inn-entrance.webp');
   // 原有的清晨井边映射保持：门前改动不应影响其他清晨变体。
   assert.equal(artForScene({ ...base, scene: 'well', time: 'morning' }).src, '/scenes/well-morning.webp');
 });
 
-test('林间道路夜/晨映射到既有占位图，新图到位前不阻塞场景', () => {
+test('林间道路夜/晨各自使用正式图，两张图互不相同', () => {
   const base = createGame();
   const night = artForScene({ ...base, scene: 'forestRoad' });
   const morning = artForScene({ ...base, scene: 'forestRoad', time: 'morning' });
-  assert.equal(night.src, '/scenes/forest-inn.webp');
-  assert.equal(morning.src, '/scenes/forest-inn-morning.webp');
+  assert.equal(night.src, '/scenes/forest-road-night.webp');
+  assert.equal(morning.src, '/scenes/forest-road-morning.webp');
   assert.notEqual(night.src, morning.src);
   for (const art of [night, morning]) {
     assert.equal(art.age, 0);

@@ -80,10 +80,12 @@ const definitions: Record<SceneId, PresentationDefinition> = {
   entrance: frame("entrance", "environment",
     exit("inn-door", "旅馆木门", ["enter"], 47, 51, 15, 38), exit("well-road", "门旁水井", ["well"], 93, 55, 9, 16),
     exit("forest-road", "林间小路", ["walk", "keep-walking"], 50, 91, 34, 14), ruinsRoad),
-  // 林间道路：旅馆近处与村庄遗迹之间的过渡场景；坐标按新图首轮校准，图未到位前为暂定值。
+  // 林间道路：旅馆近处与村庄遗迹之间的过渡场景。
+  // 道路朝村庄方向延伸；因此“前往遗迹”是路面前方的画中热点，“回旅馆”是身后方向的左侧画外出口。
+  // 坐标按 forest-road-night/morning 实图校准：道路弯向画面右中部的 77%,54% 一带。
   forestRoad: frame("forestRoad", "environment",
-    exit("road-back", "回旅馆近处", ["road-to-inn"], 24, 80, 26, 26),
-    exit("road-ahead", "前往村庄遗迹", ["road-to-ruins"], 62, 44, 24, 24)),
+    toward("left", exit("road-back", "回旅馆近处", ["road-to-inn"])),
+    exit("road-ahead", "沿路前往村庄遗迹", ["road-to-ruins"], 77, 54, 18, 14)),
   escape: frame("forest", "ending"),
   ruins: frame("ruins", "environment",
     object("ruin-house", "半塌的小屋", ["house"], 16, 36, 28, 38),
