@@ -4,7 +4,8 @@ type ArtId = "forest" | "ruins" | "well" | "reception" | "guestRoom" | "upstairs
   | "neighborRoom" | "groundHall" | "kitchen" | "banquet" | "basement"
   | "entrance" | "receptionAttended" | "hallPortrait" | "ruinsPortrait" | "registry"
   | "adultPhoto" | "breakfast" | "kitchenMorning" | "basementFlesh"
-  | "forestMorning" | "forestAgedMorning" | "ruinsNight" | "wellMorning" | "neighborNight" | "upstairsHallNight" | "underwater";
+  | "forestMorning" | "forestAgedMorning" | "ruinsNight" | "wellMorning" | "neighborNight" | "upstairsHallNight" | "underwater"
+  | "entranceMorning" | "entranceAged" | "entranceAgedMorning" | "forestRoadNight" | "forestRoadMorning";
 export type SceneTone = "frost" | "stone" | "hearth" | "ember" | "deep";
 
 interface ArtDefinition { src: string; alt: string; caption: string; tone: SceneTone }
@@ -38,11 +39,18 @@ const artwork: Record<ArtId, ArtDefinition> = {
   neighborNight: { src: "/scenes/neighbor-room-night.webp", alt: "没有亮灯的隔壁客房，床头有半杯水，靠墙衣柜虚掩，房里没有看见人。", caption: "二楼 · 夜里的隔壁客房", tone: "stone" },
   upstairsHallNight: { src: "/scenes/upstairs-hall-night.webp", alt: "夜间二楼长廊有数扇客房门，近处一扇虚掩，门内没有灯光；远处是下行楼梯。", caption: "二楼 · 夜间客房长廊", tone: "stone" },
   underwater: { src: "/scenes/basement-underwater.webp", alt: "地下室暗水包围视线，模糊水纹与气泡之间看不清出口，也看不清任何人的身份。", caption: "地下室 · 水下的黑暗", tone: "deep" },
+  // 新图由用户用 GPT 生成（简报见 docs/tasks/2026-11-09-v0.2.1-美术生成简报.md）。
+  // 图未到位前临时沿用既有同机位图片，保证场景与热点可用；换成正式图时只改 src。
+  entranceMorning: { src: "/scenes/inn-entrance.webp", alt: "清晨的旅馆门前，覆雪石阶通向厚木门，石拱两侧还挂着熄灭的灯。", caption: "旅馆外 · 清晨门前", tone: "frost" },
+  entranceAged: { src: "/scenes/inn-entrance.webp", alt: "雪夜旅馆门前，木门和石拱显出多年的风蚀，门内仍透出暖光。", caption: "旅馆外 · 衰老的门前", tone: "frost" },
+  entranceAgedMorning: { src: "/scenes/inn-entrance.webp", alt: "清晨的旅馆门前，门框剥漆、屋檐破损，石阶上覆着新雪。", caption: "旅馆外 · 清晨衰老的门前", tone: "frost" },
+  forestRoadNight: { src: "/scenes/forest-inn.webp", alt: "雪夜的林间道路，两侧是覆雪的云杉与低矮岩石，旧车辙伸向林深处。", caption: "旅馆外 · 林间道路", tone: "frost" },
+  forestRoadMorning: { src: "/scenes/forest-inn-morning.webp", alt: "清晨的林间道路，雪地上留着压过的车辙与脚印，通向林深处。", caption: "旅馆外 · 清晨林间道路", tone: "frost" },
 };
 
 // 环境调查共用画面；肖像、合影等特写只在实际观察节点出现。
 export const sceneArtwork: Record<SceneId, ArtId> = {
-  arrival: "forest", forest: "forest", entrance: "entrance", escape: "forest",
+  arrival: "forest", forest: "forest", forestRoad: "forestRoadNight", entrance: "entrance", escape: "forest",
   ruins: "ruins", tiredSearch: "ruins", ringFind: "ruins", ringUncovered: "ruins", portrait: "ruinsPortrait", doorplates: "ruins",
   well: "well", ropeSlips: "well", ropeOnWindlass: "well", ropeWrapped: "well", ropeWoundOnce: "well", ropeWoundTwice: "well", ringDropped: "well", silverKey: "well",
   reception: "reception", emptyDesk: "reception", newGuest: "reception", innkeeperEnding: "reception", hallPortrait: "hallPortrait", registry: "registry", checkIn: "registry", keyHandover: "receptionAttended", cabinet: "reception", photoFind: "adultPhoto", deskDrawer: "reception",
@@ -67,14 +75,28 @@ export function artForScene(state: GameState | null): SceneArt {
   }
   if (state && id === "ruins" && state.time === "night") return { ...artwork.ruinsNight, age: 0 };
   if (state && id === "well" && state.time === "morning") return { ...artwork.wellMorning, age: 0 };
+  if (state?.scene === "forestRoad" && state.time === "morning") return { ...artwork.forestRoadMorning, age: 0 };
   if (state && id === "upstairsHall" && !state.flags.firstNightSlept) return { ...artwork.upstairsHallNight, age: 0 };
   if (state && id === "neighborRoom" && !state.flags.firstNightSlept) return { ...artwork.neighborNight, age: 0 };
   const base = artwork[id];
-  if ((id !== "forest" && id !== "entrance") || !state) return { ...base, age: 0 };
+  // 门前近处始终用同机位的近景：只按昼夜 × 衰老换图，不再回退成森林远景。
+  // 正式图到位前 artwork 里几个变体暂用 inn-entrance.webp 占位，坐标沿用 47,51 / 93,55 / 50,91。
+  if (state && id === "entrance") {
+    const age = state.flags.enteredInn ? 0 : state.forestSteps >= 8 ? 3 : state.forestSteps >= 5 ? 2 : state.forestSteps >= 2 ? 1 : 0;
+    const morning = state.time === "morning";
+    const chosen = age >= 2
+      ? (morning ? artwork.entranceAgedMorning : artwork.entranceAged)
+      : (morning ? artwork.entranceMorning : artwork.entrance);
+    const caption = age >= 2
+      ? (morning ? "旅馆外 · 清晨衰老的门前" : "旅馆外 · 衰老的门前")
+      : (morning ? "旅馆外 · 清晨门前" : artwork.entrance.caption);
+    return { ...chosen, caption, age };
+  }
+  if (id !== "forest" || !state) return { ...base, age: 0 };
   const age = state.flags.enteredInn ? 0 : state.forestSteps >= 8 ? 3 : state.forestSteps >= 5 ? 2 : state.forestSteps >= 2 ? 1 : 0;
   const outdoor = state.time === "morning" ? artwork[age >= 2 ? "forestAgedMorning" : "forestMorning"]
     : age >= 2 ? { ...artwork.forest, src: "/scenes/forest-inn-aged.webp", alt: "同一片云杉林里，旅馆的木墙变旧，屋顶破损，有窗户被木板钉住。" } : base;
   const caption = age >= 2 ? age === 3 ? "云杉林 · 旅馆仿佛老去了许多年" : "云杉林 · 招牌与屋檐褪了色"
-    : age === 1 ? "旅馆外 · 门框开始剥漆" : id === "entrance" ? "旅馆外 · 门前" : outdoor.caption;
+    : age === 1 ? "旅馆外 · 门框开始剥漆" : outdoor.caption;
   return { ...outdoor, caption, age };
 }

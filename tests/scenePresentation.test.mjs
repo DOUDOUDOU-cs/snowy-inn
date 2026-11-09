@@ -76,7 +76,7 @@ test('真实门前到大厅调查及返回同属大厅空间，办理与画像�
 });
 
 test('同图动作和角色在场变化随真实可用选择更新，不显示未获得线索的追问', () => {
-  let state = follow(createGame(), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'go-reception');
+  let state = follow(createGame(), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'leave-room', 'go-reception');
   assert.equal(actionGroup(state, 'start-check-in'), undefined);
   assert.equal(actionGroup(state, 'confront-basement'), undefined);
   assert.ok(actionGroup(state, 'breakfast-offer'));
@@ -96,7 +96,22 @@ test('共享choice id按节点表达返回语义，特写动作不误称空间�
   const base = createGame();
   assert.equal(actionGroup({ ...base, scene: 'registry' }, 'start-check-in').kind, 'object');
   assert.equal(actionGroup({ ...base, scene: 'reception' }, 'start-check-in').kind, 'person');
-  assert.equal(actionGroup({ ...base, scene: 'guestRoom' }, 'back-reception').id, 'room-door');
+  // 每个客房只有一个房门动作，选中它就到走廊。
+  for (const scene of ['guestRoom', 'nightNoise', 'morningRoom', 'recoveryRoom', 'lingeringNight']) {
+    const state = { ...base, scene };
+    const door = present(state).groups.filter(group => group.id === 'room-door');
+    assert.equal(door.length, 1, `${scene} 房门热点`);
+    assert.equal(door[0].kind, 'exit');
+    assert.equal(door[0].choices.length, 1, `${scene} 房门只有一个动作`);
+    assert.equal(choose(state, door[0].choices[0].id).scene, 'hallway', `${scene} 出门到走廊`);
+  }
+  // 走廊的楼梯热点按昼夜承接“循声下楼”和“下楼回前台”，两者都通向楼下。
+  const nightHall = { ...base, scene: 'hallway', time: 'night' };
+  assert.equal(actionGroup(nightHall, 'follow-night-sound').id, 'stairs');
+  assert.equal(actionGroup(nightHall, 'go-reception'), undefined);
+  const morningHall = { ...base, scene: 'hallway', time: 'morning' };
+  assert.equal(actionGroup(morningHall, 'go-reception').id, 'stairs');
+  assert.equal(actionGroup(morningHall, 'follow-night-sound'), undefined);
   assert.equal(actionGroup({ ...base, scene: 'hallPortrait' }, 'back-reception').id, 'reception-return');
   assert.equal(present({ ...base, scene: 'neighborWater' }).mode, 'detail');
   assert.equal(present({ ...base, scene: 'wallVoice' }).mode, 'dialogue');
@@ -120,15 +135,18 @@ test('绳阵解开前后与旧状态缺省字段不漏行动，也不提前显�
   }
 });
 
-test('图像变体中门前锚点跟随远近景，空柜台不放人物热点', () => {
+test('门前清晨与衰老都用近景锚点，空柜台不放人物热点', () => {
   const base = createGame();
-  const morning = { ...base, scene: 'entrance', time: 'morning' };
-  assert.deepEqual(actionGroup(morning, 'enter').anchor, { x: 62, y: 46 });
-  // 远景里看不见水井：改为画面右侧的出口，而不是落在空地上的热区。
-  assert.equal(actionGroup(morning, 'well').anchor, undefined);
-  assert.equal(actionGroup(morning, 'well').edge, 'right');
-  const aged = { ...base, scene: 'entrance', forestSteps: 8 };
-  assert.deepEqual(actionGroup(aged, 'enter').anchor, { x: 62, y: 46 });
+  for (const variant of [
+    { time: 'night' }, { time: 'morning' },
+    { time: 'night', forestSteps: 8 }, { time: 'morning', forestSteps: 8 },
+  ]) {
+    const state = { ...base, scene: 'entrance', ...variant };
+    // 近景里门在正中、水井在右侧，都是画中可点区域，不再退成画外箭头或远景坐标。
+    assert.deepEqual(actionGroup(state, 'enter').anchor, { x: 47, y: 51 }, JSON.stringify(variant));
+    assert.deepEqual(actionGroup(state, 'well').anchor, { x: 93, y: 55 }, JSON.stringify(variant));
+    assert.equal(actionGroup(state, 'well').edge, undefined);
+  }
   const empty = { ...base, scene: 'reception', fusion: 5, flags: { ...base.flags, checkedIn: true, firstNightSlept: true, choseToStay: true, basementTruthSeen: true } };
   assert.equal(actionGroup(empty, 'confront-basement').anchor, undefined);
   assert.equal(actionGroup(empty, 'confront-basement').label, '柜台前交谈');

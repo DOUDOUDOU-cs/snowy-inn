@@ -43,22 +43,52 @@ test('夜间门前近景与林中远景区分，进入后返回门前恢复原�
   assert.equal(artForScene(follow(entrance, 'enter')).src, '/scenes/reception-attended.webp');
 });
 
-test('清晨室外图保留衰老结构，进入后返回只重置衰老，不重置时间', () => {
-  let state = follow(createGame(), 'walk', 'walk', 'walk', 'walk', 'walk', 'approach');
+test('清晨与衰老分别作用于森林远景和门前近景，进门只重置衰老不重置时间', () => {
+  // 森林远景：衰老与清晨叠加时仍用衰老的清晨图。
+  let state = follow(createGame(), 'walk', 'walk', 'walk', 'walk', 'walk');
+  assert.equal(state.scene, 'forest');
   assert.equal(artForScene(state).src, '/scenes/forest-inn-aged.webp');
-  state = follow(state, 'ruins', 'wait-morning', 'approach');
-  assert.equal(state.time, 'morning');
-  assert.equal(artForScene(state).src, '/scenes/forest-inn-aged-morning.webp');
-  assert.equal(artForScene(state).age, 2);
-  state = follow(state, 'enter', 'leave-inn');
-  assert.equal(artForScene(state).src, '/scenes/forest-inn-morning.webp');
-  assert.equal(artForScene(state).age, 0);
-  assert.equal(artForScene(follow(state, 'well')).src, '/scenes/well-morning.webp');
+  assert.equal(artForScene({ ...state, time: 'morning' }).src, '/scenes/forest-inn-aged-morning.webp');
+  assert.equal(artForScene({ ...state, time: 'morning' }).age, 2);
+
+  // 门前近景：不再回退成森林远景，清晨与衰老都在门前机位上换图（新图到位前为占位）。
+  const base = createGame();
+  const morning = { ...base, scene: 'entrance', time: 'morning' };
+  assert.equal(artForScene(morning).src, '/scenes/inn-entrance.webp');
+  assert.notEqual(artForScene(morning).src, '/scenes/forest-inn-morning.webp');
+  const aged = { ...base, scene: 'entrance', forestSteps: 8 };
+  assert.equal(artForScene(aged).src, '/scenes/inn-entrance.webp');
+  assert.equal(artForScene(aged).age, 3);
+  const agedMorning = { ...aged, time: 'morning' };
+  assert.equal(artForScene(agedMorning).src, '/scenes/inn-entrance.webp');
+  assert.equal(artForScene(agedMorning).age, 3);
+  // 进过旅馆后衰老归零，但清晨时间保持。
+  const returned = { ...agedMorning, flags: { ...base.flags, enteredInn: true } };
+  assert.equal(returned.time, 'morning');
+  assert.equal(artForScene(returned).age, 0);
+  assert.equal(artForScene(returned).src, '/scenes/inn-entrance.webp');
+  // 原有的清晨井边映射保持：门前改动不应影响其他清晨变体。
+  assert.equal(artForScene({ ...base, scene: 'well', time: 'morning' }).src, '/scenes/well-morning.webp');
+});
+
+test('林间道路夜/晨映射到既有占位图，新图到位前不阻塞场景', () => {
+  const base = createGame();
+  const night = artForScene({ ...base, scene: 'forestRoad' });
+  const morning = artForScene({ ...base, scene: 'forestRoad', time: 'morning' });
+  assert.equal(night.src, '/scenes/forest-inn.webp');
+  assert.equal(morning.src, '/scenes/forest-inn-morning.webp');
+  assert.notEqual(night.src, morning.src);
+  for (const art of [night, morning]) {
+    assert.equal(art.age, 0);
+    assert.ok(existsSync(join(process.cwd(), 'public', art.src.slice(1))), `${art.src} 不存在`);
+    assert.ok(art.alt.length > 12);
+    assert.ok(art.caption.length > 4);
+  }
 });
 
 test('前台人物随真实接待、早餐离柜与回归剧情切换', () => {
   const reception = follow(createGame(), 'approach', 'enter');
-  const morning = follow(reception, 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'go-reception');
+  const morning = follow(reception, 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'leave-room', 'go-reception');
   assert.equal(artForScene(reception).src, '/scenes/reception-attended.webp');
   assert.equal(artForScene(morning).src, '/scenes/reception-attended.webp');
   for (const breakfast of ['decline-breakfast', 'eat-breakfast', 'pretend-breakfast']) {
@@ -89,7 +119,7 @@ test('两幅肖像与成人合影只在实际调查节点显示，不因已获�
   assert.equal(artForScene(state).src, '/scenes/ruins.webp');
   state = follow(state, 'house');
   assert.equal(artForScene(state).src, '/scenes/ruins-family-portrait.webp');
-  state = follow(state, 'ruins', 'approach', 'enter');
+  state = follow(state, 'ruins', 'approach', 'road-to-inn', 'enter');
   assert.equal(artForScene(state).src, '/scenes/reception-attended.webp');
   state = follow(state, 'look-hall-portrait');
   assert.equal(artForScene(state).src, '/scenes/hall-portrait.webp');
@@ -146,7 +176,7 @@ test('第一夜走近虚掩房门仍显示暗长廊，入房才显示水杯和�
   const neighborRoom = follow(door, 'enter-neighbor');
   assert.equal(artForScene(neighborRoom).src, '/scenes/neighbor-room-night.webp');
   assert.notEqual(artForScene(neighborRoom).src, artForScene(door).src);
-  const morningHall = follow(guestRoom, 'lie-down', 'sleep', 'investigate');
+  const morningHall = follow(guestRoom, 'lie-down', 'sleep', 'leave-room');
   assert.equal(artForScene(morningHall).src, '/scenes/upstairs-hall.webp');
   assert.equal(artForScene(follow(morningHall, 'neighbor-door')).src, '/scenes/upstairs-hall.webp');
 });

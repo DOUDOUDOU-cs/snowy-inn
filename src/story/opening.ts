@@ -16,6 +16,8 @@ const walk: Choice = {
   },
 };
 const toInn: Choice = { id: "approach", text: "向旅馆走去", next: "entrance" };
+// 从旧村庄回旅馆先经过林间道路，保留 id 以免影响既有路线与存档语义。
+const toInnFromRuins: Choice = { ...toInn, next: "forestRoad" };
 const toRuins: Choice = { id: "ruins", text: "回到村庄遗迹", next: "ruins" };
 // 玩家已经见过足够多的变化后，可以把剩余的赶路合并为一次明确决定。
 const keepWalking: Choice = {
@@ -74,18 +76,18 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
       { id: "search", text: "强撑着调查一番", next: "tiredSearch" },
       { id: "rest", text: "稍作休息，再搜寻附近", next: "ringFind", available: current => !current.flags.ringFound },
       { id: "wait-morning", text: "在背风处休息到天亮", next: "ruins", apply: current => ({ ...current, day: current.day + 1, time: "morning", flags: { ...current.flags, ruinsSeen: true } }) },
-      state.flags.enteredInn ? { ...walk, text: "继续寻找出路" } : walk, keepWalking, toInn,
+      state.flags.enteredInn ? { ...walk, text: "继续寻找出路" } : walk, keepWalking, toInnFromRuins,
     ] : [
       { id: "house", text: state.flags.portraitSeen ? "再看看半塌的小屋" : "调查半塌的小屋", next: "portrait", apply: current => ({ ...addItem(current, "portrait"), flags: { ...current.flags, portraitSeen: true, ruinsSeen: true } }) },
       { id: "doorplates", text: "查看散落的门牌", next: "doorplates", apply: current => ({ ...current, flags: { ...current.flags, doorplatesSeen: true, ruinsSeen: true } }) },
       { id: "search-ring", text: "查看废墟中的亮点", next: "ringFind", available: current => !current.flags.ringFound },
-      state.flags.enteredInn ? { ...walk, text: "继续寻找出路" } : walk, keepWalking, toInn,
+      state.flags.enteredInn ? { ...walk, text: "继续寻找出路" } : walk, keepWalking, toInnFromRuins,
     ],
   }),
   tiredSearch: () => ({
     location: "村庄遗迹", title: "疲惫的侵扰",
     paragraphs: ["你试着沿墙摸索，可只能模模糊糊地感到石头硌着手掌。", "眼下的疲惫，让你无法再仔细分辨这里的东西。"],
-    choices: [{ id: "rest", text: "先找个背风的地方休息", next: "ruins" }, toInn],
+    choices: [{ id: "rest", text: "先找个背风的地方休息", next: "ruins" }, toInnFromRuins],
   }),
   ringFind: state => ({
     location: "村庄遗迹", title: "碎木之间的微光",
@@ -123,7 +125,19 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
       { id: "enter", text: "进入旅馆", next: "reception", apply: current => ({ ...current, flags: { ...current.flags, enteredInn: true, emilySawRing: current.flags.emilySawRing || hasItem(current, "ring") } }) },
       { ...walk, text: state.flags.enteredInn ? "沿来路试着离开" : "离开门前，继续赶路" },
       keepWalking,
-      { ...toRuins, available: current => current.forestSteps >= 3 },
+      { ...toRuins, next: "forestRoad", available: current => current.forestSteps >= 3 },
+    ],
+  }),
+  // 旅馆近处与村庄遗迹之间的常态过渡场景；夜/晨图由 GPT 生成，未到位前 sceneArt 用森林图占位。
+  forestRoad: state => ({
+    location: "旅馆外 · 林间道路",
+    title: state.time === "morning" ? "雪后的旧路" : "通往旧村的路",
+    paragraphs: state.time === "morning"
+      ? ["雪后的旧路比夜里清楚些。被压实的两道旧辙一直伸进林间，尽头被树影遮住。"]
+      : ["道路沿着一道缓坡伸进云杉之间。风从树梢上筛下细雪，脚下的旧辙冻得发硬。"],
+    choices: [
+      { id: "road-to-inn", text: "沿路回旅馆近处", next: "entrance" },
+      { id: "road-to-ruins", text: "沿路前往村庄遗迹", next: "ruins", available: current => current.forestSteps >= 3 || current.flags.ruinsSeen },
     ],
   }),
   well: state => {
@@ -286,7 +300,6 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     choices: [
       { id: "lie-down", text: "先躺下休息", next: "nightNoise" },
       { id: "investigate", text: "出去看看声音从哪里来", next: "hallway" },
-      { id: "back-reception", text: "下楼回到前台", next: "reception" },
     ],
   }),
   nightNoise: () => ({
@@ -298,11 +311,16 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     ],
   }),
   hallway: state => ({
-    location: "二楼 · 走廊", title: state.flags.firstNightSlept ? "白天的长廊" : "一排紧闭的门",
+    location: "二楼 · 房外走廊", title: state.flags.firstNightSlept ? "白天的长廊" : "一排紧闭的门",
     paragraphs: state.flags.firstNightSlept
       ? ["白天再看，走廊似乎比昨夜更长。大部分房门仍紧闭着。", "隔壁那扇门依旧虚掩，门缝里露出一线灯光。"]
       : ["走廊比想象中长。门一扇接着一扇，大多紧闭，墙上挂着保养得很好的肖像画。", "那阵挪动家具的声音停了。隔壁的一扇门却没有完全合拢。"],
-    choices: [{ id: "neighbor-door", text: "走近虚掩的房门", next: "neighborDoor" }, { id: "follow-night-sound", text: "沿楼梯寻找楼下的响动", next: "groundHall", available: current => current.time === "night" }, { id: "back-room", text: "回自己的房间", next: state.flags.firstNightSlept ? "morningRoom" : "guestRoom" }],
+    choices: [
+      { id: "neighbor-door", text: "走近虚掩的房门", next: "neighborDoor" },
+      { id: "follow-night-sound", text: "沿楼梯寻找楼下的响动", next: "groundHall", available: current => current.time === "night" },
+      { id: "go-reception", text: "沿楼梯下楼回前台", next: "reception", available: current => current.time === "morning" },
+      { id: "back-room", text: "回自己的房间", next: state.flags.firstNightSlept ? "morningRoom" : "guestRoom" },
+    ],
   }),
   neighborDoor: state => ({
     location: "二楼 · 隔壁", title: "虚掩的门",
@@ -346,9 +364,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
       ? ["你在旅馆里又过了一夜。醒来时，床头灯还亮着，窗外的雪也没有停。", "这里的安静让你渐渐熟悉。"]
       : ["你醒来时，床头灯还亮着。昨晚的响动已经停了，窗外的雪却还在下。", "登记簿上那些空白的退房日期，忽然又浮现在你眼前。"],
     choices: [
-      { id: "go-reception", text: "下楼回到前台", next: "reception" },
-      { id: "investigate", text: "去看看隔壁房间", next: "hallway" },
-      { id: "go-outside", text: "到旅馆外透口气", next: "entrance" },
+      { id: "leave-room", text: "推门到走廊上", next: "hallway" },
       { id: "rest-another-night", text: "结束白天，在客房安心睡一晚", next: "morningRoom", available: current => current.breakfast !== "unresolved", apply: current => ({ ...current, day: current.day + 1, time: "morning", fusion: Math.min(6, current.fusion + (current.flags.peacefulSleepUsed ? 0 : 1)), flags: { ...current.flags, peacefulSleepUsed: true } }) },
     ],
   }),
@@ -579,15 +595,13 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
       : ["你在自己的床上醒来，头很沉。昨夜的水、黑暗和那只手都像一场噩梦。", "被单的一角仍然潮湿，袖口还有一股地下室的气味。", state.fusion >= 3 ? "房间的摆设已经熟悉得像是你自己的家。" : "窗外仍在下雪，旅馆却比从前更让你安心。"],
     choices: [
       { id: "stay-one-more-night", text: "把湿衣晾好，再住一晚", next: "lingeringNight", available: current => current.fusion >= 4 && !current.flags.choseToStay, apply: current => ({ ...current, day: current.day + 1, time: "morning", fusion: Math.min(6, current.fusion + 1), flags: { ...current.flags, choseToStay: true } }) },
-      { id: "go-reception", text: "下楼回到前台", next: "reception" },
-      { id: "go-outside", text: "到旅馆外透口气", next: "entrance" },
-      { id: "investigate", text: "再去二楼走廊看看", next: "hallway" },
+      { id: "leave-room", text: "推门到走廊上", next: "hallway" },
     ],
   }),
   lingeringNight: () => ({
     location: "二楼 · 客房", title: "再留一夜",
     paragraphs: ["你把湿衣晾在床边。到傍晚时，衣角仍带着潮气。", "窗外的雪遮住了远处的路。你躺回床上，楼下有人走动，却没再分辨那是谁。", "一夜过去。醒来时，你知道从这里走到柜台需要转过几个弯。"],
-    choices: [{ id: "wake-after-stay", text: "沿熟悉的路下楼", next: "reception" }],
+    choices: [{ id: "leave-room", text: "沿熟悉的路走出客房", next: "hallway" }],
   }),
   drownedEnding: () => ({
     location: "地下室 · 水下", title: "再也没有浮上来",

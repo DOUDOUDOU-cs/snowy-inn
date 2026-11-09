@@ -14,7 +14,8 @@ function travel(records, ...ids) {
 }
 function readyWell() {
   return travel(startJourney(emptyRecords()), 'walk', 'walk', 'walk', 'rest', 'uncover-ring', 'take-ring',
-    'approach', 'well', 'drop-ring', 'leave-well', 'ruins', 'wait-morning', 'approach', 'well', 'pull-rope');
+    'approach', 'road-to-inn', 'well', 'drop-ring', 'leave-well', 'ruins', 'road-to-ruins', 'wait-morning',
+    'approach', 'road-to-inn', 'well', 'pull-rope');
 }
 
 test('井边小游戏沿真实投戒指及隔日路线进入，原文字步骤映射同一动作且只在提桶时获得钥匙', () => {

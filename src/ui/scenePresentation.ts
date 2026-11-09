@@ -49,7 +49,8 @@ const outdoors = toward("left", exit("outside", "旅馆外", ["leave-inn", "go-o
 const drawer = object("desk-drawer", "柜台抽屉", ["search-desk"], 30, 63, 16, 7);
 const cabinet = object("desk-cabinet", "柜台下的锁柜", ["inspect-cabinet", "unlock-cabinet"], 30, 75, 18, 12);
 // All departures use the visible door; a separate left-edge exit would cover its hit area.
-const roomDoor = exit("room-door", "房门 · 离开客房", ["investigate", "back-reception", "go-reception", "wake-after-stay", "go-outside"], 6, 48, 11, 66);
+// Every room now offers at most one door action, which immediately leads to the corridor.
+const roomDoor = exit("room-door", "房门 · 离开客房", ["investigate", "leave-room"], 6, 48, 11, 66);
 const bed = object("bed", "床边休息", ["lie-down", "sleep", "rest-another-night", "stay-one-more-night"], 82, 60, 26, 44);
 const neighborReturn = toward("left", exit("neighbor-return", "回到隔壁客房", ["back-neighbor", "leave-neighbor-water"]));
 const hallwayReturn = toward("left", exit("hallway-return", "二楼走廊", ["back-hallway"]));
@@ -79,6 +80,10 @@ const definitions: Record<SceneId, PresentationDefinition> = {
   entrance: frame("entrance", "environment",
     exit("inn-door", "旅馆木门", ["enter"], 47, 51, 15, 38), exit("well-road", "门旁水井", ["well"], 93, 55, 9, 16),
     exit("forest-road", "林间小路", ["walk", "keep-walking"], 50, 91, 34, 14), ruinsRoad),
+  // 林间道路：旅馆近处与村庄遗迹之间的过渡场景；坐标按新图首轮校准，图未到位前为暂定值。
+  forestRoad: frame("forestRoad", "environment",
+    exit("road-back", "回旅馆近处", ["road-to-inn"], 24, 80, 26, 26),
+    exit("road-ahead", "前往村庄遗迹", ["road-to-ruins"], 62, 44, 24, 24)),
   escape: frame("forest", "ending"),
   ruins: frame("ruins", "environment",
     object("ruin-house", "半塌的小屋", ["house"], 16, 36, 28, 38),
@@ -119,7 +124,7 @@ const definitions: Record<SceneId, PresentationDefinition> = {
   recoveryRoom: frame("guest-room", "environment", bed, roomDoor),
   lingeringNight: frame("guest-room", "decision", roomDoor),
   hallway: frame("upstairs-hall", "environment",
-    neighborDoor, exit("stairs", "楼下的响动", ["follow-night-sound"], 82, 53, 14, 17),
+    neighborDoor, exit("stairs", "楼梯 · 下楼", ["follow-night-sound", "go-reception"], 82, 53, 14, 17),
     toward("left", exit("own-room", "你的客房", ["back-room"]))),
   neighborDoor: frame("upstairs-hall", "detail", neighborDoor, hallwayReturn),
   neighborRoom: frame("neighbor-room", "environment", water, wardrobe, hallwayReturn),
@@ -190,13 +195,6 @@ export function presentationForScene(state: GameState, scene: Scene, art: SceneA
     const { choiceIds: _ids, ...display } = configured;
     const current: SceneActionGroup = { ...display, ...(display.anchor ? { anchor: { ...display.anchor } } : {}),
       ...(display.area ? { area: { ...display.area } } : {}), choices };
-    // The morning/aged entrance is currently a distant forest view: the door is the inn far away,
-    // the road is the foreground path, and the well is out of frame.
-    if (state.scene === "entrance" && art.src !== "/scenes/inn-entrance.webp") {
-      if (current.id === "inn-door") { current.anchor = { x: 62, y: 46 }; current.area = { w: 28, h: 26 }; }
-      if (current.id === "forest-road") { current.anchor = { x: 40, y: 84 }; current.area = { w: 30, h: 22 }; }
-      if (current.id === "well-road") { delete current.anchor; delete current.area; current.edge = "right"; }
-    }
     // A valid question may coexist with the empty-desk artwork. Do not put a person marker on air.
     if (current.id === "front-desk" && art.src === "/scenes/reception.webp") {
       delete current.anchor;

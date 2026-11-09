@@ -19,7 +19,7 @@ function memoryStorage() {
 }
 
 test('日记只保留关键发现和决定，普通折返不会反复写入', () => {
-  let records = travel(startJourney(emptyRecords()), 'walk', 'walk', 'walk', 'rest', 'uncover-ring', 'take-ring', 'approach', 'enter');
+  let records = travel(startJourney(emptyRecords()), 'walk', 'walk', 'walk', 'rest', 'uncover-ring', 'take-ring', 'approach', 'road-to-inn', 'enter');
   const original = structuredClone(records);
   assert.deepEqual(records.current.entries.map(entry => entry.key), ['departure', 'ruins', 'ring', 'entered']);
   assert.ok(records.current.entries.every(entry => entry.text.includes('我')));
@@ -39,7 +39,7 @@ test('日记只保留关键发现和决定，普通折返不会反复写入', ()
 test('自动保存后可恢复同一场景、物品、线索与历史，接着选择只新增一段', () => {
   const storage = memoryStorage();
   const first = openRecordStore(() => storage);
-  let records = travel(startJourney(first.data), 'walk', 'walk', 'walk', 'rest', 'uncover-ring', 'take-ring', 'approach', 'enter');
+  let records = travel(startJourney(first.data), 'walk', 'walk', 'walk', 'rest', 'uncover-ring', 'take-ring', 'approach', 'road-to-inn', 'enter');
   const count = records.current.entries.length;
   records = recordItemInspection(records, 'ring');
   assert.equal(records.current.entries.length, count + 1);
@@ -162,7 +162,7 @@ test('旧版逐节点存档读取后凝练为日记，游戏状态和原有文�
 test('井绳操作每一步可恢复，拉起木桶前不会提前获得钥匙', () => {
   const storage = memoryStorage();
   const first = openRecordStore(() => storage);
-  let records = travel(startJourney(first.data), 'walk', 'walk', 'walk', 'rest', 'uncover-ring', 'take-ring', 'approach', 'well', 'drop-ring', 'leave-well', 'ruins', 'wait-morning', 'approach', 'well', 'pull-rope', 'set-windlass');
+  let records = travel(startJourney(first.data), 'walk', 'walk', 'walk', 'rest', 'uncover-ring', 'take-ring', 'approach', 'road-to-inn', 'well', 'drop-ring', 'leave-well', 'ruins', 'road-to-ruins', 'wait-morning', 'approach', 'road-to-inn', 'well', 'pull-rope', 'set-windlass');
   assert.equal(records.current.state.scene, 'ropeOnWindlass');
   assert.equal(records.current.state.inventory.includes('silverKey'), false);
   assert.equal(first.save(records), true);
@@ -179,7 +179,7 @@ test('井绳操作每一步可恢复，拉起木桶前不会提前获得钥匙',
 test('衣柜钥匙在解开绳端并取下后才进入背包和日记', () => {
   const storage = memoryStorage();
   const first = openRecordStore(() => storage);
-  let records = travel(startJourney(first.data), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'investigate', 'neighbor-door', 'enter-neighbor', 'search-wardrobe');
+  let records = travel(startJourney(first.data), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'leave-room', 'neighbor-door', 'enter-neighbor', 'search-wardrobe');
   assert.equal(records.current.state.inventory.includes('bronzeKey'), false);
   assert.equal(records.current.entries.some(entry => entry.key === 'bronze-key'), false);
   assert.equal(recordChoice(records, 'untangle-wardrobe'), records);
