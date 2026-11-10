@@ -1,0 +1,369 @@
+/* Full-frame image puzzle for the ring under the beam. Only transform/opacity animations. */
+
+.beams-puzzle {
+  width: min(94vw, 150dvh);
+  max-width: 1280px;
+  padding: 0;
+  border: 1px solid #b99b6a66;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #060b0e;
+  color: #e8e2d4;
+  box-shadow: 0 30px 90px #000b, inset 0 0 60px #0008;
+}
+
+.beams-puzzle::backdrop {
+  background: #04080bcc;
+  backdrop-filter: blur(4px);
+}
+
+.beams-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.beams-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 460ms ease;
+  pointer-events: none;
+  user-select: none;
+}
+
+.beams-frame[data-state="intact"] [data-layer="intact"],
+.beams-frame[data-state="unpinned"] [data-layer="unpinned"],
+.beams-frame[data-state="propped"] [data-layer="propped"],
+.beams-frame[data-state="lifted"] [data-layer="lifted"] {
+  opacity: 1;
+}
+
+.beams-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  box-shadow: inset 0 0 90px 24px #050a0ec9;
+}
+
+.beams-title {
+  position: absolute;
+  z-index: 8;
+  top: 14px;
+  left: 18px;
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: .34em;
+  color: #efe3c8;
+  text-shadow: 0 1px 3px #000, 0 0 12px #000;
+}
+
+.beams-step {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: 68px;
+  translate: -50% 0;
+  margin: 0;
+  max-width: 82%;
+  padding: 0 10px;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: .06em;
+  color: #cbbd9f;
+  text-shadow: 0 1px 3px #000, 0 0 12px #000;
+}
+
+.beams-hint {
+  position: absolute;
+  z-index: 8;
+  inset: auto 0 0 0;
+  min-height: 58px;
+  margin: 0;
+  padding: 12px 64px 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.7;
+  letter-spacing: .04em;
+  color: #efe6d2;
+  background: linear-gradient(#050a0e00, #050a0ee6 42%);
+  text-shadow: 0 1px 3px #000, 0 0 12px #000;
+}
+
+.beams-close {
+  position: absolute;
+  z-index: 9;
+  top: 10px;
+  right: 10px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid #8795974d;
+  border-radius: 50%;
+  background: #0b1215c9;
+  color: #e5e0d4;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.beams-close:hover,
+.beams-close:focus-visible {
+  border-color: #e8c98a;
+  outline: none;
+}
+
+/* ---- snow mounds ---- */
+.beams-snow {
+  position: absolute;
+  z-index: 5;
+  translate: -50% -50%;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, #eef5f8e6, #d8e5ecb8 52%, #d8e5ec00 78%),
+    radial-gradient(circle at 38% 40%, #ffffffc9, #dfeaf000 42%);
+  filter: blur(1.2px);
+  cursor: pointer;
+  box-shadow: 0 0 26px #dfeaf066;
+  transition: opacity 320ms ease, filter 200ms ease;
+}
+
+.beams-snow:hover,
+.beams-snow:focus-visible {
+  filter: blur(.4px) brightness(1.14);
+  outline: none;
+}
+
+.beams-snow[hidden] {
+  display: none;
+}
+
+/* ---- hotspots ---- */
+.beams-hotspot {
+  position: absolute;
+  z-index: 6;
+  translate: -50% -50%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+
+.beams-hotspot[hidden] {
+  display: none;
+}
+
+.beams-hotspot::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 1px dashed #e8c98a77;
+  border-radius: 8px;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.beams-hotspot::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 3px);
+  translate: -50% 0;
+  white-space: nowrap;
+  font-family: var(--narration-font);
+  font-size: 13px;
+  letter-spacing: .1em;
+  color: #f4dda6;
+  text-shadow: 0 1px 2px #000, 0 0 10px #000;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.beams-hotspot:hover::before,
+.beams-hotspot:focus-visible::before {
+  border-color: #ffe3a8;
+  box-shadow: 0 0 22px #ffd98a77, inset 0 0 18px #ffd98a33;
+}
+
+.beams-hotspot:hover::after,
+.beams-hotspot:focus-visible::after {
+  opacity: 1;
+}
+
+.beams-hotspot:focus-visible {
+  outline: none;
+}
+
+.beams-hotspot.is-ready::before {
+  animation: beams-ready 1.8s ease-in-out infinite;
+}
+
+.beams-ring::before {
+  border-radius: 50%;
+}
+
+.beams-ring.is-ready::before {
+  animation: beams-ring-glow 1.6s ease-in-out infinite;
+}
+
+@keyframes beams-ready {
+  0%, 100% { border-color: #e8c98a66; box-shadow: 0 0 6px #ffd98a22; }
+  50% { border-color: #ffe3a8ee; box-shadow: 0 0 26px #ffd98a99, inset 0 0 20px #ffd98a44; }
+}
+
+@keyframes beams-ring-glow {
+  0%, 100% { border-color: #ffe3a888; box-shadow: 0 0 10px #ffd98a44; }
+  50% { border-color: #fff0c0; box-shadow: 0 0 34px #ffd98acc, inset 0 0 24px #ffd98a66; }
+}
+
+/* ---- slots ---- */
+.beams-slot {
+  position: absolute;
+  z-index: 4;
+  translate: -50% -50%;
+  width: 9%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 1px dashed #e8c98a88;
+  border-radius: 50%;
+  background: #050a0e2e;
+  cursor: pointer;
+  transition: opacity 200ms ease, border-color 200ms ease;
+}
+
+.beams-slot:hover,
+.beams-slot:focus-visible {
+  border-color: #ffe3a8;
+  outline: none;
+}
+
+.beams-slot.is-filled {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.beams-slot[hidden] {
+  display: none;
+}
+
+/* ---- stone tokens ---- */
+.beams-stone {
+  position: absolute;
+  z-index: 6;
+  width: 8.6%;
+  aspect-ratio: 1 / 1;
+  translate: -50% -50%;
+  padding: 0;
+  border: 1px solid #d9bd8a59;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #0b1114;
+  box-shadow: 0 5px 14px #000a, inset 0 0 8px #0006;
+  cursor: pointer;
+  transition: left 420ms cubic-bezier(.2, .7, .25, 1), top 420ms cubic-bezier(.2, .7, .25, 1),
+    box-shadow 180ms ease, border-color 180ms ease, width 220ms ease;
+}
+
+.beams-stone img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.beams-stone:hover,
+.beams-stone:focus-visible {
+  border-color: #e8c98a;
+  box-shadow: 0 5px 20px #000b, 0 0 18px #e8c98a55;
+  outline: none;
+}
+
+.beams-stone.is-selected {
+  border-color: #ffe3a8;
+  box-shadow: 0 0 0 2px #ffe3a899, 0 0 26px #ffd98a88;
+}
+
+.beams-stone.is-placed {
+  width: 7.2%;
+}
+
+.beams-stone[hidden] {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .beams-puzzle {
+    width: 100vw;
+    max-width: 100vw;
+    border-radius: 0;
+    border-left: 0;
+    border-right: 0;
+  }
+
+  .beams-title {
+    top: 8px;
+    left: 10px;
+    font-size: 10px;
+    letter-spacing: .22em;
+  }
+
+  .beams-hint {
+    min-height: 46px;
+    padding: 8px 44px 8px 10px;
+    font-size: 12px;
+  }
+
+  .beams-step {
+    bottom: 54px;
+    font-size: 11px;
+  }
+
+  .beams-close {
+    top: 6px;
+    right: 6px;
+    width: 30px;
+    height: 30px;
+    font-size: 17px;
+  }
+
+  .beams-slot {
+    width: 11%;
+  }
+
+  .beams-stone {
+    width: 10.5%;
+  }
+
+  .beams-stone.is-placed {
+    width: 9%;
+  }
+
+  .beams-hotspot::after {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beams-layer,
+  .beams-stone,
+  .beams-slot,
+  .beams-snow,
+  .beams-hotspot::before,
+  .beams-hotspot::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

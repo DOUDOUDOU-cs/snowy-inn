@@ -1,0 +1,253 @@
+﻿/* Inventory cards and the per-item inspection stage. Animations only, no game state. */
+
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 12px;
+  margin: 18px 0 30px;
+}
+
+.item-card {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 11px 11px 13px;
+  border: 1px solid #87959740;
+  border-radius: 9px;
+  background: #26343d38;
+  color: #e5e1d5;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.item-card:hover,
+.item-card:focus-visible {
+  border-color: var(--scene-accent, #debe86);
+  background: #35414966;
+  outline: none;
+  transform: translateY(-1px);
+}
+
+.item-card img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 6px;
+  filter: saturate(.94) brightness(.94);
+  transition: filter 180ms ease;
+}
+
+.item-card:hover img,
+.item-card:focus-visible img {
+  filter: saturate(1.02) brightness(1.04);
+}
+
+.item-card-name {
+  font-size: 14px;
+  letter-spacing: .08em;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.item-viewer {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin: 8px auto 0;
+  width: 100%;
+}
+
+.item-stage {
+  position: relative;
+  width: min(100%, 380px);
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border: 1px solid #87959733;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 50% 45%, #2b3a4266, transparent 62%),
+    radial-gradient(circle at 50% 55%, #0b1215, #070c10 78%);
+  box-shadow: inset 0 0 70px #000a, 0 10px 30px #0006;
+}
+
+.item-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  transition: transform 520ms cubic-bezier(.2, .7, .25, 1), opacity 520ms ease;
+  user-select: none;
+}
+
+.item-image-button {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.item-viewer.is-pressed[data-mode="zoom"] .item-image-button {
+  cursor: zoom-out;
+}
+
+/* ---- zoom ---- */
+.item-viewer[data-mode="zoom"].is-pressed .item-image {
+  transform: scale(1.42) rotate(.4deg);
+}
+
+/* ---- open the ledger ---- */
+.item-viewer[data-mode="open"] .item-stage {
+  perspective: 1300px;
+}
+
+.item-viewer[data-mode="open"] .item-image-open {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.item-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #0a1013;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 680ms cubic-bezier(.25, .7, .2, 1), opacity 680ms ease;
+}
+
+.item-viewer[data-mode="open"].is-pressed .item-cover {
+  transform: rotateY(-104deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---- flip a photo ---- */
+.item-viewer[data-mode="flip"] .item-stage {
+  perspective: 1500px;
+}
+
+.item-flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 760ms cubic-bezier(.25, .7, .2, 1);
+}
+
+.item-face {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+  background: #0a1013;
+}
+
+.item-face-back {
+  transform: rotateY(180deg);
+}
+
+.item-face-back .item-image {
+  position: absolute;
+  inset: 0;
+}
+
+.item-viewer[data-mode="flip"].is-pressed .item-flip {
+  transform: rotateY(180deg);
+}
+
+.item-back-text {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding: 0 12%;
+  max-width: 76%;
+  color: #40301f;
+  font-family: "KaiTi", "STKaiti", "Kaiti SC", "Songti SC", serif;
+  font-size: clamp(13px, 3.3vw, 17px);
+  line-height: 1.9;
+  letter-spacing: .04em;
+  text-align: center;
+  text-shadow: 0 1px 0 #f4e8cd66;
+}
+
+/* ---- controls, notes and description ---- */
+.item-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.item-toggle {
+  min-height: 40px;
+  padding: 8px 20px;
+  border: 1px solid #87959759;
+  border-radius: 999px;
+  background: #26343d44;
+  color: var(--scene-accent, #debe86);
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: .14em;
+  cursor: pointer;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.item-toggle:hover,
+.item-toggle:focus-visible {
+  border-color: var(--scene-accent, #debe86);
+  background: #35414966;
+  outline: none;
+}
+
+.item-notes {
+  max-width: 34em;
+  color: #d8c49c;
+  font-size: 14px;
+  line-height: 1.9;
+  letter-spacing: .04em;
+  text-align: center;
+}
+
+.item-notes p {
+  margin: 0 0 4px;
+}
+
+.item-description {
+  max-width: 36em;
+  color: #d6dcd8;
+  font-size: 15px;
+  line-height: 2;
+  letter-spacing: .03em;
+}
+
+.item-description p {
+  margin: 0 0 8px;
+}
+
+@media (max-width: 700px) {
+  .item-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .item-stage {
+    width: min(100%, 360px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item-image,
+  .item-cover,
+  .item-flip,
+  .item-card,
+  .item-card img,
+  .item-toggle {
+    transition: none !important;
+  }
+}
+
+

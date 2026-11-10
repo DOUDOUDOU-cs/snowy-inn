@@ -92,16 +92,16 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
   ringFind: state => ({
     location: "村庄遗迹", title: "碎木之间的微光",
     paragraphs: state.flags.ringFound
-      ? ["碎木之间已经没有别的东西了。"]
-      : ["稍微缓过气来后，你俯下身，仔细搜寻附近。", "倒塌的木条下面透出一点金属微光，但压在上面的碎木挡住了视线。"],
+      ? ["倒塌的横梁旁边已经没有别的东西了。"]
+      : ["稍微缓过气来后，你俯下身，仔细搜寻附近。", "倒塌的旧木梁下透出一点金属微光，可横梁和碎石压在上面，徒手抬不动。"],
     choices: [
-      { id: "uncover-ring", text: "拨开压住亮点的碎木", next: "ringUncovered", available: current => !current.flags.ringFound },
+      { id: "uncover-ring", text: "试着挪开压住亮点的横梁", next: "ringUncovered", available: current => !current.flags.ringFound },
       { id: "leave-ring", text: "回到遗迹旁", next: "ruins" },
     ],
   }),
   ringUncovered: () => ({
-    location: "村庄遗迹", title: "木条下面",
-    paragraphs: ["你依次移开压在上面的木条。泥雪之间躺着一枚戒指，金属边缘仍有微弱的光。"],
+    location: "村庄遗迹", title: "横梁下面",
+    paragraphs: ["支撑梁和木楔把横梁稳稳架住。你拨开最后一层雪：泥雪之间躺着一枚戒指，金属边缘仍有微弱的光。"],
     choices: [
       { id: "take-ring", text: "拾起戒指", next: "ruins", apply: current => ({ ...addItem(current, "ring"), flags: { ...current.flags, ringFound: true } }) },
       { id: "leave-ring", text: "先回到遗迹旁", next: "ruins" },

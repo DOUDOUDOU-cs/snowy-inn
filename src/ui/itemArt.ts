@@ -1,0 +1,63 @@
+import type { ItemId } from "../game/types.ts";
+
+/** 物品在检视页使用的实物图与呈现方式；只描述显示，不改变物品规则。 */
+export type ItemViewerMode = "zoom" | "open" | "flip";
+
+export interface ItemArtDefinition {
+  mode: ItemViewerMode;
+  /** 正面 / 合上状态的主图。 */
+  front: string;
+  /** 翻开后的内页或照片背面。 */
+  back?: string;
+  alt: string;
+  backAlt?: string;
+  /** 翻开 / 翻面后才显示的文字（DOM 渲染，避免图内中文乱码）。 */
+  backText?: string[];
+}
+
+export const itemArt: Record<ItemId, ItemArtDefinition> = {
+  ring: {
+    mode: "zoom",
+    front: "/items/ring.webp",
+    alt: "一枚旧金戒指立在深色石面上，内侧有一道很细的刻痕。",
+  },
+  portrait: {
+    mode: "flip",
+    front: "/items/portrait-front.webp",
+    back: "/items/paper-back.webp",
+    alt: "半塌小屋里找到的全家福画像，画中一家人微笑着。",
+    backAlt: "画像背面的旧纸与模糊墨迹。",
+    backText: ["艾米莉的全家福，1682"],
+  },
+  silverKey: {
+    mode: "zoom",
+    front: "/items/key-silver.webp",
+    alt: "一把银白色的旧钥匙，表面温润，看不出明显锈迹。",
+  },
+  roomKey: {
+    mode: "zoom",
+    front: "/items/key-room.webp",
+    alt: "一把普通铜钥匙，系着一块空白的木牌。",
+  },
+  oldLedger: {
+    mode: "open",
+    front: "/items/ledger-closed.webp",
+    back: "/items/ledger-open.webp",
+    alt: "前台抽屉里的旧账本，深色皮革封面已经磨旧。",
+    backAlt: "摊开的旧账本内页，上面有淡淡的墨迹。",
+    backText: ["那一页记着：为了迎接婚庆，厨房要赶制蛋糕、猪肉香肠，还要准备几大桶啤酒。"],
+  },
+  bronzeKey: {
+    mode: "zoom",
+    front: "/items/key-bronze.webp",
+    alt: "一把短齿的古铜色钥匙，握在手里有些沉。",
+  },
+  adultPhoto: {
+    mode: "flip",
+    front: "/items/photo-front.webp",
+    back: "/items/paper-back.webp",
+    alt: "一张旧合影，一位女子与一位男人并肩站着。",
+    backAlt: "照片背面的旧纸与模糊墨迹。",
+    backText: ["他终于向我表白了，还送我一枚亲手做的戒指。"],
+  },
+};

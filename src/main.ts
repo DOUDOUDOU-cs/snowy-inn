@@ -5,11 +5,13 @@ import { items } from "./story/items";
 import { openRecordStore, startJourney, recordChoice, recordItemInspection, recordCordMove, saveManualSlot, loadManualSlot, replayCheckpoint } from "./game/records";
 import type { GameRecords, JourneyRecord } from "./game/records";
 import { initialCordOrder, normalizeCordOrder } from "./game/cordPuzzle";
-import { openDebrisPuzzle } from "./ui/debrisPuzzle";
+import { openRuinsBeamsPuzzle } from "./ui/ruinsBeamsPuzzle";
 import { openCordPuzzle } from "./ui/cordPuzzle";
 import { artForScene } from "./ui/sceneArt";
 import { presentationForScene } from "./ui/scenePresentation";
 import { createSceneView, type SceneTransition } from "./ui/sceneView";
+import { itemArt } from "./ui/itemArt";
+import { mountItemViewer } from "./ui/itemViewer";
 import { wellPuzzleAction, wellPuzzleView } from "./game/wellPuzzle";
 import { openWellPuzzle } from "./ui/wellPuzzle";
 import "./ui/wellPuzzle.css";
@@ -39,7 +41,7 @@ function beginView(view: "story" | "system" | "title"): number {
   stage.cancel();
   viewEpoch += 1;
   shell.dataset.view = view;
-  document.querySelectorAll<HTMLDialogElement>(".well-dialog").forEach(dialog => { dialog.close(); dialog.remove(); });
+  document.querySelectorAll<HTMLDialogElement>(".well-dialog, .beams-puzzle").forEach(dialog => { dialog.close(); dialog.remove(); });
   return viewEpoch;
 }
 
@@ -140,21 +142,45 @@ function renderStory(): void {
       <header class="scene-hud">
         <p class="scene-hud-place"><span class="scene-hud-time"></span><span class="scene-hud-location"></span></p>
         <h1 id="scene-title" class="visually-hidden" tabindex="-1"></h1>
-        <nav class="scene-hud-actions" aria-label="游戏菜单">
-          <button type="button" id="inventory"></button>
-          <button type="button" id="history">日记</button>
-          <button type="button" id="save-slots">存档</button>
-          <button type="button" id="hide-text" title="隐藏文字，单独看画面（H）">隐藏文字</button>
-          <button type="button" id="back-title">标题</button>
-        </nav>
+        <nav class="scene-hud-actions" aria-label="游戏菜单"></nav>
       </header>
     </section>`;
   app.querySelector<HTMLElement>(".scene-hud-time")!.textContent = snapshot.day === 1 && snapshot.time === "night"
     ? "雪夜" : `第 ${snapshot.day} 天 · ${snapshot.time === "night" ? "夜" : "晨"}`;
   app.querySelector<HTMLElement>(".scene-hud-location")!.textContent = scene.location;
   app.querySelector<HTMLElement>("h1")!.textContent = scene.title;
+  const hudActions: ReadonlyArray<{ id: string; label: string; art: string; title?: string }> = [
+    { id: "inventory", label: "物品", art: "/ui/hud-inventory.webp" },
+    { id: "history", label: "日记", art: "/ui/hud-journal.webp" },
+    { id: "save-slots", label: "存档", art: "/ui/hud-save.webp" },
+    { id: "hide-text", label: "隐藏文字", art: "/ui/hud-hide-text.webp", title: "隐藏文字，单独看画面（H）" },
+    { id: "back-title", label: "标题", art: "/ui/hud-title.webp" },
+  ];
+  const hud = app.querySelector<HTMLElement>(".scene-hud-actions")!;
+  for (const action of hudActions) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = action.id;
+    button.className = "hud-action";
+    button.setAttribute("aria-label", action.label);
+    if (action.title) button.title = action.title;
+    const image = document.createElement("img");
+    image.className = "hud-action-art";
+    image.src = action.art;
+    image.alt = "";
+    image.draggable = false;
+    image.decoding = "async";
+    const caption = document.createElement("span");
+    caption.className = "hud-action-label";
+    caption.setAttribute("aria-hidden", "true");
+    caption.textContent = action.label;
+    button.append(image, caption);
+    hud.append(button);
+  }
   const inventoryButton = app.querySelector<HTMLButtonElement>("#inventory")!;
-  inventoryButton.textContent = snapshot.inventory.length ? `物品 ${snapshot.inventory.length}` : "物品";
+  const inventoryLabel = inventoryButton.querySelector<HTMLElement>(".hud-action-label")!;
+  inventoryLabel.textContent = snapshot.inventory.length ? `物品 · ${snapshot.inventory.length}` : "物品";
+  inventoryButton.setAttribute("aria-label", snapshot.inventory.length ? `随身物品，${snapshot.inventory.length} 件` : "随身物品");
   inventoryButton.addEventListener("click", renderInventory);
   app.querySelector<HTMLButtonElement>("#history")!.addEventListener("click", () => renderJourneyHistory(records.current!.id, undefined, renderStory));
   app.querySelector<HTMLButtonElement>("#save-slots")!.addEventListener("click", () => renderSaveShelf(renderStory));
@@ -240,15 +266,16 @@ function renderStory(): void {
       }
       if (choice.id === "uncover-ring") {
         puzzleOpen = true;
-        openDebrisPuzzle(button, () => {
-          if (epoch !== viewEpoch || game !== snapshot || acted) return;
+        const journeyId = records.current?.id;
+        openRuinsBeamsPuzzle(button, () => {
+          if (epoch !== viewEpoch || records.current?.id !== journeyId || game !== snapshot || acted) return;
           acted = true;
-          const uncovered = recordChoice(records, "uncover-ring");
-          commitRecords(recordChoice(uncovered, "take-ring"));
-          feedback = "已收好：戒指";
+          // 机关只记录“移开碎木”；拾起戒指仍是 ringUncovered 场景里的选择。
+          commitRecords(recordChoice(records, "uncover-ring"));
+          puzzleOpen = false;
           renderStory();
         });
-        document.querySelector<HTMLDialogElement>(".puzzle-dialog")?.addEventListener("close", () => { puzzleOpen = false; }, { once: true });
+        document.querySelector<HTMLDialogElement>(".beams-puzzle")?.addEventListener("close", () => { puzzleOpen = false; }, { once: true });
         return;
       }
       if (choice.id === "inspect-ropes") {
@@ -295,13 +322,29 @@ function renderInventory(): void {
       <nav class="story-nav"><button class="text-button" type="button">← 返回探索</button><span>随身记录</span></nav>
       <p class="eyebrow">旅途中留下的东西</p>
       <h1 id="inventory-title" tabindex="-1">随身物品</h1>
-      <div class="item-list choices" role="group" aria-label="查看物品"></div>
+      <div class="item-grid" role="group" aria-label="查看物品"></div>
       <section class="clue-list" aria-labelledby="clue-title"><h2 id="clue-title">记下的线索</h2><div></div></section>
     </section>`;
   app.querySelector<HTMLButtonElement>("nav button")!.addEventListener("click", renderStory);
-  const list = app.querySelector<HTMLElement>(".item-list")!;
+  const list = app.querySelector<HTMLElement>(".item-grid")!;
   if (game.inventory.length === 0) addParagraphs(list, ["还没有收集到物品。"]);
-  for (const item of game.inventory) list.append(textButton(items[item].name + " →", () => renderItem(item), "choice-button"));
+  for (const item of game.inventory) {
+    const art = itemArt[item];
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "item-card";
+    const image = document.createElement("img");
+    image.src = art.front;
+    image.alt = art.alt;
+    image.draggable = false;
+    image.decoding = "async";
+    const name = document.createElement("span");
+    name.className = "item-card-name";
+    name.textContent = items[item].name;
+    card.append(image, name);
+    card.addEventListener("click", () => renderItem(item));
+    list.append(card);
+  }
   const clues = knownClues(game);
   addParagraphs(app.querySelector<HTMLElement>(".clue-list div")!, clues.length ? clues : ["还没有记下线索。"]);
   focusHeading();
@@ -312,15 +355,19 @@ function renderItem(item: ItemId): void {
   beginView("system");
   commitRecords(recordItemInspection(records, item));
   app.innerHTML = `
-    <section class="story-screen screen" aria-labelledby="item-title">
+    <section class="story-screen screen item-screen" aria-labelledby="item-title">
       <nav class="story-nav"><button class="text-button" type="button">← 返回随身物品</button><span>仔细查看</span></nav>
       <p class="eyebrow">随身物品</p>
       <h1 id="item-title" tabindex="-1"></h1>
-      <div class="narrative"></div>
+      <div class="item-viewer-host"></div>
     </section>`;
   app.querySelector<HTMLButtonElement>("nav button")!.addEventListener("click", renderInventory);
   app.querySelector<HTMLElement>("h1")!.textContent = items[item].name;
-  addParagraphs(app.querySelector<HTMLElement>(".narrative")!, items[item].description(game));
+  mountItemViewer(app.querySelector<HTMLElement>(".item-viewer-host")!, {
+    art: itemArt[item],
+    name: items[item].name,
+    lines: items[item].description(game),
+  });
   focusHeading();
 }
 

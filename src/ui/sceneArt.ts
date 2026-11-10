@@ -1,11 +1,11 @@
-import type { GameState, SceneId } from "../game/types.ts";
+﻿import type { GameState, SceneId } from "../game/types.ts";
 
 type ArtId = "forest" | "ruins" | "well" | "reception" | "guestRoom" | "upstairsHall"
   | "neighborRoom" | "groundHall" | "kitchen" | "banquet" | "basement"
   | "entrance" | "receptionAttended" | "hallPortrait" | "ruinsPortrait" | "registry"
   | "adultPhoto" | "breakfast" | "kitchenMorning" | "basementFlesh"
   | "forestMorning" | "forestAgedMorning" | "ruinsNight" | "wellMorning" | "neighborNight" | "upstairsHallNight" | "underwater"
-  | "entranceMorning" | "entranceAged" | "entranceAgedMorning" | "forestRoadNight" | "forestRoadMorning";
+  | "entranceMorning" | "entranceAged" | "entranceAgedMorning" | "forestRoadNight" | "forestRoadMorning" | "ruinsBeamsLifted";
 export type SceneTone = "frost" | "stone" | "hearth" | "ember" | "deep";
 
 interface ArtDefinition { src: string; alt: string; caption: string; tone: SceneTone }
@@ -45,12 +45,13 @@ const artwork: Record<ArtId, ArtDefinition> = {
   entranceAgedMorning: { src: "/scenes/inn-entrance-aged-morning.webp", alt: "清晨的旅馆门前，剥漆的木墙与开裂的屋檐覆着新雪。", caption: "旅馆外 · 清晨衰老的门前", tone: "frost" },
   forestRoadNight: { src: "/scenes/forest-road-night.webp", alt: "雪夜的林间道路，车辙与脚印伸向林间，远处只剩低矮的暗石与树影。", caption: "旅馆外 · 林间道路", tone: "frost" },
   forestRoadMorning: { src: "/scenes/forest-road-morning.webp", alt: "清晨的林间道路，旧车辙与脚印通向林深处，两侧是积雪的云杉。", caption: "旅馆外 · 清晨林间道路", tone: "frost" },
+  ruinsBeamsLifted: { src: "/scenes/ruins-beams-lifted.webp", alt: "掀起的旧木横梁下，雪里露出一枚泛着暖光的金戒指。", caption: "村庄遗迹 · 横梁下", tone: "frost" },
 };
 
 // 环境调查共用画面；肖像、合影等特写只在实际观察节点出现。
 export const sceneArtwork: Record<SceneId, ArtId> = {
   arrival: "forest", forest: "forest", forestRoad: "forestRoadNight", entrance: "entrance", escape: "forest",
-  ruins: "ruins", tiredSearch: "ruins", ringFind: "ruins", ringUncovered: "ruins", portrait: "ruinsPortrait", doorplates: "ruins",
+  ruins: "ruins", tiredSearch: "ruins", ringFind: "ruins", ringUncovered: "ruinsBeamsLifted", portrait: "ruinsPortrait", doorplates: "ruins",
   well: "well", ropeSlips: "well", ropeOnWindlass: "well", ropeWrapped: "well", ropeWoundOnce: "well", ropeWoundTwice: "well", ringDropped: "well", silverKey: "well",
   reception: "reception", emptyDesk: "reception", newGuest: "reception", innkeeperEnding: "reception", hallPortrait: "hallPortrait", registry: "registry", checkIn: "registry", keyHandover: "receptionAttended", cabinet: "reception", photoFind: "adultPhoto", deskDrawer: "reception",
   confrontationOpening: "receptionAttended", emilyAnswer: "receptionAttended", truthHub: "receptionAttended", kitchenQuestion: "receptionAttended", banquetQuestion: "receptionAttended", weddingMemory: "receptionAttended", snowNight: "receptionAttended", whyTheyStayed: "receptionAttended", edwardAnswer: "receptionAttended", identityAnswer: "receptionAttended", identityDoubt: "receptionAttended", innNature: "receptionAttended", checkoutHint: "receptionAttended", checkoutEnding: "entrance", rescueQuestion: "receptionAttended", breakfastOffer: "receptionAttended", breakfastPlate: "breakfast", breakfastInspect: "breakfast", breakfastResult: "reception",
@@ -99,3 +100,4 @@ export function artForScene(state: GameState | null): SceneArt {
     : age === 1 ? "旅馆外 · 门框开始剥漆" : outdoor.caption;
   return { ...outdoor, caption, age };
 }
+

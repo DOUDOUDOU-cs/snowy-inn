@@ -1,4 +1,4 @@
-/* Scene stage: the picture is the interface. Objects are clicked directly,
+﻿/* Scene stage: the picture is the interface. Objects are clicked directly,
    exits sit at the frame's sides, and narration floats over the scene. */
 
 .game-shell { position: relative; height: 100vh; height: 100dvh; min-height: 480px; overflow: hidden; isolation: isolate; }
@@ -19,9 +19,36 @@
 .scene-hud { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 20px 22px; background: linear-gradient(#05090cc7, #05090c00); color: #c9d1cd; font-size: 12px; letter-spacing: .14em; pointer-events: none; transition: opacity 300ms ease; }
 .scene-hud-place { margin: 0; text-shadow: 0 1px 3px #000; }
 .scene-hud-place span + span::before { content: "·"; margin: 0 .7em; opacity: .6; }
-.scene-hud-actions { display: flex; gap: 2px; pointer-events: auto; }
-.scene-hud-actions button { min-height: 36px; padding: 6px 10px; border: 0; border-radius: 4px; background: none; color: #e2d6bb; font-size: 12px; letter-spacing: .14em; opacity: .7; text-shadow: 0 1px 3px #000; }
-.scene-hud-actions button:hover, .scene-hud-actions button:focus-visible { opacity: 1; background: #ffffff12; }
+.scene-hud-actions {
+  display: flex; gap: 4px; padding: 5px 6px;
+  border: 1px solid #d9bd8a26; border-radius: 12px;
+  background: rgba(8, 14, 18, .90);
+  box-shadow: 0 6px 22px #0007, inset 0 0 0 1px #ffffff0a;
+  pointer-events: auto;
+}
+.hud-action { position: relative; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 9px; background: none; cursor: pointer; }
+.hud-action-art { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 9px; opacity: .82; filter: saturate(.9) brightness(.92);
+  box-shadow: inset 0 0 14px #0008, 0 2px 8px #0006; user-select: none;
+  transition: opacity 180ms ease, filter 180ms ease, transform 180ms ease; }
+.hud-action:hover .hud-action-art, .hud-action:focus-visible .hud-action-art { opacity: 1; filter: saturate(1.05) brightness(1.12); transform: translateY(-1px); }
+.hud-action:active .hud-action-art { filter: saturate(1.1) brightness(1.42) drop-shadow(0 0 8px #ffd98a66); }
+.hud-action:focus-visible { outline: 1px solid #e8c98a99; outline-offset: 2px; }
+.hud-action-label {
+  position: absolute; right: -2px; bottom: -3px; translate: 12% 84%;
+  white-space: nowrap; pointer-events: none;
+  font-family: var(--narration-font); font-size: 11px; letter-spacing: .1em;
+  color: #e8c98a; opacity: 0;
+  text-shadow: 0 1px 2px #000, 0 0 7px #000, 0 0 14px #000;
+  transition: opacity 160ms ease, color 160ms ease, text-shadow 160ms ease;
+}
+@media (hover: hover) {
+  .hud-action:hover .hud-action-label { opacity: 1; }
+}
+.hud-action:focus-visible .hud-action-label { opacity: 1; }
+.hud-action:active .hud-action-label {
+  opacity: 1; color: #ffe9b8;
+  text-shadow: 0 0 6px #e8c98a, 0 0 16px #e8c98a99, 0 1px 2px #000;
+}
 .scene-overlay > .save-warning { position: absolute; top: 46px; left: 50%; translate: -50% 0; margin: 0; padding: 6px 12px; border-radius: 4px; background: #3a1d14e6; color: #ffd9c4; font-size: 12px; pointer-events: auto; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
@@ -137,10 +164,12 @@
   /* Long place names plus inventory count: two tidy rows instead of mid-label wrapping. */
   .scene-hud { padding: 4px 8px 10px; background: #05090cf0; flex-wrap: wrap; row-gap: 4px; }
   .scene-hud-place { flex: 1 0 100%; font-size: 11px; letter-spacing: .08em; white-space: nowrap; }
-  .scene-hud-actions { width: 100%; justify-content: flex-end; }
-  .scene-hud-actions button { padding: 6px 7px; letter-spacing: .04em; white-space: nowrap; }
+  .scene-hud-actions { width: auto; margin-left: auto; justify-content: flex-end; padding: 4px 5px; gap: 3px; }
+  .hud-action { width: 34px; height: 34px; }
+  .hud-action-label { font-size: 10px; bottom: -5px; }
   .scene-edge { min-height: 40px; padding: 6px 18px 6px 8px; font-size: 13px; }
   .scene-edges[data-side="right"] .scene-edge { padding: 6px 8px 6px 18px; }
   .hotspot-label { font-size: 13px; }
   .game-shell:not([data-view="story"]) .scene-frame { margin-top: 0; }
 }
+
