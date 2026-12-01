@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, knownClues } from '../src/game/state.ts';
-import { choose, getScene, inspectItem, moveCord } from '../src/game/engine.ts';
-import { ENDPOINT_COUNT, cordsUntangled } from '../src/game/cordPuzzle.ts';
+import { choose, getScene, inspectItem, turnWardrobeMirrorDial } from '../src/game/engine.ts';
+import { SYMBOL_COUNT, TARGET_WARDROBE_DIALS, isWardrobeMirrorSolved, normalizeWardrobeDials } from '../src/game/wardrobeMirror.ts';
 
 function route(...choices) {
   return choices.reduce((state, id) => {
@@ -239,13 +239,16 @@ test('清晨抵达后经前台回客房，第一夜仍从当晚开始', () => {
 
 const afterFirstNight = () => route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'leave-room', 'go-reception');
 function solveWardrobe(state) {
-  for (let slot = 0; slot < ENDPOINT_COUNT; slot++) {
-    const desired = Math.floor(slot / 2);
-    if (state.cordOrder[slot] === desired) continue;
-    const other = state.cordOrder.findIndex((cord, index) => index > slot && cord === desired);
-    state = moveCord(state, slot, other);
-  }
-  assert.equal(cordsUntangled(state.cordOrder), true);
+  const dials = normalizeWardrobeDials(state);
+  const b = TARGET_WARDROBE_DIALS.map((target, i) => (target - dials[i] + SYMBOL_COUNT) % SYMBOL_COUNT);
+  const turns = [b[0] - b[2] + b[3], b[2] - b[3], b[1] - b[0], b[0] - b[1] + b[3]]
+    .map(value => (value % SYMBOL_COUNT + SYMBOL_COUNT) % SYMBOL_COUNT);
+  turns.forEach((count, i) => {
+    for (let step = 0; step < count; step++) {
+      state = turnWardrobeMirrorDial(state, i, 1);
+    }
+  });
+  assert.equal(isWardrobeMirrorSolved(normalizeWardrobeDials(state)), true);
   return state;
 }
 

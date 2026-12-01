@@ -6,6 +6,7 @@ import { choose, getScene } from '../src/game/engine.ts';
 import { artForScene } from '../src/ui/sceneArt.ts';
 import { presentationForScene } from '../src/ui/scenePresentation.ts';
 import { solvedCordOrder } from '../src/game/cordPuzzle.ts';
+import { TARGET_WARDROBE_DIALS } from '../src/game/wardrobeMirror.ts';
 
 const present = state => presentationForScene(state, getScene(state), artForScene(state));
 const actionGroup = (state, id) => present(state).groups.find(group => group.choices.some(choice => choice.id === id));
@@ -117,17 +118,21 @@ test('共享choice id按节点表达返回语义，特写动作不误称空间�
   assert.equal(present({ ...base, scene: 'wallVoice' }).mode, 'dialogue');
 });
 
-test('绳阵解开前后与旧状态缺省字段不漏行动，也不提前显示取钥匙', () => {
+test('衣柜暗镜解开前后与旧状态缺省字段不漏行动，也不提前显示取钥匙', () => {
   const base = { ...createGame(), scene: 'wardrobe' };
   assert.ok(actionGroup(base, 'inspect-ropes'));
   assert.equal(actionGroup(base, 'untangle-wardrobe'), undefined);
-  const solved = { ...base, cordOrder: [...solvedCordOrder] };
+  const solved = { ...base, wardrobeDials: [...TARGET_WARDROBE_DIALS] };
   assert.equal(actionGroup(solved, 'inspect-ropes'), undefined);
   assert.equal(actionGroup(solved, 'untangle-wardrobe').id, 'wardrobe');
+  const legacySolved = { ...base, cordOrder: [...solvedCordOrder] };
+  delete legacySolved.wardrobeDials;
+  assert.equal(actionGroup(legacySolved, 'untangle-wardrobe').id, 'wardrobe');
   const taken = { ...solved, inventory: ['bronzeKey'] };
   assert.deepEqual(present(taken).groups.flatMap(group => group.choices.map(choice => choice.id)), ['back-neighbor']);
   const legacy = createGame();
   delete legacy.cordOrder;
+  delete legacy.wardrobeDials;
   for (const flag of ['neighborWaterSeen', 'neighborWaterDrank', 'nightKitchenSeen', 'nightKitchenSpoken', 'banquetTableSeen', 'banquetEchoHeard', 'basementVoiceHeard']) delete legacy.flags[flag];
   for (const scene of Object.keys(openingScenes)) {
     const state = { ...legacy, scene };
@@ -185,19 +190,32 @@ test('未来新增未配置选择仍以作者原文独立可达，不能静默�
 
 test('全部环境探索使用各自物件或出口，特写与结局模式不生成不存在的通行', () => {
   const base = createGame();
-  for (const scene of ['reception', 'neighborRoom', 'groundHall', 'nightKitchen', 'banquetHall', 'fleshCorridor']) {
-    const state = { ...base, scene, flags: { ...base.flags, checkedIn: true, firstNightSlept: true } };
+  for (const scene of ['forest', 'entrance', 'forestRoad', 'ruins', 'reception', 'guestRoom', 'hallway', 'neighborRoom', 'groundHall', 'nightKitchen', 'banquetHall', 'fleshCorridor']) {
+    const state = { ...base, scene, forestSteps: 3, flags: { ...base.flags, checkedIn: true, firstNightSlept: true } };
     assert.ok(present(state).groups.some(group => group.anchor), `${scene} 缺少图内入口`);
+    assert.ok(present(state).groups.every(group => group.edge === undefined), `${scene} 环境探索不应残留画外边缘按钮`);
   }
-  // 林间道路朝村庄延伸：去遗迹是路面前的画中热点，回旅馆是身后方向的左侧画外出口。
+  // 林间道路由左下弯向右上：回旅馆近处与前往遗迹均为画中可点道路，不再退成画外边缘按钮。
   const road = { ...base, scene: 'forestRoad', forestSteps: 5 };
   const roadBack = actionGroup(road, 'road-to-inn');
   const roadAhead = actionGroup(road, 'road-to-ruins');
   assert.equal(roadBack.kind, 'exit');
-  assert.equal(roadBack.edge, 'left');
-  assert.equal(roadBack.anchor, undefined);
+  assert.equal(roadBack.edge, undefined);
+  assert.ok(roadBack.anchor, '沿路回旅馆近处应在画中');
   assert.equal(roadAhead.kind, 'exit');
   assert.ok(roadAhead.anchor, '前往遗迹应在画中');
+  // 村庄遗迹将先前合并于墙根的搜寻拆分成独立热区，背风石墙角、门牌与回旅馆旧路均可直接点击画面区域。
+  const ruinsNight = { ...base, scene: 'ruins', time: 'night', forestSteps: 3 };
+  const nightSearch = actionGroup(ruinsNight, 'search');
+  const nightRest = actionGroup(ruinsNight, 'rest');
+  assert.notEqual(nightSearch.id, nightRest.id);
+  assert.notDeepEqual(nightSearch.anchor, nightRest.anchor);
+  assert.ok(actionGroup(ruinsNight, 'wait-morning').anchor);
+  assert.ok(actionGroup(ruinsNight, 'approach').anchor);
+  assert.equal(actionGroup(ruinsNight, 'approach').edge, undefined);
+  const ruinsMorning = { ...base, scene: 'ruins', time: 'morning', forestSteps: 3 };
+  const morningAnchors = ['house', 'doorplates', 'search-ring', 'approach'].map(id => JSON.stringify(actionGroup(ruinsMorning, id).anchor));
+  assert.equal(new Set(morningAnchors).size, 4, '遗迹各区域热点坐标互不重合');
   for (const scene of ['escape', 'drownedEnding', 'checkoutEnding', 'innkeeperEnding']) {
     assert.equal(present({ ...base, scene }).mode, 'ending');
     assert.deepEqual(present({ ...base, scene }).groups, []);

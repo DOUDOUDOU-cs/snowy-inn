@@ -8,6 +8,7 @@ export interface GameState {
   forestSteps: number;
   inventory: ItemId[];
   cordOrder?: number[];
+  wardrobeDials?: number[];
   ringDroppedOnDay: number | null;
   fusion: number;
   breakfast: "unresolved" | "eaten" | "pretended" | "declined";

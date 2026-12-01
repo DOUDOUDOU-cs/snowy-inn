@@ -1,5 +1,5 @@
 import { addItem, hasItem } from "../game/state.ts";
-import { cordsUntangled, normalizeCordOrder } from "../game/cordPuzzle.ts";
+import { isWardrobeMirrorSolved, normalizeWardrobeDials } from "../game/wardrobeMirror.ts";
 import type { Choice, GameState, Scene, SceneId } from "../game/types.ts";
 
 // 这里只放剧情、选项和发生效果的时机；字号与背景在样式和页面入口中维护。
@@ -90,18 +90,18 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     choices: [{ id: "rest", text: "先找个背风的地方休息", next: "ruins" }, toInnFromRuins],
   }),
   ringFind: state => ({
-    location: "村庄遗迹", title: "碎木之间的微光",
+    location: "村庄遗迹", title: "石槛边的微光",
     paragraphs: state.flags.ringFound
-      ? ["倒塌的横梁旁边已经没有别的东西了。"]
-      : ["稍微缓过气来后，你俯下身，仔细搜寻附近。", "倒塌的旧木梁下透出一点金属微光，可横梁和碎石压在上面，徒手抬不动。"],
+      ? ["坍塌的橡木门楣旁边已经没有别的东西了。"]
+      : ["稍微缓过气来后，你俯下身，走近坍塌的石墙根。", "厚重的旧橡木门楣与半扇破门板交错压在积雪里，底下的石槛裂缝深处透出一点金属微光，徒手根本搬不动。"],
     choices: [
-      { id: "uncover-ring", text: "试着挪开压住亮点的横梁", next: "ringUncovered", available: current => !current.flags.ringFound },
+      { id: "uncover-ring", text: "试着撬开压住石缝的断木", next: "ringUncovered", available: current => !current.flags.ringFound },
       { id: "leave-ring", text: "回到遗迹旁", next: "ruins" },
     ],
   }),
   ringUncovered: () => ({
-    location: "村庄遗迹", title: "横梁下面",
-    paragraphs: ["支撑梁和木楔把横梁稳稳架住。你拨开最后一层雪：泥雪之间躺着一枚戒指，金属边缘仍有微弱的光。"],
+    location: "村庄遗迹", title: "撬开的石缝",
+    paragraphs: ["尖头楔石把沉重的橡木门楣稳稳撑住。散落的碎雪间，石槛裂缝里静静躺着一枚旧金戒指，边缘泛着微弱的光。"],
     choices: [
       { id: "take-ring", text: "拾起戒指", next: "ruins", apply: current => ({ ...addItem(current, "ring"), flags: { ...current.flags, ringFound: true } }) },
       { id: "leave-ring", text: "先回到遗迹旁", next: "ruins" },
@@ -369,23 +369,23 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     ],
   }),
   wardrobe: state => ({
-    location: "二楼 · 隔壁", title: hasItem(state, "bronzeKey") ? "空下来的挂钩" : cordsUntangled(normalizeCordOrder(state.cordOrder)) ? "绳阵里的钥匙" : "衣柜里的绳阵",
+    location: "二楼 · 隔壁", title: hasItem(state, "bronzeKey") ? "沉下的老银镜" : isWardrobeMirrorSolved(normalizeWardrobeDials(state)) ? "银镜后的暗槽" : "衣柜里的老银镜",
     paragraphs: hasItem(state, "bronzeKey")
-      ? ["衣柜里的空衣架仍在轻轻晃动。内侧木板上只剩几根已经理顺的绳子；古铜色钥匙在你手里。"]
-      : cordsUntangled(normalizeCordOrder(state.cordOrder))
-        ? ["二十根绳子已经沿圆框安静垂下。木板内侧的古铜色钥匙终于露了出来。"]
-        : ["几件空衣架轻轻相碰。内侧木板上嵌着一圈旧木框，二十根绳子横穿圆框，遮住了中央的古铜色钥匙。", "每根绳子的两端都扣在圆周的活动栓上。要取下钥匙，得挪动这些绳端，让圆框内不再有绳线相交。"],
+      ? ["衣柜里的空衣架仍在轻轻晃动。老银镜沉在木背板下方，墙内的暗槽已经空了；古铜色钥匙在你手里。"]
+      : isWardrobeMirrorSolved(normalizeWardrobeDials(state))
+        ? ["四枚黄铜刻轮已经停稳。老银镜沿着背板缓缓沉降，露出墙内一道暗槽，古铜色钥匙就躺在里面。"]
+        : ["旧大衣旁的空衣架轻轻相碰。衣柜背板里嵌着一面蒙灰的老银镜，镜框下横排着四枚黄铜刻轮。", "你拭去一点镜面浮灰，镜里却没有自己的倒影。雪枝、席间的鹿影、床边的半杯水和窗前一道背影，像旅馆过去那一夜留下的错位片段。", "刻轮边缘露出彼此咬合的齿轮。你试着轻拨其中一枚，旁边的刻轮也跟着动了一下。"],
     choices: [
-      { id: "inspect-ropes", text: "查看圆框上的绳阵", next: "wardrobe", available: current => !hasItem(current, "bronzeKey") && !cordsUntangled(normalizeCordOrder(current.cordOrder)) },
-      { id: "untangle-wardrobe", text: "取下已露出的钥匙", next: "wardrobeUntangled", available: current => !hasItem(current, "bronzeKey") && cordsUntangled(normalizeCordOrder(current.cordOrder)) },
+      { id: "inspect-ropes", text: "擦去镜面浮灰，查看黄铜刻轮", next: "wardrobe", available: current => !hasItem(current, "bronzeKey") && !isWardrobeMirrorSolved(normalizeWardrobeDials(current)) },
+      { id: "untangle-wardrobe", text: "查看银镜后露出的暗槽", next: "wardrobeUntangled", available: current => !hasItem(current, "bronzeKey") && isWardrobeMirrorSolved(normalizeWardrobeDials(current)) },
       { id: "back-neighbor", text: "退出衣柜", next: "neighborRoom" },
     ],
   }),
   wardrobeUntangled: () => ({
-    location: "二楼 · 隔壁", title: "露出的钥匙",
-    paragraphs: ["圆框里的绳子终于不再交叉。木板内侧的古铜色钥匙完整露了出来。"],
+    location: "二楼 · 隔壁", title: "镜后的古铜钥匙",
+    paragraphs: ["四枚黄铜刻轮停住后，老银镜缓缓沉进木背板下方，镜里那些错位的过去也随之隐去。", "墙内的暗槽露了出来，一把古铜色钥匙静静躺在里面。"],
     choices: [
-      { id: "take-bronze-key", text: "取下古铜色钥匙", next: "wardrobe", apply: current => addItem(current, "bronzeKey") },
+      { id: "take-bronze-key", text: "从暗槽里取出古铜色钥匙", next: "wardrobe", apply: current => addItem(current, "bronzeKey") },
       { id: "back-neighbor", text: "先退出衣柜", next: "neighborRoom" },
     ],
   }),

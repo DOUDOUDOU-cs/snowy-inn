@@ -1,0 +1,301 @@
+/* 1536 × 1024 原画坐标：所有实物层共享同一个固定 3:2 画框。 */
+.game-shell[data-wardrobe-stage] .scene-frame {
+  overflow: hidden;
+}
+.game-shell[data-wardrobe-stage] .scene-hotspots,
+.game-shell[data-wardrobe-stage] .scene-text,
+.game-shell[data-wardrobe-stage] .scene-edges {
+  display: none !important;
+}
+
+.game-shell[data-wardrobe-stage] .scene-art-image {
+  transform-origin: 84% 44%;
+  will-change: transform, filter;
+}
+.game-shell[data-wardrobe-stage="entering"] .scene-art-image {
+  animation: wm-room-step-in 720ms cubic-bezier(.32, .08, .24, 1) forwards;
+}
+.game-shell[data-wardrobe-stage="active"] .scene-art-image {
+  transform: scale(1.94);
+  filter: blur(2px) brightness(.76);
+}
+.game-shell[data-wardrobe-stage="leaving"] .scene-art-image {
+  animation: wm-room-step-back 440ms cubic-bezier(.22, .61, .36, 1) forwards;
+}
+
+.wm-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  transform-origin: 54% 52%;
+}
+.game-shell[data-wardrobe-stage="entering"] .wm-stage {
+  animation: wm-stage-step-in 720ms cubic-bezier(.22, .61, .36, 1) both;
+}
+.game-shell[data-wardrobe-stage="leaving"] .wm-stage {
+  pointer-events: none;
+  animation: wm-stage-step-back 440ms cubic-bezier(.22, .61, .36, 1) forwards;
+}
+.wm-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  background: radial-gradient(ellipse 88% 92% at 6% 48%, rgba(255, 198, 122, .30) 0%, rgba(240, 166, 86, .12) 48%, transparent 80%);
+  animation: wm-candle-breathe 5.2s ease-in-out infinite;
+}
+
+@keyframes wm-room-step-in {
+  0% { transform: scale(1) translateY(0); filter: blur(0) brightness(1); }
+  36% { transform: scale(1.26) translateY(.8%); filter: blur(.5px) brightness(.95); }
+  68% { transform: scale(1.62) translateY(-.4%); filter: blur(1.2px) brightness(.86); }
+  100% { transform: scale(1.94) translateY(0); filter: blur(2px) brightness(.76); }
+}
+
+@keyframes wm-room-step-back {
+  0% { transform: scale(1.75); filter: blur(1.5px) brightness(.82); }
+  100% { transform: scale(1); filter: blur(0) brightness(1); }
+}
+
+@keyframes wm-stage-step-in {
+  0%, 34% { opacity: 0; transform: scale(.92) translateY(1%); filter: brightness(.82); }
+  70% { opacity: .94; transform: scale(1.006) translateY(-.2%); filter: brightness(1); }
+  100% { opacity: 1; transform: scale(1) translateY(0); filter: brightness(1); }
+}
+
+@keyframes wm-stage-step-back {
+  0% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.93); }
+}
+
+@keyframes wm-candle-breathe {
+  0%, 100% { opacity: .72; }
+  48% { opacity: .96; }
+  72% { opacity: .80; }
+}
+
+.wm-stage-bg,
+.wm-brass-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.wm-stage-bg { object-fit: cover; -webkit-user-drag: none; }
+.wm-brass-canvas { z-index: 3; }
+.wm-clip-defs { position: absolute; pointer-events: none; }
+
+.wm-mirror-opening {
+  position: absolute;
+  left: 59.8958333333%; /* 920 / 1536 */
+  top: 11.5234375%; /* 118 / 1024 */
+  width: 19.7916666667%; /* 304 / 1536 */
+  height: 57.421875%; /* 588 / 1024 */
+  overflow: hidden;
+  clip-path: url(#wm-mirror-arch);
+  z-index: 1;
+  background: #171c1b;
+}
+
+.wm-recess,
+.wm-mirror-pane,
+.wm-memory-canvas,
+.wm-dust-canvas,
+.wm-wipe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.wm-recess {
+  background: #0b0907 url("/ui/wardrobe-recess.webp") center / cover no-repeat;
+  box-shadow: inset 0 0 32px 14px #050403;
+}
+
+.wm-bronze-key {
+  position: absolute;
+  left: 46.8%;
+  top: 43.4%;
+  width: 14.1%;
+  height: 16%;
+  translate: -50% 0;
+  transform-origin: 50% 9%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 220ms ease;
+}
+
+.wm-bronze-key img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: brightness(.88) contrast(1.06) drop-shadow(5px 9px 7px #040302e8);
+  transition: filter 220ms ease;
+}
+.wm-bronze-key:disabled { pointer-events: none; }
+.wm-stage button.wm-bronze-key:hover,
+.wm-stage button.wm-bronze-key:focus-visible { outline: none; transform: rotate(-3deg) scale(1.04); }
+.wm-stage button.wm-bronze-key:hover img,
+.wm-stage button.wm-bronze-key:focus-visible img { filter: brightness(1.08) contrast(1.08) drop-shadow(6px 11px 9px #040302f0) drop-shadow(0 0 7px #d7ab6660); }
+
+.wm-mirror-pane {
+  background: #171c1b;
+  transition: transform 1100ms ease-in-out;
+  will-change: transform;
+}
+.wm-pane-lowered { transform: translateY(102%); }
+.wm-memory-canvas,
+.wm-dust-canvas { display: block; pointer-events: none; }
+.wm-dust-canvas { opacity: 1; transition: opacity 950ms ease-out; }
+.wm-dust-cleared .wm-dust-canvas { opacity: 0; }
+.wm-wipe { padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
+.wm-wipe:active { cursor: grabbing; }
+.wm-wipe:disabled { pointer-events: none; }
+
+.wm-dial-controls { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.wm-dial-zone {
+  position: absolute;
+  top: 76.171875%; /* 780 / 1024 */
+  width: 3.2552083333%; /* 50 / 1536 */
+  height: 6.8359375%; /* 70 / 1024 */
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: ns-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+.wm-dial-zone:hover { box-shadow: inset 0 0 8px #b7965c2e; }
+.wm-dial-zone:disabled { pointer-events: none; }
+
+.wm-coat-pocket {
+  position: absolute;
+  z-index: 5;
+  left: 26.4%;
+  top: 64.9%;
+  width: 7%;
+  height: 16%;
+  translate: -50% -50%;
+  padding: 0;
+  border: 0;
+  border-radius: 35%;
+  background: radial-gradient(ellipse, #c4a16a00, #c4a16a00);
+  cursor: pointer;
+}
+.wm-coat-pocket::before {
+  content: "";
+  position: absolute;
+  left: 46%;
+  top: 29%;
+  width: 13%;
+  height: 14%;
+  background: linear-gradient(135deg, #b3a17c, #827254 73%, #5b4b35);
+  clip-path: polygon(4% 3%, 88% 0, 100% 91%, 0 100%);
+  box-shadow: 1px 2px 3px #120e0999;
+  opacity: .78;
+  transform: rotate(-24deg);
+  transition: transform 220ms ease;
+  pointer-events: none;
+}
+.wm-coat-pocket:hover::before,
+.wm-coat-pocket:focus-visible::before { transform: translate(-1px, -2px) rotate(-24deg); }
+.wm-coat-pocket:hover,
+.wm-coat-pocket:focus-visible { background: radial-gradient(ellipse, #c4a16a28, #c4a16a00 70%); }
+.wm-coat-pocket span {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  opacity: 0;
+  color: #e4d3ad;
+  font-size: clamp(11px, 1.15vw, 15px);
+  text-shadow: 0 1px 4px #080705, 0 0 8px #080705;
+  transition: opacity 180ms;
+  pointer-events: none;
+}
+.wm-coat-pocket:hover span,
+.wm-coat-pocket:focus-visible span { opacity: 1; }
+
+.wm-stage .wm-back-curio {
+  position: absolute;
+  z-index: 7;
+  left: clamp(10px, 2.4vw, 32px);
+  bottom: clamp(9px, 2.2vh, 24px);
+}
+
+.wm-whisper-bar {
+  position: absolute;
+  z-index: 6;
+  right: 3.5%;
+  top: 90%;
+  max-width: 57%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  column-gap: 10px;
+  text-align: right;
+  color: #ddd0b5;
+  font-size: clamp(11px, 1.1vw, 14px);
+  line-height: 1.55;
+  text-shadow: 0 1px 4px #090705, 0 0 9px #090705;
+}
+.wm-whisper-bar p { margin: 0; }
+.wm-detail-toggle { padding: 3px 0; border: 0; background: none; color: #c8b58e; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.wm-controls-help { position: absolute; right: 0; bottom: calc(100% + 8px); width: min(30em, 68vw); padding: 12px 16px; background: #18130aeb; text-align: left; box-shadow: 0 3px 12px #08060588; }
+.wm-warning { flex-basis: 100%; color: #f1c8ad; }
+.wm-stage button:focus-visible { outline: 1px solid #ead3a4; outline-offset: 3px; }
+
+.wm-pocket-note {
+  width: min(850px, 88vw);
+  max-height: 85vh;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #5a3d23;
+  overflow: auto;
+}
+.wm-pocket-note::backdrop { background: #0b0b09b8; backdrop-filter: blur(3px); }
+.wm-note-paper {
+  position: relative;
+  padding: 48px 22px 30px;
+  background:
+    radial-gradient(ellipse at 7% 82%, #71532c66, transparent 24%),
+    radial-gradient(ellipse at 88% 12%, #e1d3a487, transparent 36%),
+    repeating-linear-gradient(7deg, #72562f0b 0 1px, transparent 1px 4px),
+    #bca573;
+  clip-path: polygon(1% 2%, 15% 0, 29% 2%, 47% 1%, 64% 0, 80% 2%, 99% 0, 100% 25%, 99% 51%, 100% 77%, 98% 98%, 81% 100%, 63% 97%, 42% 100%, 22% 98%, 0 100%, 1% 75%, 0 52%);
+}
+.wm-note-paper svg { display: block; width: 100%; height: auto; }
+.wm-note-close { position: absolute; top: 13px; right: 24px; padding: 6px; border: 0; background: none; color: #49331f; font: inherit; cursor: pointer; }
+.wm-note-paper .wm-note-close:focus-visible { outline: 2px solid #49331f; outline-offset: 1px; }
+
+@media (max-width: 640px) {
+  .wm-whisper-bar { right: 3%; max-width: 63%; font-size: 10px; }
+  .wm-note-paper { padding: 42px 10px 20px; }
+  .wm-back-curio .scene-edge-label { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-shell[data-wardrobe-stage] .scene-art-image,
+  .game-shell[data-wardrobe-stage] .wm-stage,
+  .wm-stage::after { animation: none; transform: none; filter: none; }
+  .wm-mirror-pane,
+  .wm-dust-canvas,
+  .wm-coat-pocket span { transition: none; }
+}

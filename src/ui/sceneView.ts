@@ -222,14 +222,24 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
       button.type = "button";
       button.className = "scene-edge";
       button.dataset.group = edge.group.id;
-      const arrow = document.createElement("span");
-      arrow.className = "scene-edge-arrow";
-      arrow.setAttribute("aria-hidden", "true");
-      arrow.textContent = edge.side === "left" ? "‹" : "›";
+      const labelText = hotspotLabel(edge.group);
+      button.setAttribute("aria-label", labelText);
+      button.title = labelText;
+      if (edge.group.choices.length > 1) button.setAttribute("aria-haspopup", "menu");
+      const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      icon.setAttribute("class", "scene-edge-icon");
+      icon.setAttribute("viewBox", "0 0 44 44");
+      icon.setAttribute("aria-hidden", "true");
+      const arrowPath = edge.side === "left"
+        ? "M29.5 22H14.5M14.5 22L20.5 16M14.5 22L20.5 28"
+        : "M14.5 22H29.5M29.5 22L23.5 16M29.5 22L23.5 28";
+      icon.innerHTML = `<circle cx="22" cy="22" r="18.5" fill="#100d09c4" stroke="#debe86" stroke-opacity=".62" stroke-width="1.3"/><circle cx="22" cy="22" r="14.5" fill="none" stroke="#debe86" stroke-opacity=".28" stroke-width=".9"/><path d="M22 3.5V6.5M22 37.5V40.5M3.5 22H6.5M37.5 22H40.5" stroke="#debe86" stroke-opacity=".48" stroke-width="1"/><path d="${arrowPath}" fill="none" stroke="#f4dfb6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
       const label = document.createElement("span");
-      label.textContent = hotspotLabel(edge.group);
-      if (edge.side === "left") button.append(arrow, label); else button.append(label, arrow);
-      button.addEventListener("click", () => activate(edge.group, button, { x: edge.side === "left" ? 8 : 92, y: 50 }));
+      label.className = "scene-edge-label";
+      label.setAttribute("aria-hidden", "true");
+      label.textContent = labelText;
+      button.append(icon, label);
+      button.addEventListener("click", () => activate(edge.group, button, { x: edge.side === "left" ? 8 : 92, y: 88 }));
       column.append(button);
     }
   }

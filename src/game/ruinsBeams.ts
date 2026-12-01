@@ -1,223 +1,510 @@
-// 找戒指机关（横梁平衡）的纯规则：不接触 DOM、存档或剧情记录。
-// UI 把拖拽变成 Action，并读取 feedback / 阶段 / 转角来播放动画。
+// 村庄遗迹墙根取戒（纯连续物理与环境交互模型）：无文字提示、无选项槽位，完全靠物理位置与环境反应驱动。
+// 要素：三处独立积雪块、带锈铁环破门板、压住断木椽的沉重墙石、平顶花岗岩块、圆滑河卵石、尖头板岩楔、旧金戒指。
 
-export type BeamPhase = "inspect" | "pin" | "balance" | "propped" | "wedged" | "taken";
+export type FulcrumStone = "none" | "round" | "flat";
 
-export type BeamStoneWeight = 1 | 2 | 5;
+export type EnvironmentReaction =
+  | "none"
+  | "snow-chunk"
+  | "ring-clink"
+  | "beam-heavy-thud"
+  | "pole-pinned-rattle"
+  | "shutter-drag"
+  | "boulder-thud"
+  | "fulcrum-set"
+  | "pole-inserted"
+  | "lever-move"
+  | "lever-strain"
+  | "cobble-slip"
+  | "beam-rebound"
+  | "boulder-anchored"
+  | "wedge-bump"
+  | "wedge-locked"
+  | "ring-taken";
 
 export interface BeamPuzzleState {
-  phase: BeamPhase;
-  /** 0..2：已拂开的积雪处数，露出铁销与支点后才能继续。 */
-  snowCleared: number;
-  pinRemoved: boolean;
-  nearSlot: BeamStoneWeight | null;
-  farSlot: BeamStoneWeight | null;
-  supportInserted: boolean;
-  wedgeInserted: boolean;
+  /** 三处真实积雪块的剩余厚度 0..1：[0]左木椽与巨石、[1]前侧破门板、[2]石槛与橡木门楣。<= 0.25 视为已滑落清开。 */
+  snowMounds: readonly [number, number, number];
+  /** 破门板当前位置（百分比）及是否已拖离撬口遮挡区。 */
+  shutterPos: { x: number; y: number };
+  shutterCleared: boolean;
+  /** 沉重墙石当前位置（百分比）、是否已从断木椽上搬开、是否正压在撬杠尾端。 */
+  heavyPos: { x: number; y: number };
+  heavyStoneFreed: boolean;
+  counterweightSet: boolean;
+  /** 撬口前连续地面上的支点石种类及其连续横坐标 fulcrumX（32..52）。 */
+  fulcrum: FulcrumStone;
+  fulcrumX: number;
+  /** 平顶花岗岩与圆卵石各自在地面上的当前位置。 */
+  flatPos: { x: number; y: number };
+  roundPos: { x: number; y: number };
+  /** 断木椽是否已插入门楣底下的撬口。 */
+  poleInserted: boolean;
+  /** 手抓撬杠尾端下压的实时归一化行程 0..1。 */
+  handPress: number;
+  /** 尖头石楔是否已卡入抬起的门楣缝隙锁定。 */
+  wedgeLocked: boolean;
+  /** 门楣垫稳后，玩家是否已直接从石缝中拾起金戒指。 */
+  ringTaken: boolean;
+  /** 圆石受压滑脱的累计次数（供动画层触发滚飞轨迹）。 */
+  slipCount: number;
 }
 
 export type BeamAction =
-  | { type: "clear-snow" }
-  | { type: "pull-pin" }
-  | { type: "place-stone"; stone: BeamStoneWeight; slot: "near" | "far" }
-  | { type: "remove-stone"; slot: "near" | "far" }
-  | { type: "insert-support" }
-  | { type: "insert-wedge" }
-  | { type: "take-ring" };
+  | { type: "rub-snow"; index: 0 | 1 | 2; delta: number }
+  | { type: "touch-trapped-ring" }
+  | { type: "tug-beam" }
+  | { type: "drag-shutter"; x: number; y: number }
+  | { type: "drop-heavy"; x: number; y: number }
+  | { type: "drop-stone"; stone: "flat" | "round"; x: number; y: number }
+  | { type: "insert-pole" }
+  | { type: "pull-pole-out" }
+  | { type: "press-pole"; force: number }
+  | { type: "release-pole" }
+  | { type: "try-wedge"; x: number; y: number }
+  | { type: "grab-ring" };
 
 export interface BeamStep {
   state: BeamPuzzleState;
-  feedback: string;
+  reaction: EnvironmentReaction;
   changed: boolean;
+  wedgeJustLocked: boolean;
   solved: boolean;
 }
 
-// 三块石头的重量都不同，且两块凹槽的力臂为近 1、远 2（远槽更深，力臂更长）。
-export const STONE_WEIGHTS: readonly BeamStoneWeight[] = [1, 2, 5];
-export const NEAR_ARM = 1;
-export const FAR_ARM = 2;
-export const STAGE_ONE_WINDOW: readonly [number, number] = [4.5, 5.5];
-export const STAGE_TWO_WINDOW: readonly [number, number] = [8.5, 9.5];
-/** 超过这个力矩横梁翻转，配重复位。 */
-export const OVERLOAD_TORQUE = 10;
+export const SNOW_CLEAR_THRESHOLD = 0.25;
+export const BEAM_CONTACT_X = 58.8;
+export const POLE_TAIL_X = 18.5;
+export const LINTEL_MAX_LIFT_DEG = 10.2;
+export const WEDGE_REQUIRED_LIFT = 0.80;
+export const ROUND_SLIP_FORCE = 0.42;
 
-/** 横梁在画面里的绝对角度（度，正值=右端向下）。UI 用它驱动跷跷板旋转。 */
-export const BEAM_REST_ANGLE = 22.9;
-export const BEAM_STAGE_ONE_ANGLE = -6;
-export const BEAM_STAGE_TWO_ANGLE = -20;
+export const INITIAL_POS = {
+  shutter: { x: 54.5, y: 81.5 },
+  heavyPinning: { x: 20.0, y: 60.5 },
+  heavyRest: { x: 13.5, y: 76.0 },
+  flatHome: { x: 33.0, y: 70.0 },
+  roundHome: { x: 42.0, y: 66.0 },
+  wedgeHome: { x: 56.5, y: 84.5 },
+  wedgeSlot: { x: 61.5, y: 74.0 },
+} as const;
 
 export function createBeamPuzzle(): BeamPuzzleState {
   return {
-    phase: "inspect",
-    snowCleared: 0,
-    pinRemoved: false,
-    nearSlot: null,
-    farSlot: null,
-    supportInserted: false,
-    wedgeInserted: false,
+    snowMounds: [1, 1, 1],
+    shutterPos: { ...INITIAL_POS.shutter },
+    shutterCleared: false,
+    heavyPos: { ...INITIAL_POS.heavyPinning },
+    heavyStoneFreed: false,
+    counterweightSet: false,
+    fulcrum: "none",
+    fulcrumX: 48.0,
+    flatPos: { ...INITIAL_POS.flatHome },
+    roundPos: { ...INITIAL_POS.roundHome },
+    poleInserted: false,
+    handPress: 0,
+    wedgeLocked: false,
+    ringTaken: false,
+    slipCount: 0,
   };
 }
 
-export function beamTorque(state: BeamPuzzleState): number {
-  return (state.nearSlot ?? 0) * NEAR_ARM + (state.farSlot ?? 0) * FAR_ARM;
+function clamp(v: number, lo: number, hi: number): number {
+  if (!Number.isFinite(v)) return lo;
+  return Math.max(lo, Math.min(hi, v));
 }
 
-export function stoneInSlot(state: BeamPuzzleState, slot: "near" | "far"): BeamStoneWeight | null {
-  return slot === "near" ? state.nearSlot : state.farSlot;
+export function isMoundCleared(state: BeamPuzzleState, index: 0 | 1 | 2): boolean {
+  return state.snowMounds[index] <= SNOW_CLEAR_THRESHOLD;
 }
 
-/** 当前横梁角度。配重越重，压住微光的一端抬得越高（角度越小）。 */
-export function beamAngle(state: BeamPuzzleState): number {
-  if (state.phase === "inspect" || state.phase === "pin") return BEAM_REST_ANGLE;
-  if (state.phase === "wedged" || state.phase === "taken") return BEAM_STAGE_TWO_ANGLE;
-  const torque = beamTorque(state);
-  if (state.phase === "propped") {
-    const extra = Math.max(0, Math.min(1, (torque - 5) / 4));
-    return BEAM_STAGE_ONE_ANGLE + (BEAM_STAGE_TWO_ANGLE - BEAM_STAGE_ONE_ANGLE) * extra;
-  }
-  if (torque <= 5) {
-    return BEAM_REST_ANGLE + (BEAM_STAGE_ONE_ANGLE - BEAM_REST_ANGLE) * (torque / 5);
-  }
-  const extra = Math.min(1, (torque - 5) / 4);
-  return BEAM_STAGE_ONE_ANGLE + (BEAM_STAGE_TWO_ANGLE - BEAM_STAGE_ONE_ANGLE) * extra;
+/** 连续地面高度曲线：撬口前冻土地面随 x（32..52）自然微倾。 */
+export function fulcrumGroundY(x: number): number {
+  const cx = clamp(x, 32, 52);
+  return 80.6 - (cx - 32) * 0.22;
 }
 
-function emptySlots(state: BeamPuzzleState): BeamPuzzleState {
-  return { ...state, nearSlot: null, farSlot: null };
+/**
+ * 连续杠杆机械利益与行程上限（0..1）：
+ * 支点越靠近门楣（fulcrumX 越接近 50），动力臂越长、阻力臂越短，可撬起的最大高度越高；
+ * 当 fulcrumX < 44.5 时，因力臂不足与杠尾触地限制，无法撬开足以塞入石楔的高度。
+ */
+export function fulcrumLiftCap(fulcrumX: number): number {
+  const fx = clamp(fulcrumX, 32, 52);
+  const effortArm = Math.max(8, fx - POLE_TAIL_X);
+  const loadArm = Math.max(5.5, BEAM_CONTACT_X - fx);
+  const ratio = effortArm / loadArm;
+  // ratio 在 fx=34 时约 0.66 -> cap ~0.28；fx=42 时约 1.51 -> cap ~0.58；fx=46.5 时约 2.54 -> cap 1.0
+  return clamp((ratio - 0.35) / 2.05, 0.18, 1.0);
 }
 
-function inWindow(value: number, window: readonly [number, number]): boolean {
-  return value >= window[0] && value <= window[1];
+export function effectiveEffort(state: BeamPuzzleState): number {
+  if (!state.poleInserted) return 0;
+  return state.counterweightSet ? 1 : clamp(state.handPress, 0, 1);
 }
 
-function unchanged(state: BeamPuzzleState, feedback: string): BeamStep {
-  return { state, feedback, changed: false, solved: state.phase === "taken" };
+/** 橡木门楣当前的归一化抬升比例（0..1）。 */
+export function beamLiftRatio(state: BeamPuzzleState): number {
+  if (state.wedgeLocked) return 0.92;
+  if (!state.poleInserted) return 0;
+  const effort = effectiveEffort(state);
+  if (effort <= 0) return 0;
+  if (state.fulcrum === "none") return effort * 0.06;
+  if (state.fulcrum === "round") return Math.min(ROUND_SLIP_FORCE, effort) * 0.42;
+  return effort * fulcrumLiftCap(state.fulcrumX);
+}
+
+export function lintelLiftDegrees(state: BeamPuzzleState): number {
+  return beamLiftRatio(state) * LINTEL_MAX_LIFT_DEG;
+}
+
+export function canInsertWedge(state: BeamPuzzleState): boolean {
+  return (
+    !state.wedgeLocked &&
+    state.shutterCleared &&
+    state.poleInserted &&
+    state.fulcrum === "flat" &&
+    state.counterweightSet &&
+    beamLiftRatio(state) >= WEDGE_REQUIRED_LIFT
+  );
+}
+
+/** 精确求解插入撬口后的断木椽中心、倾角与左尾端压石锚点（保证撬杠右端始终紧贴门楣底面接触点）。 */
+export function solveInsertedPoleKinematics(
+  fulcrum: FulcrumStone,
+  fulcrumX: number,
+  liftRatio: number,
+  handPress = 0,
+): {
+  centerX: number;
+  centerY: number;
+  deg: number;
+  tailX: number;
+  tailY: number;
+} {
+  const W = 1536;
+  const H = 1024;
+  const deltaRad = ((liftRatio * LINTEL_MAX_LIFT_DEG) * Math.PI) / 180;
+  const dx = ((BEAM_CONTACT_X - 90.5) / 100) * W;
+  const dy = ((76.2 - 73.5) / 100) * H;
+  const bxPx = 0.905 * W + dx * Math.cos(deltaRad) - dy * Math.sin(deltaRad);
+  const byPx = 0.735 * H + dx * Math.sin(deltaRad) + dy * Math.cos(deltaRad);
+
+  const fx = fulcrum === "none" ? 46.0 : clamp(fulcrumX, 32, 52);
+  const fy =
+    fulcrum === "none"
+      ? fulcrumGroundY(46.0) - 0.6 + clamp(handPress, 0, 1) * 1.4
+      : fulcrumGroundY(fx) - 2.3;
+  const fxPx = (fx / 100) * W;
+  const fyPx = (fy / 100) * H;
+
+  const rad = Math.atan2(byPx - fyPx, bxPx - fxPx);
+  const halfTipPx = 0.196 * W;
+  const cxPx = bxPx - Math.cos(rad) * halfTipPx;
+  const cyPx = byPx - Math.sin(rad) * halfTipPx;
+  const tailPxX = cxPx - Math.cos(rad) * (0.165 * W);
+  const tailPxY = cyPx - Math.sin(rad) * (0.165 * W);
+
+  return {
+    centerX: (cxPx / W) * 100,
+    centerY: (cyPx / H) * 100,
+    deg: (rad * 180) / Math.PI,
+    tailX: clamp((tailPxX / W) * 100, 13, 29),
+    tailY: clamp((tailPxY / H) * 100 - 1.4, 63, 89),
+  };
+}
+
+/** 当前撬杠尾端（重石落点）的坐标。 */
+export function poleTailAnchor(state: BeamPuzzleState): { x: number; y: number } {
+  if (!state.poleInserted) return { x: 18, y: 63 };
+  const pose = solveInsertedPoleKinematics(
+    state.fulcrum,
+    state.fulcrumX,
+    beamLiftRatio(state),
+    effectiveEffort(state),
+  );
+  return { x: pose.tailX, y: pose.tailY };
+}
+
+function stepResult(
+  state: BeamPuzzleState,
+  reaction: EnvironmentReaction,
+  changed: boolean,
+  wedgeJustLocked = false,
+): BeamStep {
+  return {
+    state,
+    reaction,
+    changed,
+    wedgeJustLocked,
+    solved: state.ringTaken,
+  };
 }
 
 export function beamAction(state: BeamPuzzleState, action: BeamAction): BeamStep {
-  if (state.phase === "taken") return unchanged(state, "戒指已经收好了。");
+  if (state.ringTaken) {
+    return stepResult(state, "none", false);
+  }
 
   switch (action.type) {
-    case "clear-snow": {
-      if (state.phase !== "inspect") return unchanged(state, "雪已经拂开了。");
-      if (state.snowCleared >= 2) return unchanged(state, "雪已经拂开了。");
-      const snowCleared = state.snowCleared + 1;
-      const done = snowCleared >= 2;
-      const next: BeamPuzzleState = { ...state, snowCleared, phase: done ? "pin" : "inspect" };
-      return {
-        state: next,
-        changed: true,
-        solved: false,
-        feedback: done
-          ? "积雪扫开：石座上的铁销锈死了，横梁两端各有一道空凹槽。先想办法把铁销拔出来。"
-          : "你把手套上的雪拍掉。石座的轮廓露出来一半，横梁上还有一道被雪填满的凹槽。",
-      };
+    case "rub-snow": {
+      const current = state.snowMounds[action.index];
+      if (current <= 0) return stepResult(state, "none", false);
+      const d = clamp(action.delta, 0.01, 1);
+      const nextVal = current - d <= SNOW_CLEAR_THRESHOLD ? 0 : Math.max(0, current - d);
+      const mounds: [number, number, number] = [...state.snowMounds];
+      mounds[action.index] = nextVal;
+      return stepResult({ ...state, snowMounds: mounds }, "snow-chunk", true);
     }
 
-    case "pull-pin": {
-      if (state.phase !== "pin") return unchanged(state, state.pinRemoved ? "铁销已经拔出来了。" : "现在还用不上铁销。");
-      const next: BeamPuzzleState = { ...state, phase: "balance", pinRemoved: true };
-      return {
-        state: next,
-        changed: true,
-        solved: false,
-        feedback: "铁销“铮”地一声退了出来，横梁轻轻晃了晃。现在可以往凹槽里配重了——远处凹槽的力臂更长。",
-      };
+    case "touch-trapped-ring": {
+      if (!isMoundCleared(state, 2)) return stepResult(state, "none", false);
+      if (state.wedgeLocked) {
+        const next: BeamPuzzleState = { ...state, ringTaken: true };
+        return stepResult(next, "ring-taken", true);
+      }
+      return stepResult(state, "ring-clink", false);
     }
 
-    case "place-stone": {
-      if (state.phase !== "balance" && state.phase !== "propped") return unchanged(state, "现在还不能往凹槽里放石头。");
-      if (!STONE_WEIGHTS.includes(action.stone)) return unchanged(state, "这块石头不合适。");
-      if (stoneInSlot(state, action.slot) === action.stone) return unchanged(state, "这块石头已经放在那里了。");
-      let next: BeamPuzzleState = { ...state };
-      if (next.nearSlot === action.stone) next = { ...next, nearSlot: null };
-      if (next.farSlot === action.stone) next = { ...next, farSlot: null };
-      next = action.slot === "near" ? { ...next, nearSlot: action.stone } : { ...next, farSlot: action.stone };
-      const torque = beamTorque(next);
-      if (torque > OVERLOAD_TORQUE) {
-        return {
-          state: emptySlots(next),
-          changed: true,
-          solved: false,
-          feedback: "横梁“嘎吱”一响翻了过去：石头滚回雪地，积雪簌簌落下。还好横梁没断，可以重新配重。",
+    case "tug-beam": {
+      if (!isMoundCleared(state, 2) || state.wedgeLocked) return stepResult(state, "none", false);
+      return stepResult(state, "beam-heavy-thud", false);
+    }
+
+    case "drag-shutter": {
+      if (!isMoundCleared(state, 1) || state.wedgeLocked) {
+        return stepResult(state, "none", false);
+      }
+      const x = clamp(action.x, 10, 72);
+      const y = clamp(action.y, 70, 94);
+      const distFromGap = Math.hypot(x - INITIAL_POS.shutter.x, y - INITIAL_POS.shutter.y);
+      const cleared = distFromGap >= 11;
+      const snapped = cleared && x > 34 ? { x: 16.0, y: 90.0 } : { x, y };
+      return stepResult(
+        { ...state, shutterPos: snapped, shutterCleared: cleared },
+        "shutter-drag",
+        true,
+      );
+    }
+
+    case "drop-heavy": {
+      if (!isMoundCleared(state, 0) || state.wedgeLocked) {
+        return stepResult(state, "none", false);
+      }
+      const x = clamp(action.x, 9, 44);
+      const y = clamp(action.y, 56, 88);
+
+      // 若巨石原本已压在撬杠尾端，只要拖离当前压点超过 4.5% 即视为把重石从杠尾搬下来
+      if (state.counterweightSet && Math.hypot(x - state.heavyPos.x, y - state.heavyPos.y) >= 4.5) {
+        return stepResult(
+          {
+            ...state,
+            counterweightSet: false,
+            handPress: 0,
+            heavyPos: { x: clamp(x, 10, 20), y: clamp(y, 71, 85) },
+          },
+          "boulder-thud",
+          true,
+        );
+      }
+
+      // 若撬杠已插入，检测是否把巨石放在撬杠左尾端上代手压杠
+      if (state.poleInserted && !state.counterweightSet) {
+        const tail = poleTailAnchor(state);
+        const nearTail = Math.hypot(x - tail.x, y - tail.y) < 12.0 || (x >= 17 && x <= 31 && y >= 64 && y <= 89);
+        if (nearTail) {
+          if (state.fulcrum === "round") {
+            return stepResult(
+              {
+                ...state,
+                heavyStoneFreed: true,
+                counterweightSet: false,
+                heavyPos: { x: clamp(x, 13, 25), y: 78 },
+                fulcrum: "none",
+                roundPos: { ...INITIAL_POS.roundHome },
+                handPress: 0,
+                slipCount: state.slipCount + 1,
+              },
+              "cobble-slip",
+              true,
+            );
+          }
+          if (state.fulcrum === "none") {
+            return stepResult(
+              {
+                ...state,
+                heavyStoneFreed: true,
+                counterweightSet: false,
+                heavyPos: { x: 14.0, y: 77.0 },
+                handPress: 0,
+              },
+              "lever-strain",
+              true,
+            );
+          }
+          const cap = fulcrumLiftCap(state.fulcrumX);
+          const weightedPose = solveInsertedPoleKinematics(state.fulcrum, state.fulcrumX, cap, 1);
+          const nextWithWeight: BeamPuzzleState = {
+            ...state,
+            heavyStoneFreed: true,
+            counterweightSet: true,
+            handPress: 1,
+            heavyPos: { x: weightedPose.tailX, y: weightedPose.tailY },
+          };
+          return stepResult(
+            nextWithWeight,
+            cap >= WEDGE_REQUIRED_LIFT ? "boulder-anchored" : "lever-strain",
+            true,
+          );
+        }
+      }
+
+      // 普通落回雪地（搬离木椽或从杠尾卸下）
+      const freed = Math.hypot(x - INITIAL_POS.heavyPinning.x, y - INITIAL_POS.heavyPinning.y) >= 5.5 || state.heavyStoneFreed;
+      const landPos = freed
+        ? { x: clamp(x, 10, 26), y: clamp(y, 71, 84) }
+        : { ...INITIAL_POS.heavyPinning };
+      return stepResult(
+        {
+          ...state,
+          heavyStoneFreed: freed,
+          counterweightSet: false,
+          handPress: 0,
+          heavyPos: landPos,
+        },
+        "boulder-thud",
+        true,
+      );
+    }
+
+    case "drop-stone": {
+      if (state.wedgeLocked) return stepResult(state, "none", false);
+      // 石头原先紧邻左雪堆与前雪堆，任一清开即可捡起
+      if (!isMoundCleared(state, 0) && !isMoundCleared(state, 1)) {
+        return stepResult(state, "none", false);
+      }
+      if (state.counterweightSet && state.fulcrum === action.stone) {
+        return stepResult(state, "lever-strain", false);
+      }
+      const x = clamp(action.x, 18, 56);
+      const y = clamp(action.y, 62, 88);
+
+      // 撬口前有效支点地面带（需先拖开破门板腾出地面）
+      const inFulcrumBand = state.shutterCleared && !state.counterweightSet && x >= 32 && x <= 53 && y >= 68 && y <= 87;
+      if (inFulcrumBand) {
+        const fx = clamp(x, 33, 51.5);
+        const fy = fulcrumGroundY(fx);
+        const next: BeamPuzzleState = {
+          ...state,
+          fulcrum: action.stone,
+          fulcrumX: fx,
+          handPress: 0,
+          flatPos: action.stone === "flat"
+            ? { x: fx, y: fy }
+            : state.fulcrum === "flat"
+              ? { ...INITIAL_POS.flatHome }
+              : state.flatPos,
+          roundPos: action.stone === "round"
+            ? { x: fx, y: fy }
+            : state.fulcrum === "round"
+              ? { ...INITIAL_POS.roundHome }
+              : state.roundPos,
         };
+        return stepResult(next, "fulcrum-set", true);
       }
-      const readyOne = state.phase === "balance" && next.nearSlot !== null && next.farSlot !== null && inWindow(torque, STAGE_ONE_WINDOW);
-      const readyTwo = state.phase === "propped" && next.nearSlot !== null && next.farSlot !== null && inWindow(torque, STAGE_TWO_WINDOW);
-      return {
-        state: next,
-        changed: true,
-        solved: false,
-        feedback: readyOne
-          ? "横梁缓缓抬到第一道金色刻线，压着微光的一头离地了——支撑梁应该塞得进去。"
-          : readyTwo
-            ? "横梁又抬高了一截，正好停在第二道刻线上。木楔能塞进去了。"
-            : state.phase === "balance"
-              ? "横梁晃了晃，压着微光的一端松了一点。"
-              : "横梁又动了动。也许该换一换石头的重量和位置。",
+
+      // 放到非支点雪地：若原本作为支点则撤出支点
+      const wasActive = state.fulcrum === action.stone;
+      const home = action.stone === "flat" ? INITIAL_POS.flatHome : INITIAL_POS.roundHome;
+      const restPos = { x: clamp(x, 26, 46), y: clamp(y, 64, 73) };
+      const next: BeamPuzzleState = {
+        ...state,
+        fulcrum: wasActive ? "none" : state.fulcrum,
+        handPress: wasActive ? 0 : state.handPress,
+        flatPos: action.stone === "flat" ? (inFulcrumBand ? home : restPos) : state.flatPos,
+        roundPos: action.stone === "round" ? (inFulcrumBand ? home : restPos) : state.roundPos,
       };
+      return stepResult(next, "boulder-thud", true);
     }
 
-    case "remove-stone": {
-      if (state.phase !== "balance" && state.phase !== "propped") return unchanged(state, "现在还不能取下石头。");
-      if (stoneInSlot(state, action.slot) === null) return unchanged(state, "那个凹槽里没有石头。");
-      const next = action.slot === "near" ? { ...state, nearSlot: null } : { ...state, farSlot: null };
-      return { state: next, changed: true, solved: false, feedback: "你把石头抱回地上，横梁跟着落回一点。" };
+    case "insert-pole": {
+      if (!isMoundCleared(state, 0) || state.wedgeLocked) {
+        return stepResult(state, "none", false);
+      }
+      if (!state.heavyStoneFreed) {
+        return stepResult(state, "pole-pinned-rattle", false);
+      }
+      if (!state.shutterCleared) {
+        return stepResult(state, "lever-strain", false);
+      }
+      if (state.poleInserted) {
+        return stepResult(state, "none", false);
+      }
+      return stepResult({ ...state, poleInserted: true, handPress: 0 }, "pole-inserted", true);
     }
 
-    case "insert-support": {
-      if (state.phase !== "balance") {
-        return unchanged(state, state.phase === "propped" ? "支撑梁已经架好了。" : "现在还不到架支撑梁的时候。");
+    case "pull-pole-out": {
+      if (!state.poleInserted || state.counterweightSet || state.wedgeLocked) {
+        return stepResult(state, "none", false);
       }
-      const torque = beamTorque(state);
-      if (state.nearSlot === null || state.farSlot === null) {
-        return unchanged(state, "横梁只抬起一点，支撑梁塞不进去。两个凹槽都压上重量试试。");
-      }
-      if (!inWindow(torque, STAGE_ONE_WINDOW)) {
-        return unchanged(state, torque < STAGE_ONE_WINDOW[0]
-          ? "横梁压得太低，支撑梁塞不进去——还得再加重。"
-          : "横梁翘得太高，支撑梁顶不到位置——重量过了。");
-      }
-      const next: BeamPuzzleState = { ...state, phase: "propped", supportInserted: true };
-      return {
-        state: next,
-        changed: true,
-        solved: false,
-        feedback: "支撑梁“咚”地顶住横梁。横梁停在半空，但压着微光的那头还差一截才能取出东西。",
-      };
+      return stepResult({ ...state, poleInserted: false, handPress: 0 }, "lever-move", true);
     }
 
-    case "insert-wedge": {
-      if (state.phase !== "propped") {
-        return unchanged(state, state.phase === "wedged" ? "木楔已经塞好了。" : "横梁还没架到能塞木楔的高度。");
+    case "press-pole": {
+      if (!state.poleInserted || state.counterweightSet || state.wedgeLocked) {
+        return stepResult(state, "none", false);
       }
-      const torque = beamTorque(state);
-      if (state.nearSlot === null || state.farSlot === null || !inWindow(torque, STAGE_TWO_WINDOW)) {
-        return unchanged(state, "木楔滑了出来——横梁的角度不对。得重新分配石头的重量。");
+      const force = clamp(action.force, 0, 1);
+      if (state.fulcrum === "round" && force >= ROUND_SLIP_FORCE) {
+        return stepResult(
+          {
+            ...state,
+            fulcrum: "none",
+            roundPos: { ...INITIAL_POS.roundHome },
+            handPress: 0,
+            slipCount: state.slipCount + 1,
+          },
+          "cobble-slip",
+          true,
+        );
       }
-      const next: BeamPuzzleState = { ...state, phase: "wedged", wedgeInserted: true };
-      return {
-        state: next,
-        changed: true,
-        solved: false,
-        feedback: "木楔嵌进横梁下的缝隙，卡死了。雪里露出一点微光——是一枚戒指。",
-      };
+      const next: BeamPuzzleState = { ...state, handPress: force };
+      const strained =
+        force > 0.55 &&
+        (state.fulcrum === "none" || (state.fulcrum === "flat" && fulcrumLiftCap(state.fulcrumX) < WEDGE_REQUIRED_LIFT));
+      return stepResult(next, strained ? "lever-strain" : "lever-move", force !== state.handPress);
     }
 
-    case "take-ring": {
-      if (state.phase !== "wedged") return unchanged(state, "戒指还压在横梁下面。");
-      const next: BeamPuzzleState = { ...state, phase: "taken" };
-      return { state: next, changed: true, solved: true, feedback: "你捏起那枚冰凉的戒指，掸掉上面的雪。内侧似乎刻着什么。" };
+    case "release-pole": {
+      if (!state.poleInserted || state.counterweightSet || state.wedgeLocked || state.handPress === 0) {
+        return stepResult(state, "none", false);
+      }
+      const hadLift = beamLiftRatio(state) > 0.25;
+      return stepResult({ ...state, handPress: 0 }, hadLift ? "beam-rebound" : "none", true);
+    }
+
+    case "try-wedge": {
+      if (!state.shutterCleared || state.wedgeLocked) {
+        return stepResult(state, "none", false);
+      }
+      const nearGap = Math.hypot(action.x - INITIAL_POS.wedgeSlot.x, action.y - INITIAL_POS.wedgeSlot.y) < 15.5;
+      if (!nearGap) {
+        return stepResult(state, "none", false);
+      }
+      if (!canInsertWedge(state)) {
+        return stepResult(state, "wedge-bump", false);
+      }
+      return stepResult({ ...state, wedgeLocked: true }, "wedge-locked", true, true);
+    }
+
+    case "grab-ring": {
+      if (!state.wedgeLocked) {
+        return stepResult(state, isMoundCleared(state, 2) ? "ring-clink" : "none", false);
+      }
+      return stepResult({ ...state, ringTaken: true }, "ring-taken", true);
     }
 
     default:
-      return unchanged(state, "");
+      return stepResult(state, "none", false);
   }
-}
-
-/** 画面层用的派生状态：横梁被抬起的大致段位（用于旁白/提示）。 */
-export function beamLift(state: BeamPuzzleState): "down" | "half" | "full" {
-  if (state.phase === "wedged" || state.phase === "taken") return "full";
-  if (state.phase === "propped") return "half";
-  return "down";
 }

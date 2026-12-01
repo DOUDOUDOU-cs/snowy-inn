@@ -32,12 +32,12 @@ test('每个节点的每个可用选择恰好以一种方式出现：物体、�
   }
 });
 
-test('门前：木门、水井和来路都是画中的东西，遗迹在画外左侧', () => {
+test('门前：木门、水井、来路与村庄遗迹均为画中可直接点击区域，无画外边缘按钮', () => {
   // The ruins path only exists once the player has wandered the forest a few times.
   const entrance = { ...choose(createGame(), 'approach'), forestSteps: 3 };
   const { layout } = layoutOf(entrance);
-  assert.deepEqual(idsIn(layout).hotspots.sort(), ['enter', 'walk', 'well'].sort());
-  assert.deepEqual(layout.edges.map(edge => [edge.group.id, edge.side]), [['ruins-road', 'left']]);
+  assert.deepEqual(idsIn(layout).hotspots.sort(), ['enter', 'ruins', 'walk', 'well'].sort());
+  assert.deepEqual(layout.edges, []);
   assert.deepEqual(layout.options, []);
   // A single action names itself on hover, so the click does what the label says.
   const door = layout.hotspots.find(spot => spot.group.id === 'inn-door');

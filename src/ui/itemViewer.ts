@@ -5,6 +5,7 @@ export interface ItemViewerOptions {
   art: ItemArtDefinition;
   name: string;
   lines: string[];
+  useDeskCutout?: boolean;
 }
 
 /**
@@ -12,9 +13,12 @@ export interface ItemViewerOptions {
  * records or narration is changed here.
  */
 export function mountItemViewer(container: HTMLElement, options: ItemViewerOptions): void {
-  const { art, name, lines } = options;
+  const { art, name, lines, useDeskCutout = false } = options;
+  const frontSrc = useDeskCutout ? art.deskFront : art.front;
+  const backSrc = useDeskCutout ? (art.deskBack ?? art.back) : art.back;
+
   const viewer = document.createElement("div");
-  viewer.className = "item-viewer";
+  viewer.className = useDeskCutout ? "item-viewer item-viewer--cutout" : "item-viewer";
   viewer.dataset.mode = art.mode;
 
   const stage = document.createElement("div");
@@ -24,22 +28,22 @@ export function mountItemViewer(container: HTMLElement, options: ItemViewerOptio
   imageButton.type = "button";
   imageButton.className = "item-image-button";
 
-  let toggleLabel = "放大";
+  let toggleLabel = "凑近细看";
   let togglePressed = false;
 
   if (art.mode === "zoom") {
     const image = document.createElement("img");
     image.className = "item-image";
-    image.src = art.front;
+    image.src = frontSrc;
     image.alt = art.alt;
     image.draggable = false;
-    imageButton.setAttribute("aria-label", `放大查看${name}`);
+    imageButton.setAttribute("aria-label", `凑近细看${name}`);
     imageButton.append(image);
     stage.append(imageButton);
-  } else if (art.mode === "open" && art.back) {
+  } else if (art.mode === "open" && backSrc) {
     const back = document.createElement("img");
     back.className = "item-image item-image-open";
-    back.src = art.back;
+    back.src = backSrc;
     back.alt = art.backAlt ?? `${name}的内页`;
     back.draggable = false;
     stage.append(back);
@@ -47,7 +51,7 @@ export function mountItemViewer(container: HTMLElement, options: ItemViewerOptio
     cover.className = "item-cover";
     const front = document.createElement("img");
     front.className = "item-image";
-    front.src = art.front;
+    front.src = frontSrc;
     front.alt = art.alt;
     front.draggable = false;
     cover.append(front);
@@ -56,14 +60,14 @@ export function mountItemViewer(container: HTMLElement, options: ItemViewerOptio
     imageButton.classList.add("item-image-button--cover");
     stage.append(imageButton);
     toggleLabel = "翻开账本";
-  } else if (art.mode === "flip" && art.back) {
+  } else if (art.mode === "flip" && backSrc) {
     const flip = document.createElement("div");
     flip.className = "item-flip";
     const frontFace = document.createElement("div");
     frontFace.className = "item-face item-face-front";
     const front = document.createElement("img");
     front.className = "item-image";
-    front.src = art.front;
+    front.src = frontSrc;
     front.alt = art.alt;
     front.draggable = false;
     frontFace.append(front);
@@ -71,7 +75,7 @@ export function mountItemViewer(container: HTMLElement, options: ItemViewerOptio
     backFace.className = "item-face item-face-back";
     const back = document.createElement("img");
     back.className = "item-image";
-    back.src = art.back;
+    back.src = backSrc;
     back.alt = art.backAlt ?? `${name}的背面`;
     back.draggable = false;
     const backText = document.createElement("p");
@@ -112,7 +116,7 @@ export function mountItemViewer(container: HTMLElement, options: ItemViewerOptio
   function setPressed(pressed: boolean): void {
     togglePressed = pressed;
     viewer.classList.toggle("is-pressed", pressed);
-    if (art.mode === "zoom") toggle.textContent = pressed ? "还原" : "放大";
+    if (art.mode === "zoom") toggle.textContent = pressed ? "放远些" : "凑近细看";
     else if (art.mode === "open") toggle.textContent = pressed ? "合上账本" : "翻开账本";
     else toggle.textContent = pressed ? "翻回正面" : "翻到背面";
     imageButton.setAttribute("aria-pressed", String(pressed));

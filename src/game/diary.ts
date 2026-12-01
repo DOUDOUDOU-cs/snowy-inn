@@ -52,7 +52,7 @@ function draftForStep(choice: string, scene: SceneId, ownNameSeen = false): Diar
   if (choice === "pretend-breakfast") return { key: "breakfast", title: "没吃的早餐", text: "我假装吃过早餐，把餐具轻轻放好。前台小姐端走盘子，没有追问。" };
   if (choice === "decline-breakfast") return { key: "breakfast", title: "谢绝早餐", text: "我谢绝了她的早餐。她只说路上小心，然后端着盘子离开。" };
   if (choice === "search-wardrobe") return { key: "bronze-key", title: "衣柜里的钥匙", text: "隔壁房间空着。我打开衣柜，在靠里的木板上找到一把古铜色钥匙。" };
-  if (choice === "take-bronze-key") return { key: "bronze-key", title: "衣柜里的钥匙", text: "隔壁衣柜里，二十根旧绳横穿圆框，挡着一把古铜色钥匙。我挪动圆周上的绳端，终于让圆内不再有绳线相交，将钥匙取了下来。" };
+  if (choice === "take-bronze-key") return { key: "bronze-key", title: "银镜后的钥匙", text: "隔壁衣柜里，老银镜的浮灰下映着旅馆过去那一夜的错位片段。我拨动四枚彼此牵动的黄铜刻轮，银镜终于缓缓沉降，露出墙内的暗槽。我从里面取出了古铜色钥匙。" };
   if (choice === "search-desk") return { key: "old-ledger", title: "旧账本", text: "我趁前台无人翻开上层抽屉，拿到一本记录着旧日婚宴的账本。" };
   if (choice === "unlock-cabinet") return { key: "photo", title: "柜里的合影", text: "我用古铜色钥匙打开锁柜，从衣物下取出一张旧合影。背面提到一枚亲手做的戒指。" };
   if (choice === "inspect-banquet-table") return { key: "banquet-table", title: "宴会厅的拖痕", text: "旧宴会厅里空无一人。积灰的桌边，有几道较新的椅脚拖痕朝门口延伸。" };

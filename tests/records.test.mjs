@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { choose, getScene } from '../src/game/engine.ts';
 import { createGame } from '../src/game/state.ts';
-import { emptyRecords, startJourney, recordChoice, recordItemInspection, recordCordMove, saveManualSlot, loadManualSlot, replayCheckpoint, parseRecords, openRecordStore, SAVE_KEY } from '../src/game/records.ts';
-import { ENDPOINT_COUNT, cordsUntangled, initialCordOrder } from '../src/game/cordPuzzle.ts';
+import { emptyRecords, startJourney, recordChoice, recordItemInspection, recordWardrobeDial, saveManualSlot, loadManualSlot, replayCheckpoint, parseRecords, openRecordStore, SAVE_KEY } from '../src/game/records.ts';
+import { SYMBOL_COUNT, INITIAL_WARDROBE_DIALS, TARGET_WARDROBE_DIALS, isWardrobeMirrorSolved, normalizeWardrobeDials } from '../src/game/wardrobeMirror.ts';
 
 function travel(records, ...ids) {
   for (const id of ids) {
@@ -176,40 +176,46 @@ test('井绳操作每一步可恢复，拉起木桶前不会提前获得钥匙',
   assert.equal(reopened.save(records), true);
 });
 
-test('衣柜钥匙在解开绳端并取下后才进入背包和日记', () => {
+test('衣柜钥匙在对齐黄铜刻轮并取下后才进入背包和日记', () => {
   const storage = memoryStorage();
   const first = openRecordStore(() => storage);
   let records = travel(startJourney(first.data), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'leave-room', 'neighbor-door', 'enter-neighbor', 'search-wardrobe');
   assert.equal(records.current.state.inventory.includes('bronzeKey'), false);
   assert.equal(records.current.entries.some(entry => entry.key === 'bronze-key'), false);
   assert.equal(recordChoice(records, 'untangle-wardrobe'), records);
-  records = recordCordMove(records, 0, 1);
+  records = recordWardrobeDial(records, 0, 1);
   assert.equal(records.current.state.inventory.includes('bronzeKey'), false);
   assert.equal(first.save(records), true);
   const reopened = openRecordStore(() => storage);
   records = reopened.data;
-  assert.notDeepEqual(records.current.state.cordOrder, initialCordOrder);
-  for (let slot = 0; slot < ENDPOINT_COUNT; slot++) {
-    const desired = Math.floor(slot / 2);
-    if (records.current.state.cordOrder[slot] === desired) continue;
-    const other = records.current.state.cordOrder.findIndex((cord, index) => index > slot && cord === desired);
-    records = recordCordMove(records, slot, other);
-  }
-  assert.equal(cordsUntangled(records.current.state.cordOrder), true);
+  assert.notDeepEqual(records.current.state.wardrobeDials, INITIAL_WARDROBE_DIALS);
+  const dials = normalizeWardrobeDials(records.current.state);
+  const b = TARGET_WARDROBE_DIALS.map((target, i) => (target - dials[i] + SYMBOL_COUNT) % SYMBOL_COUNT);
+  const turns = [b[0] - b[2] + b[3], b[2] - b[3], b[1] - b[0], b[0] - b[1] + b[3]]
+    .map(value => (value % SYMBOL_COUNT + SYMBOL_COUNT) % SYMBOL_COUNT);
+  turns.forEach((count, i) => {
+    for (let step = 0; step < count; step++) {
+      records = recordWardrobeDial(records, i, 1);
+    }
+  });
+  assert.equal(isWardrobeMirrorSolved(normalizeWardrobeDials(records.current.state)), true);
   records = travel(records, 'untangle-wardrobe');
   assert.equal(records.current.state.inventory.includes('bronzeKey'), false);
   records = travel(records, 'take-bronze-key');
   assert.equal(records.current.state.inventory.includes('bronzeKey'), true);
   assert.equal(records.current.entries.filter(entry => entry.key === 'bronze-key').length, 1);
   assert.equal(reopened.save(records), true);
+  assert.deepEqual(openRecordStore(() => storage).data.current.state, records.current.state);
 });
 
 test('旧版存档缺少绳阵顺序时仍可读取', () => {
   const older = startJourney(emptyRecords());
   delete older.current.state.cordOrder;
+  delete older.current.state.wardrobeDials;
   assert.deepEqual(parseRecords(JSON.stringify(older)), older);
 
   const previousPuzzle = startJourney(emptyRecords());
+  delete previousPuzzle.current.state.wardrobeDials;
   previousPuzzle.current.state.cordOrder = [9, 16, 3, 14, 1, 18, 7, 12, 0, 15, 5, 19, 10, 2, 17, 6, 13, 4, 11, 8];
   assert.deepEqual(parseRecords(JSON.stringify(previousPuzzle)), previousPuzzle);
 });
@@ -243,6 +249,7 @@ test('坏档、未知版本和不完整状态不崩溃，也不被新旅程覆�
     data => { data.current.state.fusion = 500; },
     data => { data.current.state.inventory = ['unknown-item']; },
     data => { data.current.state.cordOrder = Array(20).fill(0); },
+    data => { data.current.state.wardrobeDials = [0, 1, 2, 6]; },
     data => { delete data.current.state.flags.choseToStay; },
     data => { data.current.entries = []; },
     data => { data.current.entries[0].text = 17; },

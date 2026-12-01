@@ -2,20 +2,20 @@ import { getScene } from "./game/engine";
 import { knownClues } from "./game/state";
 import type { GameState, ItemId } from "./game/types";
 import { items } from "./story/items";
-import { openRecordStore, startJourney, recordChoice, recordItemInspection, recordCordMove, saveManualSlot, loadManualSlot, replayCheckpoint } from "./game/records";
+import { openRecordStore, startJourney, recordChoice, recordItemInspection, recordWardrobeDial, saveManualSlot, loadManualSlot, replayCheckpoint } from "./game/records";
 import type { GameRecords, JourneyRecord } from "./game/records";
-import { initialCordOrder, normalizeCordOrder } from "./game/cordPuzzle";
-import { openRuinsBeamsPuzzle } from "./ui/ruinsBeamsPuzzle";
-import { openCordPuzzle } from "./ui/cordPuzzle";
+import { normalizeWardrobeDials } from "./game/wardrobeMirror";
+import { mountRuinsRingStage, type RuinPryHandle, type RuinPrySnapshot } from "./ui/ruinsBeamsPuzzle";
+import { openWardrobeMirror, type WardrobeStageHandle } from "./ui/wardrobeMirror";
 import { artForScene } from "./ui/sceneArt";
 import { presentationForScene } from "./ui/scenePresentation";
 import { createSceneView, type SceneTransition } from "./ui/sceneView";
 import { itemArt } from "./ui/itemArt";
 import { mountItemViewer } from "./ui/itemViewer";
 import { wellPuzzleAction, wellPuzzleView } from "./game/wellPuzzle";
-import { openWellPuzzle } from "./ui/wellPuzzle";
-import "./ui/wellPuzzle.css";
+import { openWellPuzzle, type WellStageHandle } from "./ui/wellPuzzle";
 import "./ui/sceneView.css";
+import "./ui/systemFolios.css";
 
 const root = document.querySelector<HTMLElement>("#app");
 if (!root) throw new Error("找不到游戏显示区域 #app。");
@@ -36,14 +36,68 @@ let viewEpoch = 0;
 let lastPresentation: { space: string; mode: string; scene: GameState["scene"] } | null = null;
 // In-memory only: returning from the inventory resumes the same page of the same text.
 let readingMark: { key: string; page: number } | undefined;
+let activeRuinStage: RuinPryHandle | null = null;
+let activeWellStage: WellStageHandle | null = null;
+let activeWardrobeStage: WardrobeStageHandle | null = null;
+let ruinPryMemory: { journeyId: string; snapshot: RuinPrySnapshot } | null = null;
+let activeSystemBack: (() => void) | null = null;
+
+const SEAL_NUMERALS = ["壹", "贰", "叁"] as const;
+const HAN_NUMS = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"] as const;
+
+function clueOrdinal(index: number): string {
+  const n = index + 1;
+  if (n <= 10) return `其${HAN_NUMS[n]}`;
+  if (n < 20) return `其十${HAN_NUMS[n - 10]}`;
+  const tens = Math.floor(n / 10);
+  const rem = n % 10;
+  return `其${HAN_NUMS[tens]}十${rem ? HAN_NUMS[rem] : ""}`;
+}
+
+function flipFromOrigin(target: HTMLElement, originRect: DOMRect, startRotDeg: number, durationMs = 460): void {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const endRect = target.getBoundingClientRect();
+  if (!endRect.width || !originRect.width) return;
+  const dx = originRect.left + originRect.width / 2 - (endRect.left + endRect.width / 2);
+  const dy = originRect.top + originRect.height / 2 - (endRect.top + endRect.height / 2);
+  const scale = Math.max(0.18, Math.min(1, originRect.width / endRect.width));
+  target.style.transition = "none";
+  target.style.transform = `translate(${dx}px, ${dy}px) scale(${scale}) rotate(${startRotDeg}deg)`;
+  target.getBoundingClientRect();
+  target.style.transition = `transform ${durationMs}ms cubic-bezier(.18, .88, .24, 1)`;
+  target.style.transform = "";
+}
 
 function beginView(view: "story" | "system" | "title"): number {
+  activeRuinStage?.destroy();
+  activeRuinStage = null;
+  activeWellStage?.destroy();
+  activeWellStage = null;
+  activeWardrobeStage?.destroy();
+  activeWardrobeStage = null;
+  activeSystemBack = null;
   stage.cancel();
   viewEpoch += 1;
   shell.dataset.view = view;
-  document.querySelectorAll<HTMLDialogElement>(".well-dialog, .beams-puzzle").forEach(dialog => { dialog.close(); dialog.remove(); });
   return viewEpoch;
 }
+
+document.addEventListener("keydown", event => {
+  if (shell.dataset.view !== "system" || event.key !== "Escape" || event.defaultPrevented || document.querySelector("dialog[open]")) return;
+  if (activeSystemBack) {
+    event.preventDefault();
+    const back = activeSystemBack;
+    activeSystemBack = null;
+    back();
+  }
+});
+
+app.addEventListener("click", event => {
+  if (shell.dataset.view !== "system" || event.target !== app || !activeSystemBack) return;
+  const back = activeSystemBack;
+  activeSystemBack = null;
+  back();
+});
 
 function updateScenery(state: GameState | null): void {
   const art = artForScene(state);
@@ -94,33 +148,53 @@ function renderTitle(): void {
   updateScenery(null);
   const canResume = game !== null && !getScene(game).ending;
   app.innerHTML = `
-    <section class="title-screen screen" aria-labelledby="game-title">
-      <p class="eyebrow">一八六〇年 · 冬</p>
+    <section class="title-screen screen title-folio" aria-labelledby="game-title">
+      <p class="title-era">一八六〇年 · 冬</p>
       <h1 id="game-title" tabindex="-1">雪夜旅馆</h1>
-      <p class="title-description">漫长的风雪里，<br>终于有一扇窗，还亮着灯。</p>
-      <div class="title-actions"></div>
-      <p class="edition">自动保存 · 三个手动存档位 · 关键节点回溯</p>
+      <p class="title-verse">漫长的风雪里，<br>终于有一扇窗，还亮着灯。</p>
+      <div class="title-primary"></div>
+      <div class="title-links"></div>
+      <p class="title-colophon">行踪自动落笔 · 三封火漆书简 · 分岔皆可回望</p>
     </section>`;
-  const actions = app.querySelector<HTMLElement>(".title-actions")!;
-  actions.append(textButton(canResume ? "继续探索 →" : "开始游戏 →", canResume ? renderStory : startGame, "start-button"));
-  if (canResume) actions.append(textButton("重新开始", renderRestartPrompt));
-  if (game && !canResume) actions.append(textButton("查看本次结局", renderStory));
-  if (game || records.saves?.length) actions.append(textButton("存档与关键节点", () => renderSaveShelf(renderTitle)));
-  if (records.current || records.archives.length) actions.append(textButton("旅程记录", () => renderRecordShelf(renderTitle)));
+  const primary = app.querySelector<HTMLElement>(".title-primary")!;
+  const startBtn = textButton("", canResume ? renderStory : startGame, "title-enter-btn");
+  const startLabel = document.createElement("span");
+  startLabel.textContent = canResume ? "继续探索" : "踏入风雪";
+  const startArrow = document.createElement("span");
+  startArrow.className = "title-enter-arrow";
+  startArrow.setAttribute("aria-hidden", "true");
+  startArrow.textContent = "⟶";
+  startBtn.append(startLabel, startArrow);
+  primary.append(startBtn);
+
+  const links = app.querySelector<HTMLElement>(".title-links")!;
+  if (canResume) links.append(textButton("重新启程", renderRestartPrompt, "title-link"));
+  if (game && !canResume) links.append(textButton("回看本次终局", renderStory, "title-link"));
+  if (game || records.saves?.length) links.append(textButton("火漆封缄与回溯", () => renderSaveShelf(renderTitle), "title-link"));
+  if (records.current || records.archives.length) links.append(textButton("往昔旅途手札", () => renderRecordShelf(renderTitle), "title-link"));
   focusHeading();
 }
 
 function renderRestartPrompt(): void {
   beginView("system");
+  activeSystemBack = renderTitle;
   app.innerHTML = `
-    <section class="story-screen screen" aria-labelledby="restart-title">
-      <p class="eyebrow">重新开始</p>
-      <h1 id="restart-title" tabindex="-1">再走一次这条路？</h1>
-      <div class="narrative"><p>当前旅程会收进历史记录，之后仍可回看。</p><p>新旅程将从头开始，之前的物品和选择不会带入。</p></div>
-      <div class="choices"></div>
+    <section class="story-screen screen folio-slip" aria-labelledby="restart-title">
+      <div class="vellum-slip">
+        <p class="slip-ornament">— ◇ 重新启程 ◇ —</p>
+        <h1 id="restart-title" tabindex="-1">再走一次这条风雪路？</h1>
+        <div class="slip-prose">
+          <p>眼下的行踪会收进往昔手札，日后仍可翻阅。</p>
+          <p>新的旅途将回到风雪初起之时，旧物与抉择不会随行。</p>
+        </div>
+        <div class="slip-actions"></div>
+      </div>
     </section>`;
-  const buttons = app.querySelector<HTMLElement>(".choices")!;
-  buttons.append(textButton("保留进度，返回标题", renderTitle, "choice-button"), textButton("确认重新开始", startGame, "choice-button"));
+  const buttons = app.querySelector<HTMLElement>(".slip-actions")!;
+  buttons.append(
+    textButton("保留行踪", renderTitle, "slip-btn"),
+    textButton("重新出发", startGame, "slip-btn slip-btn--primary"),
+  );
   focusHeading();
 }
 
@@ -149,12 +223,12 @@ function renderStory(): void {
     ? "雪夜" : `第 ${snapshot.day} 天 · ${snapshot.time === "night" ? "夜" : "晨"}`;
   app.querySelector<HTMLElement>(".scene-hud-location")!.textContent = scene.location;
   app.querySelector<HTMLElement>("h1")!.textContent = scene.title;
-  const hudActions: ReadonlyArray<{ id: string; label: string; art: string; title?: string }> = [
-    { id: "inventory", label: "物品", art: "/ui/hud-inventory.webp" },
-    { id: "history", label: "日记", art: "/ui/hud-journal.webp" },
-    { id: "save-slots", label: "存档", art: "/ui/hud-save.webp" },
-    { id: "hide-text", label: "隐藏文字", art: "/ui/hud-hide-text.webp", title: "隐藏文字，单独看画面（H）" },
-    { id: "back-title", label: "标题", art: "/ui/hud-title.webp" },
+  const hudActions: ReadonlyArray<{ id: string; label: string; aria: string; art: string; title?: string }> = [
+    { id: "inventory", label: "物品", aria: "随身物品", art: "/ui/hud-inventory.webp" },
+    { id: "history", label: "日记", aria: "旅途日记", art: "/ui/hud-journal.webp" },
+    { id: "save-slots", label: "存档", aria: "存档与回溯", art: "/ui/hud-save.webp" },
+    { id: "hide-text", label: "观景", aria: "隐藏文字", art: "/ui/hud-hide-text.webp", title: "隐去文字，单独看画面（H）" },
+    { id: "back-title", label: "标题", aria: "返回标题", art: "/ui/hud-title.webp" },
   ];
   const hud = app.querySelector<HTMLElement>(".scene-hud-actions")!;
   for (const action of hudActions) {
@@ -162,7 +236,7 @@ function renderStory(): void {
     button.type = "button";
     button.id = action.id;
     button.className = "hud-action";
-    button.setAttribute("aria-label", action.label);
+    button.setAttribute("aria-label", action.aria);
     if (action.title) button.title = action.title;
     const image = document.createElement("img");
     image.className = "hud-action-art";
@@ -178,10 +252,15 @@ function renderStory(): void {
     hud.append(button);
   }
   const inventoryButton = app.querySelector<HTMLButtonElement>("#inventory")!;
-  const inventoryLabel = inventoryButton.querySelector<HTMLElement>(".hud-action-label")!;
-  inventoryLabel.textContent = snapshot.inventory.length ? `物品 · ${snapshot.inventory.length}` : "物品";
+  if (snapshot.inventory.length > 0) {
+    const badge = document.createElement("span");
+    badge.className = "hud-action-badge";
+    badge.setAttribute("aria-hidden", "true");
+    badge.textContent = String(snapshot.inventory.length);
+    inventoryButton.append(badge);
+  }
   inventoryButton.setAttribute("aria-label", snapshot.inventory.length ? `随身物品，${snapshot.inventory.length} 件` : "随身物品");
-  inventoryButton.addEventListener("click", renderInventory);
+  inventoryButton.addEventListener("click", () => renderInventory());
   app.querySelector<HTMLButtonElement>("#history")!.addEventListener("click", () => renderJourneyHistory(records.current!.id, undefined, renderStory));
   app.querySelector<HTMLButtonElement>("#save-slots")!.addEventListener("click", () => renderSaveShelf(renderStory));
   app.querySelector<HTMLButtonElement>("#hide-text")!.addEventListener("click", () => stage.toggleText());
@@ -202,18 +281,6 @@ function renderStory(): void {
     message.textContent = feedback;
     lead.push(message);
     feedback = "";
-  }
-  const ropeStages: Partial<Record<GameState["scene"], number>> = {
-    ropeSlips: 0, ropeOnWindlass: 1, ropeWrapped: 2, ropeWoundOnce: 3, ropeWoundTwice: 4,
-  };
-  const ropeStage = ropeStages[snapshot.scene];
-  if (ropeStage !== undefined) {
-    const panel = document.createElement("div");
-    panel.className = `rope-panel rope-stage-${ropeStage}`;
-    panel.setAttribute("role", "img");
-    panel.setAttribute("aria-label", ["井绳湿滑，木桶还在井底", "井绳已经搭在轱辘上", "绳头已缠在手上", "轱辘开始卷起井绳", "木桶已升到井沿下"][ropeStage]!);
-    panel.innerHTML = '<div class="rope-wheel" aria-hidden="true"></div><div class="rope-line" aria-hidden="true"></div><div class="rope-bucket" aria-hidden="true"></div>';
-    lead.push(panel);
   }
   const tail: HTMLElement[] = [];
   if (scene.previewEnd || scene.ending) {
@@ -244,7 +311,7 @@ function renderStory(): void {
         const initial = game && wellPuzzleView(game);
         if (!initial) { puzzleOpen = false; renderStory(); return; }
         const journeyId = records.current?.id;
-        openWellPuzzle(initial, artForScene(game), interaction => {
+        activeWellStage = openWellPuzzle(shell, frame!, initial, snapshot.time, interaction => {
           if (epoch !== viewEpoch || records.current?.id !== journeyId || !game || !wellPuzzleView(game)) return null;
           const before = game;
           const proposal = wellPuzzleAction(before, interaction);
@@ -259,40 +326,37 @@ function renderStory(): void {
           return { view, feedback: proposal.feedback, warning: recordStore.message || undefined };
         }, () => {
           if (epoch !== viewEpoch || records.current?.id !== journeyId) return;
+          activeWellStage = null;
           puzzleOpen = false;
           renderStory();
         }, recordStore.message || undefined);
         return;
       }
-      if (choice.id === "uncover-ring") {
-        puzzleOpen = true;
-        const journeyId = records.current?.id;
-        openRuinsBeamsPuzzle(button, () => {
-          if (epoch !== viewEpoch || records.current?.id !== journeyId || game !== snapshot || acted) return;
-          acted = true;
-          // 机关只记录“移开碎木”；拾起戒指仍是 ringUncovered 场景里的选择。
-          commitRecords(recordChoice(records, "uncover-ring"));
-          puzzleOpen = false;
-          renderStory();
-        });
-        document.querySelector<HTMLDialogElement>(".beams-puzzle")?.addEventListener("close", () => { puzzleOpen = false; }, { once: true });
-        return;
+      if (choice.id === "leave-ring") {
+        ruinPryMemory = null;
       }
-      if (choice.id === "inspect-ropes") {
+      if (choice.id === "inspect-ropes" || choice.id === "untangle-wardrobe") {
         puzzleOpen = true;
         const journeyId = records.current?.id;
-        openCordPuzzle(normalizeCordOrder(snapshot.cordOrder), (from, to) => {
-          if (epoch !== viewEpoch || records.current?.id !== journeyId || game?.scene !== "wardrobe") return { order: initialCordOrder };
-          commitRecords(recordCordMove(records, from, to));
-          return { order: normalizeCordOrder(game?.cordOrder), warning: recordStore.message || undefined };
+        activeWardrobeStage = openWardrobeMirror(shell, frame!, normalizeWardrobeDials(snapshot), (dialIndex, delta) => {
+          commitRecords(recordWardrobeDial(records, dialIndex, delta));
+          return { dials: normalizeWardrobeDials(game!), warning: recordStore.message || undefined };
         }, () => {
           if (epoch !== viewEpoch || records.current?.id !== journeyId || game?.scene !== "wardrobe" || acted) return;
           acted = true;
+          activeWardrobeStage = null;
+          puzzleOpen = false;
           const untangled = recordChoice(records, "untangle-wardrobe");
           commitRecords(recordChoice(untangled, "take-bronze-key"));
           feedback = "已收好：古铜色钥匙";
           renderStory();
-        }, () => { if (epoch === viewEpoch) renderStory(); });
+        }, () => {
+          if (epoch === viewEpoch) {
+            activeWardrobeStage = null;
+            puzzleOpen = false;
+            renderStory();
+          }
+        });
         return;
       }
       acted = true;
@@ -310,108 +374,442 @@ function renderStory(): void {
     title: scene.title, paragraphs: scene.paragraphs, lead, tail, onChoose,
     initialPage: readingMark?.key === readingKey ? readingMark.page : 0,
     onPageChange: page => { readingMark = { key: readingKey, page }; },
-    onReady: () => {},
+    onReady: () => {
+      if (epoch !== viewEpoch || game !== snapshot) return;
+      if (snapshot.scene === "ringFind" && !snapshot.flags.ringFound) {
+        const journeyId = records.current?.id ?? "";
+        const initial = ruinPryMemory?.journeyId === journeyId ? ruinPryMemory.snapshot : undefined;
+        activeRuinStage = mountRuinsRingStage({
+          shell,
+          frame: frame!,
+          time: snapshot.time,
+          initial,
+          onProgress: progress => {
+            if (records.current?.id === journeyId) {
+              ruinPryMemory = { journeyId, snapshot: progress };
+            }
+          },
+          onSolved: () => {
+            if (epoch !== viewEpoch || records.current?.id !== journeyId || game !== snapshot || acted) return;
+            acted = true;
+            ruinPryMemory = null;
+            activeRuinStage?.destroy();
+            activeRuinStage = null;
+            const uncovered = recordChoice(records, "uncover-ring");
+            commitRecords(recordChoice(uncovered, "take-ring"));
+            feedback = "已收好：戒指";
+            renderStory();
+          },
+        });
+      }
+    },
   });
 }
 
-function renderInventory(): void {
+function renderInventory(initialHold?: ItemId): void {
   if (!game) return renderTitle();
   beginView("system");
-  app.innerHTML = `
-    <section class="story-screen screen" aria-labelledby="inventory-title">
-      <nav class="story-nav"><button class="text-button" type="button">← 返回探索</button><span>随身记录</span></nav>
-      <p class="eyebrow">旅途中留下的东西</p>
-      <h1 id="inventory-title" tabindex="-1">随身物品</h1>
-      <div class="item-grid" role="group" aria-label="查看物品"></div>
-      <section class="clue-list" aria-labelledby="clue-title"><h2 id="clue-title">记下的线索</h2><div></div></section>
-    </section>`;
-  app.querySelector<HTMLButtonElement>("nav button")!.addEventListener("click", renderStory);
-  const list = app.querySelector<HTMLElement>(".item-grid")!;
-  if (game.inventory.length === 0) addParagraphs(list, ["还没有收集到物品。"]);
-  for (const item of game.inventory) {
-    const art = itemArt[item];
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "item-card";
-    const image = document.createElement("img");
-    image.src = art.front;
-    image.alt = art.alt;
-    image.draggable = false;
-    image.decoding = "async";
-    const name = document.createElement("span");
-    name.className = "item-card-name";
-    name.textContent = items[item].name;
-    card.append(image, name);
-    card.addEventListener("click", () => renderItem(item));
-    list.append(card);
-  }
-  const clues = knownClues(game);
-  addParagraphs(app.querySelector<HTMLElement>(".clue-list div")!, clues.length ? clues : ["还没有记下线索。"]);
-  focusHeading();
-}
+  activeSystemBack = renderStory;
+  const snapshot = game;
+  let notebookPage = 0;
 
-function renderItem(item: ItemId): void {
-  if (!game || !game.inventory.includes(item)) return renderInventory();
-  beginView("system");
-  commitRecords(recordItemInspection(records, item));
   app.innerHTML = `
-    <section class="story-screen screen item-screen" aria-labelledby="item-title">
-      <nav class="story-nav"><button class="text-button" type="button">← 返回随身物品</button><span>仔细查看</span></nav>
-      <p class="eyebrow">随身物品</p>
-      <h1 id="item-title" tabindex="-1"></h1>
-      <div class="item-viewer-host"></div>
+    <section class="story-screen screen folio-desk" aria-labelledby="inventory-title">
+      <header class="artifact-bar">
+        <button class="ink-back-btn" type="button">‹ 离开木案</button>
+        <h1 id="inventory-title" tabindex="-1" class="visually-hidden">随身器物与手记木案</h1>
+        <span class="artifact-whisper">器物 ${snapshot.inventory.length} 件 · 手记 ${knownClues(snapshot).length} 则</span>
+      </header>
+      <div class="desk-stage">
+        <div class="desk-table-layer">
+          <img class="desk-surface-bg" src="/ui/desk-surface.webp" alt="" aria-hidden="true" draggable="false" />
+          <div class="desk-items-field" role="group" aria-label="摆放在木案上的随身物品"></div>
+          <aside class="pocket-notebook" aria-label="摊开的随身夹页手记本">
+            <img class="pocket-notebook-bg" src="/ui/pocket-notebook.webp" alt="" aria-hidden="true" draggable="false" />
+            <button class="pocket-surface-hit" type="button" aria-label="拿近翻阅夹页手记"></button>
+            <div class="pocket-spread"></div>
+          </aside>
+        </div>
+        <div class="desk-hand-overlay" hidden></div>
+      </div>
     </section>`;
-  app.querySelector<HTMLButtonElement>("nav button")!.addEventListener("click", renderInventory);
-  app.querySelector<HTMLElement>("h1")!.textContent = items[item].name;
-  mountItemViewer(app.querySelector<HTMLElement>(".item-viewer-host")!, {
-    art: itemArt[item],
-    name: items[item].name,
-    lines: items[item].description(game),
+
+  const deskStage = app.querySelector<HTMLElement>(".desk-stage")!;
+  const itemsField = deskStage.querySelector<HTMLElement>(".desk-items-field")!;
+  const pocketNotebook = deskStage.querySelector<HTMLElement>(".pocket-notebook")!;
+  const pocketSpread = pocketNotebook.querySelector<HTMLElement>(".pocket-spread")!;
+  const handOverlay = deskStage.querySelector<HTMLElement>(".desk-hand-overlay")!;
+  const headerWhisper = app.querySelector<HTMLElement>(".artifact-whisper")!;
+  const headingEl = app.querySelector<HTMLElement>("#inventory-title")!;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  let heldOrigin: HTMLElement | null = null;
+  let heldStageTarget: HTMLElement | null = null;
+  let heldRot = 0;
+  let isAnimatingClose = false;
+
+  app.querySelector<HTMLButtonElement>(".ink-back-btn")!.addEventListener("click", renderStory);
+
+  function renderPocketPages(host: HTMLElement, page: number, interactive: boolean): void {
+    const clues = knownClues(game!);
+    const perPage = 4;
+    const spreadSize = perPage * 2;
+    const totalPages = Math.max(1, Math.ceil(clues.length / spreadSize));
+    notebookPage = Math.max(0, Math.min(totalPages - 1, page));
+    const slice = clues.slice(notebookPage * spreadSize, (notebookPage + 1) * spreadSize);
+    const leftClues = slice.slice(0, perPage);
+    const rightClues = slice.slice(perPage);
+
+    headerWhisper.textContent = `器物 ${game!.inventory.length} 件 · 手记 ${clues.length} 则`;
+
+    host.innerHTML = `
+      <div class="pocket-leaf pocket-leaf--left">
+        <div>
+          <div class="pocket-head"><span>夹页手记</span><small>${clues.length ? `共 ${clues.length} 则` : "未记"}</small></div>
+          <div class="pocket-clues pocket-clues--left"></div>
+        </div>
+        <div class="pocket-foot">
+          <button class="pocket-mini-btn pocket-prev" type="button">‹ 前页</button>
+          <span>${notebookPage * 2 + 1}</span>
+        </div>
+      </div>
+      <div class="pocket-leaf pocket-leaf--right">
+        <div>
+          <div class="pocket-head"><span>疑点备忘</span><small>${totalPages > 1 ? `第 ${notebookPage + 1}/${totalPages} 折` : "折页"}</small></div>
+          <div class="pocket-clues pocket-clues--right"></div>
+        </div>
+        <div class="pocket-foot">
+          <span>${notebookPage * 2 + 2}</span>
+          <button class="pocket-mini-btn pocket-next" type="button">后页 ›</button>
+          <button class="pocket-mini-btn pocket-action" type="button"></button>
+        </div>
+      </div>`;
+
+    const leftHost = host.querySelector<HTMLElement>(".pocket-clues--left")!;
+    const rightHost = host.querySelector<HTMLElement>(".pocket-clues--right")!;
+
+    if (!clues.length) {
+      const empty = document.createElement("p");
+      empty.className = "pocket-clue pocket-clue--empty";
+      empty.textContent = "纸页尚空，沿途尚未记下可疑之处。";
+      leftHost.append(empty);
+    } else {
+      leftClues.forEach((clue, idx) => {
+        const p = document.createElement("p");
+        p.className = "pocket-clue";
+        p.textContent = `${clueOrdinal(notebookPage * spreadSize + idx)}、${clue}`;
+        leftHost.append(p);
+      });
+      rightClues.forEach((clue, idx) => {
+        const p = document.createElement("p");
+        p.className = "pocket-clue";
+        p.textContent = `${clueOrdinal(notebookPage * spreadSize + perPage + idx)}、${clue}`;
+        rightHost.append(p);
+      });
+    }
+
+    const prevBtn = host.querySelector<HTMLButtonElement>(".pocket-prev")!;
+    const nextBtn = host.querySelector<HTMLButtonElement>(".pocket-next")!;
+    const actBtn = host.querySelector<HTMLButtonElement>(".pocket-action")!;
+    prevBtn.disabled = notebookPage === 0;
+    nextBtn.disabled = notebookPage >= totalPages - 1;
+    prevBtn.hidden = totalPages <= 1;
+    nextBtn.hidden = totalPages <= 1;
+
+    prevBtn.addEventListener("click", event => {
+      event.stopPropagation();
+      renderPocketPages(host, notebookPage - 1, interactive);
+      if (interactive) renderPocketPages(pocketSpread, notebookPage, false);
+    });
+    nextBtn.addEventListener("click", event => {
+      event.stopPropagation();
+      renderPocketPages(host, notebookPage + 1, interactive);
+      if (interactive) renderPocketPages(pocketSpread, notebookPage, false);
+    });
+
+    if (interactive) {
+      actBtn.textContent = "放回木案";
+      actBtn.addEventListener("click", event => {
+        event.stopPropagation();
+        putDownHeld();
+      });
+    } else {
+      actBtn.textContent = "凑近翻阅";
+      actBtn.addEventListener("click", event => {
+        event.stopPropagation();
+        focusPocketNotebook();
+      });
+    }
+  }
+
+  function finishClose(returnFocusEl: HTMLElement | null): void {
+    isAnimatingClose = false;
+    handOverlay.hidden = true;
+    handOverlay.replaceChildren();
+    delete deskStage.dataset.holding;
+    heldOrigin?.classList.remove("is-held");
+    heldOrigin = null;
+    heldStageTarget = null;
+    activeSystemBack = renderStory;
+    if (returnFocusEl?.isConnected) returnFocusEl.focus({ preventScroll: true });
+    else headingEl.focus({ preventScroll: true });
+  }
+
+  function putDownHeld(): void {
+    if (!deskStage.dataset.holding || isAnimatingClose) return;
+    const returnEl = heldOrigin;
+    const stageEl = heldStageTarget;
+    if (!reducedMotion.matches && returnEl && stageEl) {
+      isAnimatingClose = true;
+      const originRect = returnEl.getBoundingClientRect();
+      const currentRect = stageEl.getBoundingClientRect();
+      if (originRect.width > 0 && currentRect.width > 0) {
+        const dx = originRect.left + originRect.width / 2 - (currentRect.left + currentRect.width / 2);
+        const dy = originRect.top + originRect.height / 2 - (currentRect.top + currentRect.height / 2);
+        const scale = Math.max(0.18, Math.min(1, originRect.width / currentRect.width));
+        stageEl.style.transition = "transform 300ms cubic-bezier(.3, .7, .3, 1), opacity 240ms ease";
+        stageEl.style.transform = `translate(${dx}px, ${dy}px) scale(${scale}) rotate(${heldRot}deg)`;
+        const prose = handOverlay.querySelector<HTMLElement>(".hand-prose");
+        if (prose) {
+          prose.style.transition = "opacity 200ms ease, transform 220ms ease";
+          prose.style.opacity = "0";
+          prose.style.transform = "translateY(8px)";
+        }
+        window.setTimeout(() => {
+          if (deskStage.isConnected) finishClose(returnEl);
+        }, 290);
+        return;
+      }
+    }
+    finishClose(returnEl);
+  }
+
+  function pickUpDeskItem(item: ItemId, trigger: HTMLButtonElement | null, animate = true): void {
+    if (isAnimatingClose) return;
+    commitRecords(recordItemInspection(records, item));
+    renderPocketPages(pocketSpread, notebookPage, false);
+
+    const art = itemArt[item];
+    const originRect = trigger?.getBoundingClientRect();
+    heldOrigin = trigger;
+    heldRot = art.deskPos.rot;
+    trigger?.classList.add("is-held");
+    deskStage.dataset.holding = item;
+    activeSystemBack = putDownHeld;
+
+    handOverlay.innerHTML = `
+      <div class="hand-panel hand-panel--item">
+        <div class="hand-stage-host"></div>
+        <div class="hand-prose">
+          <p class="wing-kicker">手中端详</p>
+          <h2 tabindex="-1"></h2>
+          <div class="hand-prose-divider" aria-hidden="true"></div>
+          <div class="hand-prose-body"></div>
+          <div class="hand-prose-actions">
+            <button class="ink-back-btn hand-putback" type="button">放回桌面</button>
+          </div>
+        </div>
+      </div>`;
+
+    handOverlay.querySelector<HTMLElement>("h2")!.textContent = items[item].name;
+    const stageHost = handOverlay.querySelector<HTMLElement>(".hand-stage-host")!;
+    mountItemViewer(stageHost, {
+      art,
+      name: items[item].name,
+      lines: items[item].description(game!),
+      useDeskCutout: true,
+    });
+    const proseBody = handOverlay.querySelector<HTMLElement>(".hand-prose-body")!;
+    const notesEl = stageHost.querySelector<HTMLElement>(".item-notes");
+    const descEl = stageHost.querySelector<HTMLElement>(".item-description");
+    if (notesEl) proseBody.append(notesEl);
+    if (descEl) proseBody.append(descEl);
+
+    const putBackBtn = handOverlay.querySelector<HTMLButtonElement>(".hand-putback")!;
+    putBackBtn.addEventListener("click", putDownHeld);
+
+    handOverlay.hidden = false;
+    const itemStage = stageHost.querySelector<HTMLElement>(".item-stage")!;
+    heldStageTarget = itemStage;
+    if (animate && originRect && originRect.width > 0) {
+      flipFromOrigin(itemStage, originRect, heldRot, 460);
+    }
+    handOverlay.querySelector<HTMLElement>("h2")!.focus({ preventScroll: true });
+  }
+
+  function focusPocketNotebook(): void {
+    if (isAnimatingClose) return;
+    const surfaceBtn = pocketNotebook.querySelector<HTMLButtonElement>(".pocket-surface-hit")!;
+    const originRect = pocketNotebook.getBoundingClientRect();
+    heldOrigin = pocketNotebook;
+    heldRot = -1.6;
+    pocketNotebook.classList.add("is-held");
+    deskStage.dataset.holding = "notebook";
+    activeSystemBack = putDownHeld;
+
+    handOverlay.innerHTML = `
+      <div class="hand-panel hand-panel--notebook" role="dialog" aria-label="夹页手记本">
+        <img class="pocket-notebook-bg" src="/ui/pocket-notebook.webp" alt="" aria-hidden="true" draggable="false" />
+        <div class="pocket-spread"></div>
+      </div>`;
+
+    const panel = handOverlay.querySelector<HTMLElement>(".hand-panel--notebook")!;
+    const spreadHost = panel.querySelector<HTMLElement>(".pocket-spread")!;
+    renderPocketPages(spreadHost, notebookPage, true);
+    handOverlay.hidden = false;
+    heldStageTarget = panel;
+    if (originRect.width > 0) {
+      flipFromOrigin(panel, originRect, -1.6, 440);
+    }
+    panel.querySelector<HTMLButtonElement>(".pocket-action")?.focus({ preventScroll: true });
+    surfaceBtn.blur();
+  }
+
+  handOverlay.addEventListener("click", event => {
+    if (event.target === handOverlay) putDownHeld();
   });
-  focusHeading();
+
+  pocketNotebook.querySelector<HTMLButtonElement>(".pocket-surface-hit")!.addEventListener("click", focusPocketNotebook);
+  renderPocketPages(pocketSpread, 0, false);
+
+  const deskButtons = new Map<ItemId, HTMLButtonElement>();
+  if (snapshot.inventory.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "desk-empty-whisper";
+    empty.textContent = "木案空空，风雪里还没有拾回旧物。";
+    itemsField.append(empty);
+  } else {
+    for (const item of snapshot.inventory) {
+      const art = itemArt[item];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "desk-item";
+      btn.dataset.item = item;
+      btn.style.left = `${art.deskPos.x}%`;
+      btn.style.top = `${art.deskPos.y}%`;
+      btn.style.width = `${art.deskPos.w}%`;
+      btn.style.setProperty("--desk-rot", `${art.deskPos.rot}deg`);
+      btn.setAttribute("aria-label", `拿起查看${items[item].name}`);
+      const img = document.createElement("img");
+      img.src = art.deskFront;
+      img.alt = "";
+      img.draggable = false;
+      img.decoding = "async";
+      const tag = document.createElement("span");
+      tag.className = "desk-item-tag";
+      tag.setAttribute("aria-hidden", "true");
+      tag.textContent = items[item].name;
+      btn.append(img, tag);
+      btn.addEventListener("click", () => pickUpDeskItem(item, btn, true));
+      itemsField.append(btn);
+      deskButtons.set(item, btn);
+    }
+  }
+
+  if (initialHold && deskButtons.has(initialHold)) {
+    pickUpDeskItem(initialHold, deskButtons.get(initialHold)!, false);
+  } else {
+    focusHeading();
+  }
 }
 
 function renderSaveShelf(back: () => void, notice = ""): void {
   beginView("system");
+  activeSystemBack = back;
+  const checkpoints = records.current?.checkpoints ?? [];
   app.innerHTML = `
-    <section class="story-screen screen" aria-labelledby="save-title">
-      <nav class="story-nav"><button class="text-button" type="button">← 返回</button><span>留住一段路</span></nav>
-      <p class="eyebrow">旅程进度</p>
-      <h1 id="save-title" tabindex="-1">存档与回溯</h1>
-      <p class="history-intro">每一步都会自动保存。三个手动存档位可保留不同进度；读取后，当前旅程会收进旅程记录。</p>
-      <div class="save-list"></div>
-      <div class="choices save-actions"></div>
+    <section class="story-screen screen folio-seals" aria-labelledby="save-title">
+      <header class="artifact-bar">
+        <button class="ink-back-btn" type="button">‹ 返回</button>
+        <span class="artifact-whisper">行踪自动保存</span>
+      </header>
+      <div class="seals-board">
+        <div class="seals-header">
+          <p class="wing-kicker">火漆书简</p>
+          <h1 id="save-title" tabindex="-1">封缄与回溯</h1>
+          <p class="seals-sub">每一步抉择皆会自动落笔。另备三封火漆书简留存不同时刻；启封旧信前，眼下的旅程会先收进手札。</p>
+        </div>
+        <div class="seal-triptych"></div>
+        <div class="trail-host"></div>
+      </div>
     </section>`;
-  app.querySelector<HTMLButtonElement>("nav button")!.addEventListener("click", back);
+  app.querySelector<HTMLButtonElement>(".ink-back-btn")!.addEventListener("click", back);
   if (notice) {
     const status = document.createElement("p");
-    status.className = "item-feedback";
+    status.className = "seal-notice";
     status.setAttribute("role", "status");
-    status.textContent = notice;
-    app.querySelector<HTMLElement>(".history-intro")!.after(status);
+    status.textContent = `◇ ${notice}`;
+    app.querySelector<HTMLElement>(".seals-header")!.append(status);
   }
-  const list = app.querySelector<HTMLElement>(".save-list")!;
+  const triptych = app.querySelector<HTMLElement>(".seal-triptych")!;
   for (let slot = 1; slot <= 3; slot++) {
     const saved = records.saves?.find(item => item.slot === slot);
-    const section = document.createElement("section");
-    section.className = "save-slot";
-    const heading = document.createElement("h2");
-    heading.textContent = `存档位 ${slot}`;
-    const details = document.createElement("p");
-    details.textContent = saved
-      ? `${saved.title} · ${new Date(saved.savedAt).toLocaleString("zh-CN")}`
-      : "尚未保存";
-    section.append(heading, details);
-    if (saved) section.append(textButton("读取此存档 →", () => renderSaveConfirm(slot, "load", back), "choice-button"));
-    if (game) section.append(textButton(saved ? "覆盖此存档 →" : "保存到此处 →", () => {
-      if (saved) return renderSaveConfirm(slot, "overwrite", back);
-      commitRecords(saveManualSlot(records, slot));
-      renderSaveShelf(back, recordStore.message ? "" : `已保存到存档位 ${slot}。`);
-    }, "choice-button"));
-    list.append(section);
+    const card = document.createElement("article");
+    card.className = `seal-envelope ${saved ? "is-sealed" : "is-blank"}`;
+
+    const top = document.createElement("div");
+    const num = document.createElement("p");
+    num.className = "seal-numeral";
+    num.textContent = `封缄 · ${SEAL_NUMERALS[slot - 1]}`;
+
+    const seal = document.createElement("div");
+    seal.className = `wax-medallion ${saved ? "is-crimson" : "is-hollow"}`;
+    seal.setAttribute("aria-hidden", "true");
+    seal.textContent = saved ? SEAL_NUMERALS[slot - 1]! : "空";
+
+    const chapter = document.createElement("h2");
+    chapter.className = "seal-chapter";
+    chapter.textContent = saved ? `「${saved.title}」` : "尚无落印";
+
+    const time = document.createElement("p");
+    time.className = "seal-time";
+    time.textContent = saved ? new Date(saved.savedAt).toLocaleString("zh-CN") : "可封存此刻风雪";
+    top.append(num, seal, chapter, time);
+
+    const actions = document.createElement("div");
+    actions.className = "seal-actions";
+    if (saved) {
+      actions.append(textButton("启封续行", () => renderSaveConfirm(slot, "load", back), "seal-ink-btn"));
+    }
+    if (game) {
+      actions.append(
+        textButton(
+          saved ? "重新落印" : "落印封存",
+          () => {
+            if (saved) return renderSaveConfirm(slot, "overwrite", back);
+            commitRecords(saveManualSlot(records, slot));
+            renderSaveShelf(back, recordStore.message ? "" : `已落印封存于「封缄 · ${SEAL_NUMERALS[slot - 1]}」`);
+          },
+          saved ? "seal-ink-btn seal-ink-btn--muted" : "seal-ink-btn",
+        ),
+      );
+    }
+    card.append(top, actions);
+    triptych.append(card);
   }
-  if (records.current?.checkpoints?.length) {
-    app.querySelector<HTMLElement>(".save-actions")!.append(textButton("查看关键节点 →", () => renderCheckpointShelf(() => renderSaveShelf(back)), "choice-button"));
+
+  if (checkpoints.length) {
+    const trailHost = app.querySelector<HTMLElement>(".trail-host")!;
+    const sec = document.createElement("section");
+    sec.className = "trail-section";
+    sec.setAttribute("aria-labelledby", "inline-trail-title");
+    sec.innerHTML = `
+      <div class="trail-header">
+        <h2 id="inline-trail-title">沿途分岔足迹</h2>
+        <span>回到走过的路口重新抉择，手动火漆书简不会受影响</span>
+      </div>
+      <div class="lantern-trail" role="group" aria-label="选择关键节点"></div>`;
+    const trail = sec.querySelector<HTMLElement>(".lantern-trail")!;
+    for (const point of checkpoints) {
+      const btn = textButton("", () => renderCheckpointConfirm(point.key, () => renderSaveShelf(back)), "trail-milestone");
+      const label = document.createElement("span");
+      label.textContent = point.title;
+      const dayTag = document.createElement("small");
+      dayTag.textContent = `第 ${point.state.day} 天`;
+      btn.append(label, dayTag);
+      trail.append(btn);
+    }
+    trailHost.append(sec);
   }
   focusHeading();
 }
@@ -420,44 +818,66 @@ function renderSaveConfirm(slot: number, action: "load" | "overwrite", back: () 
   const saved = records.saves?.find(item => item.slot === slot);
   if (!saved) return renderSaveShelf(back);
   beginView("system");
+  activeSystemBack = () => renderSaveShelf(back);
   const loading = action === "load";
   app.innerHTML = `
-    <section class="story-screen screen" aria-labelledby="confirm-title">
-      <p class="eyebrow">存档位 ${slot}</p>
-      <h1 id="confirm-title" tabindex="-1"></h1>
-      <div class="narrative"></div>
-      <div class="choices"></div>
+    <section class="story-screen screen folio-slip" aria-labelledby="confirm-title">
+      <div class="vellum-slip">
+        <p class="slip-ornament">— ◇ 封缄 · ${SEAL_NUMERALS[slot - 1]} ◇ —</p>
+        <h1 id="confirm-title" tabindex="-1"></h1>
+        <div class="slip-prose"></div>
+        <div class="slip-actions"></div>
+      </div>
     </section>`;
-  app.querySelector<HTMLElement>("h1")!.textContent = loading ? "从这里继续？" : "覆盖这份存档？";
-  addParagraphs(app.querySelector<HTMLElement>(".narrative")!, loading
-    ? [`将读取「${saved.title}」。当前旅程会留在旅程记录中。`]
-    : [`存档位 ${slot} 当前停在「${saved.title}」。覆盖后，这份手动存档将被当前进度替换。`]);
-  const choices = app.querySelector<HTMLElement>(".choices")!;
-  choices.append(textButton("返回存档列表", () => renderSaveShelf(back), "choice-button"));
-  choices.append(textButton(loading ? "确认读取" : "确认覆盖", () => {
+  app.querySelector<HTMLElement>("h1")!.textContent = loading ? "启封这封旧信？" : "重新落印封存？";
+  addParagraphs(app.querySelector<HTMLElement>(".slip-prose")!, loading
+    ? [`将回到「${saved.title}」继续前行。眼下的旅程会先收进往昔手札。`]
+    : [`「封缄 · ${SEAL_NUMERALS[slot - 1]}」原本停在「${saved.title}」。重新落印后，将改为留存此刻的进度。`]);
+  const choices = app.querySelector<HTMLElement>(".slip-actions")!;
+  choices.append(textButton("暂且作罢", () => renderSaveShelf(back), "slip-btn"));
+  choices.append(textButton(loading ? "启封续行" : "确认覆印", () => {
     commitRecords(loading ? loadManualSlot(records, slot) : saveManualSlot(records, slot));
     if (loading) { feedback = ""; renderStory(); }
-    else renderSaveShelf(back, recordStore.message ? "" : `已覆盖存档位 ${slot}。`);
-  }, "choice-button"));
+    else renderSaveShelf(back, recordStore.message ? "" : `已重新落印于「封缄 · ${SEAL_NUMERALS[slot - 1]}」`);
+  }, "slip-btn slip-btn--primary"));
   focusHeading();
 }
 
 function renderCheckpointShelf(back: () => void): void {
   beginView("system");
+  activeSystemBack = back;
   const checkpoints = records.current?.checkpoints ?? [];
   app.innerHTML = `
-    <section class="story-screen screen" aria-labelledby="checkpoint-title">
-      <nav class="story-nav"><button class="text-button" type="button">← 返回</button><span>从另一刻再走</span></nav>
-      <p class="eyebrow">本次旅程</p>
-      <h1 id="checkpoint-title" tabindex="-1">关键节点</h1>
-      <p class="history-intro">选择一个已经走过的分岔口，重新做决定。当前旅程会留在旅程记录中；手动存档不会改变。</p>
-      <div class="choices" role="group" aria-label="选择关键节点"></div>
+    <section class="story-screen screen folio-seals" aria-labelledby="checkpoint-title">
+      <header class="artifact-bar">
+        <button class="ink-back-btn" type="button">‹ 返回</button>
+        <span class="artifact-whisper">从另一刻再走</span>
+      </header>
+      <div class="seals-board">
+        <div class="seals-header">
+          <p class="wing-kicker">风雪足迹</p>
+          <h1 id="checkpoint-title" tabindex="-1">关键分岔</h1>
+          <p class="seals-sub">择一处曾驻足的分岔口重新抉择。当前旅程会留在往昔手札中，火漆书简不会改变。</p>
+        </div>
+        <div class="lantern-trail" role="group" aria-label="选择关键节点" style="justify-content:center;margin-top:20px;"></div>
+      </div>
     </section>`;
-  app.querySelector<HTMLButtonElement>("nav button")!.addEventListener("click", back);
-  const list = app.querySelector<HTMLElement>(".choices")!;
-  if (!checkpoints.length) addParagraphs(list, ["还没有经过可以回溯的关键节点。"]);
+  app.querySelector<HTMLButtonElement>(".ink-back-btn")!.addEventListener("click", back);
+  const list = app.querySelector<HTMLElement>(".lantern-trail")!;
+  if (!checkpoints.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-whisper";
+    empty.textContent = "尚未经过可回望的关键分岔。";
+    list.append(empty);
+  }
   for (const point of checkpoints) {
-    list.append(textButton(`${point.title} · 第 ${point.state.day} 天 →`, () => renderCheckpointConfirm(point.key, back), "choice-button"));
+    const btn = textButton("", () => renderCheckpointConfirm(point.key, back), "trail-milestone");
+    const label = document.createElement("span");
+    label.textContent = point.title;
+    const dayTag = document.createElement("small");
+    dayTag.textContent = `第 ${point.state.day} 天`;
+    btn.append(label, dayTag);
+    list.append(btn);
   }
   focusHeading();
 }
@@ -466,21 +886,24 @@ function renderCheckpointConfirm(key: string, back: () => void): void {
   const point = records.current?.checkpoints?.find(item => item.key === key);
   if (!point) return renderCheckpointShelf(back);
   beginView("system");
+  activeSystemBack = () => renderCheckpointShelf(back);
   app.innerHTML = `
-    <section class="story-screen screen" aria-labelledby="confirm-title">
-      <p class="eyebrow">关键节点</p>
-      <h1 id="confirm-title" tabindex="-1">回到这一刻？</h1>
-      <div class="narrative"></div>
-      <div class="choices"></div>
+    <section class="story-screen screen folio-slip" aria-labelledby="confirm-title">
+      <div class="vellum-slip">
+        <p class="slip-ornament">— ◇ 分岔回望 ◇ —</p>
+        <h1 id="confirm-title" tabindex="-1">回到这一刻？</h1>
+        <div class="slip-prose"></div>
+        <div class="slip-actions"></div>
+      </div>
     </section>`;
-  addParagraphs(app.querySelector<HTMLElement>(".narrative")!, [`将回到「${point.title}」，重新选择后面的路。当前旅程会留在旅程记录中。`]);
-  const choices = app.querySelector<HTMLElement>(".choices")!;
-  choices.append(textButton("返回关键节点", () => renderCheckpointShelf(back), "choice-button"));
-  choices.append(textButton("确认回溯", () => {
+  addParagraphs(app.querySelector<HTMLElement>(".slip-prose")!, [`将回到「${point.title}」，重新选择后面的路。眼下的旅程会留在往昔手札中。`]);
+  const choices = app.querySelector<HTMLElement>(".slip-actions")!;
+  choices.append(textButton("暂且作罢", () => renderCheckpointShelf(back), "slip-btn"));
+  choices.append(textButton("回望此刻", () => {
     commitRecords(replayCheckpoint(records, key));
     feedback = "";
     renderStory();
-  }, "choice-button"));
+  }, "slip-btn slip-btn--primary"));
   focusHeading();
 }
 
@@ -491,80 +914,163 @@ function recordLabel(record: JourneyRecord): string {
 
 function renderRecordShelf(back: () => void): void {
   beginView("system");
+  activeSystemBack = back;
   app.innerHTML = `
-    <section class="story-screen screen" aria-labelledby="history-title">
-      <nav class="story-nav"><button class="text-button" type="button">← 返回</button><span>留在雪夜里的足迹</span></nav>
-      <p class="eyebrow">历次旅程</p>
-      <h1 id="history-title" tabindex="-1">旅程记录</h1>
-      <p class="history-intro">每一次出发都留在这里。日记只记下重要的发现和决定，普通的来回走动不会反复出现。</p>
-      <div class="record-list choices" role="group" aria-label="选择旅程"></div>
+    <section class="story-screen screen folio-dossiers" aria-labelledby="history-title">
+      <header class="artifact-bar">
+        <button class="ink-back-btn" type="button">‹ 返回</button>
+        <span class="artifact-whisper">留在雪夜里的卷宗</span>
+      </header>
+      <div class="dossier-board">
+        <div class="wing-heading">
+          <p class="wing-kicker">历次出发</p>
+          <h1 id="history-title" tabindex="-1">往昔旅途手札</h1>
+          <p class="seals-sub" style="margin:8px 0 0;text-align:left;">每一卷手札只记下重要的发现与抉择，寻常往返不会赘述。</p>
+        </div>
+        <div class="dossier-grid" role="group" aria-label="选择旅程"></div>
+      </div>
     </section>`;
-  app.querySelector<HTMLButtonElement>("nav button")!.addEventListener("click", back);
-  const list = app.querySelector<HTMLElement>(".record-list")!;
+  app.querySelector<HTMLButtonElement>(".ink-back-btn")!.addEventListener("click", back);
+  const list = app.querySelector<HTMLElement>(".dossier-grid")!;
   const journeys: JourneyRecord[] = records.current ? [records.current, ...[...records.archives].reverse()] : [...records.archives].reverse();
-  if (!journeys.length) addParagraphs(list, ["还没有留下旅程记录。"]);
-  journeys.forEach(record => {
+  if (!journeys.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-whisper";
+    empty.textContent = "尚未留下旅途手札。";
+    list.append(empty);
+  }
+  journeys.forEach((record, index) => {
     const last = record.entries[record.entries.length - 1]!;
-    const button = textButton("", () => renderJourneyHistory(record.id, undefined, () => renderRecordShelf(back), back), "choice-button record-button");
+    const isCurrent = record.id === records.current?.id;
+    const button = textButton("", () => renderJourneyHistory(record.id, undefined, () => renderRecordShelf(back), back), "dossier-volume");
+    const status = document.createElement("span");
+    status.className = "dossier-status";
+    status.textContent = isCurrent ? `本卷 · ${record.entries.length} 则手记` : `旧卷 ${journeys.length - index} · ${record.entries.length} 则手记`;
     const title = document.createElement("span");
-    title.textContent = `${record.id === records.current?.id ? "本次旅程 · " : ""}${recordLabel(record)}`;
-    const meta = document.createElement("small");
-    meta.textContent = `${new Date(record.startedAt).toLocaleString("zh-CN")} 出发 · ${record.entries.length} 则日记`;
-    const location = document.createElement("small");
-    location.textContent = `最近记下「${last.title}」`;
-    button.append(title, meta, location);
+    title.className = "dossier-title";
+    title.textContent = recordLabel(record);
+    const location = document.createElement("span");
+    location.className = "dossier-chapter";
+    location.textContent = `停笔于「${last.title}」`;
+    const meta = document.createElement("span");
+    meta.className = "dossier-date";
+    meta.textContent = `${new Date(record.startedAt).toLocaleString("zh-CN")} 启程`;
+    button.append(status, title, location, meta);
     list.append(button);
   });
   focusHeading();
 }
 
-function renderJourneyHistory(id: string, requestedPage: number | undefined, back: () => void, origin = back): void {
+function renderJourneyHistory(
+  id: string,
+  requestedPage: number | undefined,
+  back: () => void,
+  origin = back,
+  turnDir?: "prev" | "next",
+): void {
   const record = records.current?.id === id ? records.current : records.archives.find(journey => journey.id === id);
   if (!record) return renderRecordShelf(back);
   beginView("system");
-  const pageSize = 20;
-  const pages = Math.ceil(record.entries.length / pageSize);
+  activeSystemBack = back;
+  const spreadSize = 6;
+  const pages = Math.max(1, Math.ceil(record.entries.length / spreadSize));
   const page = Math.max(0, Math.min(pages - 1, requestedPage ?? pages - 1));
+  const slice = record.entries.slice(page * spreadSize, (page + 1) * spreadSize);
+  const splitAt = Math.min(3, Math.max(1, Math.ceil(slice.length / 2)));
+  const leftEntries = slice.slice(0, splitAt);
+  const rightEntries = slice.slice(splitAt);
+
   app.innerHTML = `
-    <section class="story-screen screen" aria-labelledby="history-title">
-      <nav class="story-nav"><button class="text-button history-back" type="button">← 返回</button><button class="text-button history-all" type="button">历次旅程</button></nav>
-      <p class="eyebrow">写在雪夜里的事</p>
-      <h1 id="history-title" tabindex="-1">旅途日记</h1>
-      <p class="history-intro"></p>
-      <nav class="history-pages" aria-label="历史记录翻页"></nav>
-      <div class="diary-list"></div>
+    <section class="story-screen screen folio-journal" aria-labelledby="history-title">
+      <header class="artifact-bar">
+        <button class="ink-back-btn history-back" type="button">‹ 合上手札</button>
+        <button class="ink-tab-btn history-all" type="button">往昔手札卷宗 ›</button>
+      </header>
+      <div class="journal-desk-stage">
+        <img class="desk-surface-bg" src="/ui/desk-surface.webp" alt="" aria-hidden="true" draggable="false" />
+        <div class="journal-book-wrap">
+          <img class="journal-open-art" src="/ui/journal-open.webp" alt="" aria-hidden="true" draggable="false" />
+          <div class="diary-leaf diary-leaf--left">
+            <div>
+              <div class="diary-leaf-head">
+                <h1 id="history-title" tabindex="-1">旅途手札</h1>
+                <span class="diary-leaf-meta"></span>
+              </div>
+              <div class="diary-entries diary-entries--left"></div>
+            </div>
+            <div class="diary-leaf-foot">
+              <button class="page-turn-btn page-turn-btn--prev" type="button">‹ 前一折</button>
+              <span class="leaf-folio-left"></span>
+            </div>
+          </div>
+          <div class="diary-leaf diary-leaf--right">
+            <div>
+              <div class="diary-leaf-head">
+                <span class="diary-leaf-meta">写在雪夜里的事</span>
+                <span class="diary-leaf-meta">共 ${record.entries.length} 则</span>
+              </div>
+              <div class="diary-entries diary-entries--right"></div>
+            </div>
+            <div class="diary-leaf-foot">
+              <span class="leaf-folio-right"></span>
+              <button class="page-turn-btn page-turn-btn--next" type="button">后一折 ›</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </section>`;
+
+  const bookWrap = app.querySelector<HTMLElement>(".journal-book-wrap")!;
+  if (turnDir) bookWrap.dataset.turn = turnDir;
+
   app.querySelector<HTMLButtonElement>(".history-back")!.addEventListener("click", back);
   app.querySelector<HTMLButtonElement>(".history-all")!.addEventListener("click", () => renderRecordShelf(origin));
-  app.querySelector<HTMLElement>(".history-intro")!.textContent = `${recordLabel(record)} · ${record.entries.length} 则日记。这里只记重要的事，阅读不会改变当前进度。`;
-  const paging = app.querySelector<HTMLElement>(".history-pages")!;
-  const previous = textButton("← 较早的记录", () => renderJourneyHistory(id, page - 1, back, origin));
-  previous.disabled = page === 0;
-  const next = textButton("较新的记录 →", () => renderJourneyHistory(id, page + 1, back, origin));
-  next.disabled = page === pages - 1;
-  const position = document.createElement("span");
-  position.textContent = `第 ${page + 1} / ${pages} 页`;
-  paging.append(previous, position, next);
-  const list = app.querySelector<HTMLElement>(".diary-list")!;
+  app.querySelector<HTMLElement>(".diary-leaf--left .diary-leaf-meta")!.textContent = recordLabel(record);
+
+  const prevBtn = app.querySelector<HTMLButtonElement>(".page-turn-btn--prev")!;
+  prevBtn.disabled = page === 0;
+  prevBtn.addEventListener("click", () => renderJourneyHistory(id, page - 1, back, origin, "prev"));
+
+  const nextBtn = app.querySelector<HTMLButtonElement>(".page-turn-btn--next")!;
+  nextBtn.disabled = page >= pages - 1;
+  nextBtn.addEventListener("click", () => renderJourneyHistory(id, page + 1, back, origin, "next"));
+
+  app.querySelector<HTMLElement>(".leaf-folio-left")!.textContent = `第 ${page * 2 + 1} 页`;
+  app.querySelector<HTMLElement>(".leaf-folio-right")!.textContent = `第 ${page * 2 + 2} 页 · 共 ${pages} 折`;
+
   let lastMoment = "";
-  record.entries.slice(page * pageSize, (page + 1) * pageSize).forEach(entry => {
-    const moment = `${entry.day}-${entry.time}`;
-    if (moment !== lastMoment) {
-      const date = document.createElement("h2");
-      date.textContent = `第 ${entry.day} 天 · ${entry.time === "night" ? "夜晚" : "清晨"}`;
-      list.append(date);
-      lastMoment = moment;
+  const appendLeafEntries = (host: HTMLElement, itemsSlice: typeof slice): void => {
+    if (!itemsSlice.length) {
+      const blank = document.createElement("p");
+      blank.className = "diary-blank";
+      blank.textContent = "（此页留白，待风雪落笔）";
+      host.append(blank);
+      return;
     }
-    const paragraph = document.createElement("p");
-    paragraph.textContent = entry.text;
-    list.append(paragraph);
-    if (entry.ending) {
-      const ending = document.createElement("p");
-      ending.className = "diary-ending";
-      ending.textContent = entry.ending;
-      list.append(ending);
-    }
-  });
+    itemsSlice.forEach(entry => {
+      const moment = `${entry.day}-${entry.time}`;
+      if (moment !== lastMoment) {
+        const date = document.createElement("h2");
+        date.className = "diary-moment";
+        date.textContent = `— 第 ${entry.day} 天 · ${entry.time === "night" ? "夜晚" : "清晨"} —`;
+        host.append(date);
+        lastMoment = moment;
+      }
+      const paragraph = document.createElement("p");
+      paragraph.className = "diary-entry";
+      paragraph.textContent = entry.text;
+      host.append(paragraph);
+      if (entry.ending) {
+        const ending = document.createElement("p");
+        ending.className = "diary-ending-stamp";
+        ending.textContent = `— ${entry.ending} —`;
+        host.append(ending);
+      }
+    });
+  };
+
+  appendLeafEntries(app.querySelector<HTMLElement>(".diary-entries--left")!, leftEntries);
+  appendLeafEntries(app.querySelector<HTMLElement>(".diary-entries--right")!, rightEntries);
   focusHeading();
 }
 

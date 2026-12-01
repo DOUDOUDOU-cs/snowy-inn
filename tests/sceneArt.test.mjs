@@ -204,6 +204,29 @@ test('早餐接受之后才显示餐盘，登记簿只在翻看和填写时显�
   assert.equal(artForScene(follow(reception, 'start-check-in')).src, '/scenes/registry-detail.webp');
 });
 
+test('遗迹石槛取戒与撬开节点按昼夜切换对应近景，取走戒指后不再显示戒指画面', () => {
+  const nightCover = routeFrom(createGame(), 'walk', 'walk', 'walk', 'rest');
+  assert.equal(nightCover.scene, 'ringFind');
+  assert.equal(artForScene(nightCover).src, '/scenes/ruins-rubble-night.webp');
+  const nightLifted = choose(nightCover, 'uncover-ring');
+  assert.equal(nightLifted.scene, 'ringUncovered');
+  assert.equal(artForScene(nightLifted).src, '/scenes/ruins-rubble-lifted-night.webp');
+
+  const morningCover = routeFrom(createGame(), 'walk', 'walk', 'walk', 'wait-morning', 'search-ring');
+  assert.equal(morningCover.scene, 'ringFind');
+  assert.equal(artForScene(morningCover).src, '/scenes/ruins-rubble-morning.webp');
+  const morningLifted = choose(morningCover, 'uncover-ring');
+  assert.equal(artForScene(morningLifted).src, '/scenes/ruins-rubble-lifted-morning.webp');
+
+  const afterTaken = { ...choose(morningLifted, 'take-ring'), scene: 'ringFind' };
+  assert.equal(artForScene(afterTaken).src, '/scenes/ruins-crevice-morning.webp');
+  assert.equal(artForScene({ ...afterTaken, time: 'night' }).src, '/scenes/ruins-crevice-night.webp');
+});
+
+function routeFrom(start, ...choices) {
+  return follow(start, ...choices);
+}
+
 test('图片读取无副作用，所有状态变体都只引用离线素材', () => {
   const start = createGame();
   for (const scene of Object.keys(openingScenes)) {

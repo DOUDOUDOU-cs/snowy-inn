@@ -1,5 +1,6 @@
-import { choose, getScene, inspectItem, moveCord } from "./engine.ts";
+import { choose, getScene, inspectItem, turnWardrobeMirrorDial } from "./engine.ts";
 import { isStoredCordOrder } from "./cordPuzzle.ts";
+import { isWardrobeDials } from "./wardrobeMirror.ts";
 import { createGame } from "./state.ts";
 import { openingScenes } from "../story/opening.ts";
 import { items } from "../story/items.ts";
@@ -130,9 +131,9 @@ export function recordItemInspection(records: GameRecords, item: ItemId): GameRe
   return { ...records, current: { ...records.current, state, entries, updatedAt: new Date().toISOString() } };
 }
 
-export function recordCordMove(records: GameRecords, from: number, to: number, now = new Date().toISOString()): GameRecords {
+export function recordWardrobeDial(records: GameRecords, dialIndex: number, delta: 1 | -1, now = new Date().toISOString()): GameRecords {
   if (!records.current) return records;
-  const state = moveCord(records.current.state, from, to);
+  const state = turnWardrobeMirrorDial(records.current.state, dialIndex, delta);
   if (state === records.current.state) return records;
   return { ...records, current: { ...records.current, state, updatedAt: now } };
 }
@@ -148,8 +149,9 @@ function isState(value: unknown): value is GameState {
   if (!Number.isInteger(value.forestSteps) || (value.forestSteps as number) < 0 || (value.forestSteps as number) > 13) return false;
   if (!Number.isInteger(value.fusion) || (value.fusion as number) < 0 || (value.fusion as number) > 6) return false;
   if (!Array.isArray(value.inventory) || !value.inventory.every(item => typeof item === "string" && Object.prototype.hasOwnProperty.call(items, item)) || new Set(value.inventory).size !== value.inventory.length) return false;
-  // 旧存档没有绳阵顺序或使用上一版的二十位排列；进入机关时会转换为环形绳阵。
+  // 保留旧绳阵字段校验；暗镜规则读取时沿用旧机关的已解开状态。
   if (value.cordOrder !== undefined && !isStoredCordOrder(value.cordOrder)) return false;
+  if (value.wardrobeDials !== undefined && !isWardrobeDials(value.wardrobeDials)) return false;
   if (value.ringDroppedOnDay !== null && (!isDay(value.ringDroppedOnDay) || value.ringDroppedOnDay > value.day)) return false;
   if (!["unresolved", "eaten", "pretended", "declined"].includes(value.breakfast as string)) return false;
   const flags = value.flags;

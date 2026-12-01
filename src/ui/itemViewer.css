@@ -1,54 +1,4 @@
-﻿/* Inventory cards and the per-item inspection stage. Animations only, no game state. */
-
-.item-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
-  gap: 12px;
-  margin: 18px 0 30px;
-}
-
-.item-card {
-  display: grid;
-  gap: 8px;
-  justify-items: center;
-  padding: 11px 11px 13px;
-  border: 1px solid #87959740;
-  border-radius: 9px;
-  background: #26343d38;
-  color: #e5e1d5;
-  font: inherit;
-  cursor: pointer;
-  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
-}
-
-.item-card:hover,
-.item-card:focus-visible {
-  border-color: var(--scene-accent, #debe86);
-  background: #35414966;
-  outline: none;
-  transform: translateY(-1px);
-}
-
-.item-card img {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  border-radius: 6px;
-  filter: saturate(.94) brightness(.94);
-  transition: filter 180ms ease;
-}
-
-.item-card:hover img,
-.item-card:focus-visible img {
-  filter: saturate(1.02) brightness(1.04);
-}
-
-.item-card-name {
-  font-size: 14px;
-  letter-spacing: .08em;
-  text-align: center;
-  line-height: 1.5;
-}
+﻿/* Per-item candlelit inspection stage (zoom, 3D ledger open, 3D photo flip). Animations only, no game state. */
 
 .item-viewer {
   display: grid;
@@ -60,15 +10,20 @@
 
 .item-stage {
   position: relative;
-  width: min(100%, 380px);
+  width: min(100%, 340px);
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  border: 1px solid #87959733;
-  border-radius: 10px;
+  border: 0;
+  border-radius: 50%;
   background:
-    radial-gradient(circle at 50% 45%, #2b3a4266, transparent 62%),
-    radial-gradient(circle at 50% 55%, #0b1215, #070c10 78%);
-  box-shadow: inset 0 0 70px #000a, 0 10px 30px #0006;
+    radial-gradient(circle at 50% 46%, #2c3d4652, #0d141899 58%, transparent 74%);
+  box-shadow: none;
+}
+
+.item-viewer[data-mode="open"] .item-stage,
+.item-viewer[data-mode="flip"] .item-stage {
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 48%, #26343c45, transparent 72%);
 }
 
 .item-image {
@@ -175,6 +130,33 @@
   text-shadow: 0 1px 0 #f4e8cd66;
 }
 
+/* ---- cutout floating-in-hand presentation over the candlelit oak desk ---- */
+.item-viewer--cutout .item-stage {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  width: min(100%, 360px);
+}
+
+.item-viewer--cutout .item-image {
+  filter: drop-shadow(0 24px 36px #000d) drop-shadow(0 6px 14px #000b);
+}
+
+.item-viewer--cutout .item-cover,
+.item-viewer--cutout .item-face {
+  background: transparent;
+}
+
+.item-viewer--cutout .item-back-text {
+  padding: 0 14%;
+  max-width: 80%;
+  color: #342213;
+  mix-blend-mode: multiply;
+  text-shadow: none;
+}
+
 /* ---- controls, notes and description ---- */
 .item-controls {
   display: flex;
@@ -183,33 +165,39 @@
 }
 
 .item-toggle {
-  min-height: 40px;
-  padding: 8px 20px;
-  border: 1px solid #87959759;
+  min-height: 38px;
+  padding: 7px 22px;
+  border: 1px solid #debe8659;
   border-radius: 999px;
-  background: #26343d44;
-  color: var(--scene-accent, #debe86);
+  background: linear-gradient(180deg, #241d15aa, #14110dcc);
+  color: #f1dab0;
   font: inherit;
-  font-size: 14px;
-  letter-spacing: .14em;
+  font-size: 13.5px;
+  letter-spacing: .18em;
   cursor: pointer;
-  transition: border-color 180ms ease, background 180ms ease;
+  transition: border-color 180ms ease, background 180ms ease, color 180ms ease, transform 180ms ease;
 }
 
 .item-toggle:hover,
 .item-toggle:focus-visible {
-  border-color: var(--scene-accent, #debe86);
-  background: #35414966;
+  border-color: #f2d8a7cc;
+  background: linear-gradient(180deg, #32271bcc, #1d1711e6);
+  color: #fff3d6;
+  transform: translateY(-1px);
   outline: none;
 }
 
 .item-notes {
   max-width: 34em;
-  color: #d8c49c;
-  font-size: 14px;
+  padding: 10px 16px;
+  border-left: 2px solid #debe8666;
+  background: #debe860d;
+  color: #ebd6ae;
+  font-family: "KaiTi", "STKaiti", var(--serif-font);
+  font-size: 15.5px;
   line-height: 1.9;
-  letter-spacing: .04em;
-  text-align: center;
+  letter-spacing: .05em;
+  text-align: left;
 }
 
 .item-notes p {
@@ -218,10 +206,11 @@
 
 .item-description {
   max-width: 36em;
-  color: #d6dcd8;
-  font-size: 15px;
-  line-height: 2;
-  letter-spacing: .03em;
+  color: #d9dfd9;
+  font-family: "KaiTi", "STKaiti", var(--serif-font);
+  font-size: 16.5px;
+  line-height: 2.05;
+  letter-spacing: .04em;
 }
 
 .item-description p {
@@ -229,13 +218,8 @@
 }
 
 @media (max-width: 700px) {
-  .item-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
   .item-stage {
-    width: min(100%, 360px);
+    width: min(100%, 320px);
   }
 }
 
@@ -243,8 +227,6 @@
   .item-image,
   .item-cover,
   .item-flip,
-  .item-card,
-  .item-card img,
   .item-toggle {
     transition: none !important;
   }

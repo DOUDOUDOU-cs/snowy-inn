@@ -1,106 +1,409 @@
-.well-dialog {
-  width: min(1120px, calc(100vw - 28px));
-  max-width: calc(100vw - 28px);
-  max-height: calc(100dvh - 28px);
-  overflow: auto;
+/* Full-frame 1860s in-place stone well windlass & silver-key lifting stage */
+
+.game-shell[data-well-stage="active"] .scene-hotspots,
+.game-shell[data-well-stage="active"] .scene-text,
+.game-shell[data-well-stage="active"] .scene-edges {
+  display: none !important;
+}
+
+.well-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  animation: well-stage-in 260ms cubic-bezier(.2, .82, .25, 1);
+}
+
+@keyframes well-stage-in {
+  from { opacity: 0; transform: scale(1.012); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.well-stage-bg,
+.well-water-canvas,
+.well-rope-back-canvas,
+.well-wheel-canvas,
+.well-rope-canvas,
+.well-front-lip {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.well-stage-bg,
+.well-front-lip {
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.well-water-canvas { z-index: 1; }
+.well-rope-back-canvas { z-index: 2; }
+.well-wheel-canvas { z-index: 3; }
+.well-rope-canvas { z-index: 4; }
+.well-front-lip { z-index: 6; }
+
+/* Rising oak bucket stays behind the rope and front coping stones in stages 0-5. */
+.well-bucket-wrap {
+  position: absolute;
+  left: 34.77%;
+  top: var(--bucket-y, 88%);
+  width: 11.6%;
+  translate: -50% -50%;
+  transform: rotate(var(--bucket-sway, 0deg));
+  transform-origin: 50% 8%;
+  z-index: 2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 380ms ease;
+}
+
+.well-stage[data-stage="2"] .well-bucket-wrap,
+.well-stage[data-stage="3"] .well-bucket-wrap,
+.well-stage[data-stage="4"] .well-bucket-wrap,
+.well-stage[data-stage="5"] .well-bucket-wrap { opacity: 1; }
+
+.well-bucket-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 12px 18px #020406e8);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Interactive physical zones aligned over the original well roller, rope, 3D crank, and bucket */
+.well-zone {
+  position: absolute;
+  translate: -50% -50%;
   padding: 0;
   border: 0;
-  border-radius: 28px;
-  color: #e3e9df;
-  background: #132027f2;
-  box-shadow: inset 0 0 0 1px #d3e0db3b, 0 20px 90px #020609b3;
-  font: 400 17px/1.75 "Songti SC", "SimSun", "STSong", serif;
-  --well-glass: #17282cc9;
-  --well-ink: #e7eee5;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  z-index: 8;
 }
-.well-dialog::backdrop { background: #030a10c7; backdrop-filter: blur(6px); }
-.well-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 22px 12px; }
-.well-eyebrow { margin: 0 0 1px; font-size: 12px; letter-spacing: .14em; color: #b4c9ca; }
-.well-title { margin: 0; font: inherit; font-size: clamp(23px, 3vw, 30px); }
-.well-title:focus { outline: none; }
-.well-close, .well-tool, .well-text-choice {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 7px 17px;
-  border: 0;
-  border-radius: 24px;
-  background: #9eb9b119;
-  color: inherit;
-  font: inherit;
-}
-.well-close { flex: none; width: 44px; height: 44px; padding: 0; font-size: 28px; line-height: 1; }
-.well-figure { position: relative; margin: 0; }
-.well-board { position: relative; }
-.well-art { display: block; width: 100%; height: auto; }
-.well-part {
+
+.well-zone::before {
+  content: "";
   position: absolute;
-  left: var(--well-x);
-  top: var(--well-y);
-  transform: translate(-22px, -50%);
-  display: inline-flex;
-  align-items: center;
-  width: max-content;
-  max-width: 230px;
-  min-width: 44px;
-  min-height: 44px;
-  gap: 0;
-  padding: 0 14px 0 0;
-  border: 0;
-  border-radius: 26px;
-  background: var(--well-glass);
-  color: var(--well-ink);
-  box-shadow: inset 0 0 0 1px #cfdfd753, 0 2px 12px #0007;
-  backdrop-filter: blur(5px);
-  font: inherit;
+  inset: -6%;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(closest-side, #ffdfa86e, #ffd69422 58%, transparent);
+  transition: opacity 200ms ease;
+}
+
+.well-zone:hover::before,
+.well-zone:focus-visible::before {
+  opacity: 1;
+}
+
+.well-zone:focus-visible { outline: none; }
+
+.well-zone--groove {
+  left: 30.27%;
+  top: 33.9%;
+  width: 9%;
+  height: 14%;
+}
+
+.well-stage:not([data-stage="0"]) .well-zone--groove {
+  display: none;
+}
+
+.well-zone--rope {
+  left: 34.77%;
+  top: 52%;
+  width: 8%;
+  height: 26%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.well-zone--grip {
+  left: 39.2%;
+  top: 53%;
+  width: 8.5%;
+  height: 22%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.well-stage[data-stage="0"] .well-zone--grip {
+  display: none;
+}
+
+.well-zone--crank {
+  left: 6.2%;
+  top: 26.2%;
+  width: 13.8%;
+  height: 24.5%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.well-zone--crank .well-zone-label {
+  left: 66%;
+}
+
+.well-zone--crank.is-dragging { cursor: grabbing; }
+
+.well-zone--bucket {
+  left: 34.77%;
+  top: var(--bucket-hit-y, 68%);
+  width: 13%;
+  height: 20%;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.well-stage[data-stage="4"] .well-zone--bucket::before {
+  background: radial-gradient(closest-side, #f6e7bd72, #ffd88c24 62%, transparent);
+}
+
+.well-zone-label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 4px);
+  translate: -50% 4px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  color: #fff4df;
+  font-family: var(--narration-font);
   font-size: 15px;
-  text-shadow: 0 1px 4px #0009;
-  text-align: left;
+  letter-spacing: 0.14em;
+  text-shadow: 0 1px 2px #000, 0 0 10px #000, 0 0 22px #000;
+  transition: opacity 180ms ease, translate 180ms ease;
 }
-.well-part-icon { display: inline-flex; flex: none; width: 44px; min-height: 44px; align-items: center; justify-content: center; }
-.well-part-label { white-space: nowrap; }
-.well-part[data-part="rope"] { flex-direction: row-reverse; padding: 0 0 0 14px; transform: translate(calc(-100% + 22px), -50%); }
-.well-part:hover, .well-part:focus-visible, .well-tool:hover, .well-close:hover, .well-text-choice:hover { background: #365052e8; color: #fff9e5; }
-.well-part:active, .well-text-choice:active { background: #4c6563ef; }
-.well-pin { display: none; position: absolute; left: var(--well-x); top: var(--well-y); transform: translate(-50%, -50%); width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 50%; background: #14272ac9; box-shadow: inset 0 0 0 1px #d3e5db8f; color: var(--well-ink); pointer-events: none; }
-.well-pin svg { width: 20px; height: 20px; }
-.well-reading { padding: 15px 22px 0; }
-.well-progress { margin: 0 0 4px; font-size: 13px; letter-spacing: .08em; color: #b8d4d1; }
-.well-description { margin: 0; }
-.well-feedback { min-height: 1.75em; margin: 9px 0 0; color: #e7d6b3; }
-.well-warning { margin: 8px 0 0; color: #ffd1b6; }
-.well-footer { padding: 12px 22px 17px; }
-.well-tools { display: flex; flex-wrap: wrap; gap: 8px; }
-.well-tool { font-size: 15px; }
-.well-hint { margin: 10px 0 0; padding: 9px 16px; border-radius: 20px; color: #c7ddda; background: #a2c7c511; }
-.well-text-actions { margin: 12px 0; }
-.well-text-choice { max-width: 100%; white-space: normal; overflow-wrap: anywhere; background: #738f8540; text-align: left; }
-.well-text-complete { margin: 0; }
-.well-footnote { margin: 9px 0 0; font-size: 12px; color: #a8bfbc; }
-.well-image-fallback { margin: 0; padding: 16px 22px; font-size: 15px; }
-.well-figure[data-missing="true"] .well-board { display: none; }
-.well-figure[data-missing="true"] .well-parts { position: static; display: flex; flex-wrap: wrap; gap: 8px; padding: 0 22px 12px; }
-.well-figure[data-missing="true"] .well-part { position: static; transform: none; flex-direction: row; padding: 0 14px 0 0; }
-.well-dialog [hidden] { display: none !important; }
-@media (min-width: 1100px) {
-  .well-dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto auto 1fr; }
-  .well-heading { grid-column: 1 / -1; }
-  .well-figure { grid-column: 1; grid-row: 2 / 4; align-self: start; }
-  .well-reading { grid-column: 2; grid-row: 2; padding: 12px 18px 0; }
-  .well-footer { grid-column: 2; grid-row: 3; padding: 12px 18px 15px; }
+
+.well-zone:hover .well-zone-label,
+.well-zone:focus-visible .well-zone-label {
+  opacity: 1;
+  translate: -50% 0;
 }
-@media (max-width: 700px) {
-  .well-dialog { width: calc(100vw - 16px); max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 22px; font-size: 16px; }
-  .well-heading { padding: 12px 14px 10px; }
-  .well-pin { display: flex; }
-  .well-parts { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px 12px 0; }
-  .well-part { position: static; width: 100%; max-width: none; transform: none; padding-right: 10px; font-size: 14px; }
-  .well-part[data-part="rope"] { transform: none; flex-direction: row; padding: 0 10px 0 0; }
-  .well-part-label { min-width: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
-  .well-part-icon { width: 38px; }
-  .well-reading { padding: 13px 16px 0; }
-  .well-footer { padding: 10px 16px 15px; }
-  .well-figure[data-missing="true"] .well-parts { display: grid; padding: 0 12px 0; }
+
+/* Top-down close-up inside the raised damp oak bucket */
+.well-bucket-inspect {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1.028);
+  transition: opacity 240ms ease, transform 280ms cubic-bezier(.2, .8, .22, 1);
 }
-@media (prefers-reduced-transparency: reduce) {
-  .well-part { background: #1c3035f5; backdrop-filter: none; }
+
+.well-bucket-inspect.is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+}
+
+.well-bucket-inspect-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.well-bucket-silver-key {
+  position: absolute;
+  left: 50.4%;
+  top: 55.6%;
+  width: 8.6%;
+  translate: -50% -50%;
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  z-index: 2;
+  transition: transform 240ms cubic-bezier(.2, .82, .25, 1), opacity 220ms ease;
+}
+
+.well-bucket-silver-key::before {
+  content: "";
+  position: absolute;
+  inset: -12%;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(closest-side, #e3f3fa5c, #cfe4ee1c 58%, transparent);
+  transition: opacity 220ms ease;
+}
+
+.well-bucket-silver-key:hover::before,
+.well-bucket-silver-key:focus-visible::before {
+  opacity: 1;
+}
+
+.well-bucket-silver-key:focus-visible { outline: none; }
+
+.well-bucket-silver-key img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform: rotate(-56deg);
+  filter: saturate(0.28) brightness(1.04) contrast(1.1) drop-shadow(3px 6px 8px #070503cc);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: filter 220ms ease, transform 240ms ease;
+}
+
+.well-stage[data-tone="night"] .well-bucket-silver-key img {
+  filter: saturate(0.22) brightness(0.92) contrast(1.14) drop-shadow(3px 6px 10px #020408e0);
+}
+
+.well-bucket-silver-key:hover img,
+.well-bucket-silver-key:focus-visible img {
+  transform: rotate(-53deg) scale(1.06);
+  filter: saturate(0.24) brightness(1.16) contrast(1.12)
+    drop-shadow(4px 9px 12px #050402dd) drop-shadow(0 0 12px #dceef888);
+}
+
+.well-bucket-silver-key.is-picked {
+  opacity: 0;
+  transform: scale(1.18) translateY(-18px);
+  pointer-events: none;
+}
+
+.well-bucket-silver-key .well-zone-label {
+  bottom: calc(100% - 4px);
+}
+
+.well-bucket-silver-key:hover .well-zone-label,
+.well-bucket-silver-key:focus-visible .well-zone-label {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+.well-inspect-close {
+  position: absolute;
+  left: clamp(18px, 2.6vw, 34px);
+  top: clamp(16px, 2.4vh, 28px);
+  z-index: 3;
+  padding: 7px 14px 8px;
+  border-radius: 3px;
+  border: 1px solid #debe8644;
+  background: #0d1217d9;
+  color: #efe2c6;
+  font-family: var(--serif-font);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  box-shadow: 0 8px 22px #000a;
+  transition: border-color 180ms ease, color 180ms ease, background 180ms ease;
+}
+
+.well-inspect-close:hover,
+.well-inspect-close:focus-visible {
+  outline: none;
+  border-color: #f4d69e88;
+  background: #141c23eb;
+  color: #fff6e0;
+}
+
+/* Quiet Diegetic Reaction Whisper at bottom-right clear of stone well */
+.well-whisper-bar {
+  position: absolute;
+  z-index: 14;
+  right: clamp(18px, 3vw, 40px);
+  bottom: clamp(18px, 3vh, 34px);
+  max-width: min(26em, 44%);
+  padding: 12px 18px 14px;
+  border-radius: 4px;
+  border: 1px solid #debe8633;
+  background: radial-gradient(circle at 25% 30%, #0f151aeb, #090e12f2);
+  box-shadow: 0 16px 40px #000d, inset 0 0 0 3px #06090c;
+  color: #e4ded0;
+  font-family: var(--narration-font);
+}
+
+.well-whisper-stage {
+  margin: 0 0 4px;
+  color: #c2d4d2;
+  font-family: var(--serif-font);
+  font-size: 11.5px;
+  letter-spacing: 0.2em;
+  opacity: 0.86;
+}
+
+.well-whisper-text {
+  margin: 0;
+  color: #f3e6cc;
+  font-size: 15px;
+  line-height: 1.78;
+}
+
+.well-whisper-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid #debe861f;
+}
+
+.well-hint-toggle {
+  border: 0;
+  background: none;
+  padding: 2px 6px;
+  color: #c9d5d2;
+  font-family: var(--serif-font);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+
+.well-hint-toggle:hover,
+.well-hint-toggle:focus-visible { color: #ffe8bd; outline: none; }
+
+.well-hint-text {
+  margin: 6px 0 0;
+  color: #b7c8c6;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.well-warning-text {
+  margin: 6px 0 0;
+  color: #ffd0b5;
+  font-size: 12.5px;
+}
+
+.well-back-curio {
+  position: absolute;
+  z-index: 14;
+  left: clamp(16px, 2.4vw, 32px);
+  bottom: clamp(14px, 2.2vh, 24px);
+}
+
+@media (max-aspect-ratio: 1/1), (max-width: 760px) {
+  .well-stage { position: relative; overflow: visible; }
+  .well-stage-bg { position: relative; height: auto; aspect-ratio: 3 / 2; }
+  .well-whisper-bar { position: relative; right: auto; bottom: auto; max-width: none; margin-top: 12px; }
+  .well-back-curio { left: 10px; bottom: auto; top: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .well-stage,
+  .well-bucket-wrap,
+  .well-bucket-inspect { animation: none !important; transition: none !important; }
 }

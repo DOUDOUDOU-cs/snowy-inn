@@ -1,10 +1,10 @@
 import type { GameState, ItemId } from "./types.ts";
-import { initialCordOrder } from "./cordPuzzle.ts";
+import { INITIAL_WARDROBE_DIALS } from "./wardrobeMirror.ts";
 
 export function createGame(): GameState {
   return {
     scene: "arrival", day: 1, time: "night", forestSteps: 0,
-    inventory: [], cordOrder: [...initialCordOrder], ringDroppedOnDay: null, fusion: 0, breakfast: "unresolved",
+    inventory: [], wardrobeDials: [...INITIAL_WARDROBE_DIALS], ringDroppedOnDay: null, fusion: 0, breakfast: "unresolved",
     flags: {
       ringFound: false, portraitSeen: false, doorplatesSeen: false,
       ruinsSeen: false, enteredInn: false, emilySawRing: false, ringInscriptionRead: false,

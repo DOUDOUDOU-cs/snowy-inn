@@ -1,208 +1,169 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  BEAM_REST_ANGLE, BEAM_STAGE_ONE_ANGLE, BEAM_STAGE_TWO_ANGLE,
-  beamAction, beamAngle, beamTorque, createBeamPuzzle, stoneInSlot,
+  BEAM_CONTACT_X,
+  LINTEL_MAX_LIFT_DEG,
+  WEDGE_REQUIRED_LIFT,
+  beamAction,
+  beamLiftRatio,
+  canInsertWedge,
+  createBeamPuzzle,
+  fulcrumLiftCap,
+  isMoundCleared,
+  solveInsertedPoleKinematics,
 } from '../src/game/ruinsBeams.ts';
 
 function run(state, ...actions) {
   let current = state;
-  const steps = [];
+  let last = null;
   for (const action of actions) {
-    const step = beamAction(current, action);
-    current = step.state;
-    steps.push(step);
+    last = beamAction(current, action);
+    current = last.state;
   }
-  return { state: current, steps };
+  return { state: current, last };
 }
 
-const snow = () => ({ type: 'clear-snow' });
-const pin = () => ({ type: 'pull-pin' });
-const place = (stone, slot) => ({ type: 'place-stone', stone, slot });
-const remove = slot => ({ type: 'remove-stone', slot });
-const support = () => ({ type: 'insert-support' });
-const wedge = () => ({ type: 'insert-wedge' });
-const ring = () => ({ type: 'take-ring' });
-
-test('完整机关链：拂雪→拔销→第一段配重→支撑→换配重→木楔→取戒指', () => {
+test('纯环境连续物理完整链路：局部扫雪 → 拖开铁环残门板与压石 → 连续地面近梁垫青石 → 插木椽 → 重石压尾 → 塞石楔 → 直接取戒', () => {
   let state = createBeamPuzzle();
-  assert.equal(state.phase, 'inspect');
+  assert.equal(beamLiftRatio(state), 0);
 
-  state = run(state, snow(), snow()).state;
-  assert.equal(state.phase, 'pin');
-  assert.equal(state.snowCleared, 2);
-  assert.equal(beamAction(state, snow()).changed, false);
+  // 三处积雪各自独立遮挡对应物件：先清左雪堆即可搬重石，无需等其他雪堆
+  state = beamAction(state, { type: 'rub-snow', index: 0, delta: 0.8 }).state;
+  assert.equal(isMoundCleared(state, 0), true);
+  assert.equal(isMoundCleared(state, 1), false);
 
-  const pulled = beamAction(state, pin());
-  state = pulled.state;
-  assert.equal(pulled.changed, true);
-  assert.equal(state.phase, 'balance');
-  assert.equal(state.pinRemoved, true);
-  assert.equal(beamAction(state, pin()).changed, false);
+  // 未搬开重石时拉木椽会产生被压震颤反应
+  assert.equal(beamAction(state, { type: 'insert-pole' }).reaction, 'pole-pinned-rattle');
 
-  const first = run(state, place(1, 'near'), place(2, 'far'));
-  state = first.state;
-  assert.equal(beamTorque(state), 5);
-  assert.equal(beamAngle(state), BEAM_STAGE_ONE_ANGLE);
-  assert.equal(first.steps.at(-1).feedback.includes('第一道'), true);
+  // 搬开重石到左下雪地
+  state = beamAction(state, { type: 'drop-heavy', x: 14, y: 76 }).state;
+  assert.equal(state.heavyStoneFreed, true);
 
-  const propped = beamAction(state, support());
-  state = propped.state;
-  assert.equal(propped.changed, true);
-  assert.equal(state.phase, 'propped');
-  assert.equal(state.supportInserted, true);
-  assert.equal(beamAngle(state), BEAM_STAGE_ONE_ANGLE);
+  // 清开前侧与石槛积雪，拖走破门板露出撬口与石楔
+  state = run(
+    state,
+    { type: 'rub-snow', index: 1, delta: 0.85 },
+    { type: 'rub-snow', index: 2, delta: 0.85 },
+    { type: 'drag-shutter', x: 18, y: 89 },
+  ).state;
+  assert.equal(state.shutterCleared, true);
 
-  // 第一段的配重在第二段窗口之外，木楔塞不进
-  assert.equal(beamAction(state, wedge()).changed, false);
+  // 门楣未撬开时抓戒指与硬抬门楣只产生纯物理碰撞/沉重回落反应
+  assert.equal(beamAction(state, { type: 'touch-trapped-ring' }).reaction, 'ring-clink');
+  assert.equal(beamAction(state, { type: 'tug-beam' }).reaction, 'beam-heavy-thud');
 
-  // 换成 5@near + 2@far，力矩 9，正好在第二段窗口
-  state = run(state, place(5, 'near')).state;
-  assert.equal(beamTorque(state), 9);
-  assert.equal(beamAngle(state), BEAM_STAGE_TWO_ANGLE);
-  state = run(state, place(2, 'far')).state;
-  assert.equal(beamTorque(state), 9);
+  // 将平顶花岗岩放到紧贴门楣的连续地面 x=48.5，插入断木椽
+  state = run(
+    state,
+    { type: 'drop-stone', stone: 'flat', x: 48.5, y: 76 },
+    { type: 'insert-pole' },
+  ).state;
+  assert.equal(state.fulcrum, 'flat');
+  assert.equal(state.fulcrumX, 48.5);
+  assert.equal(state.poleInserted, true);
 
-  const wedged = beamAction(state, wedge());
+  // 手压撬杠撬起门楣，松手则重力回弹
+  state = beamAction(state, { type: 'press-pole', force: 0.92 }).state;
+  assert.ok(beamLiftRatio(state) >= WEDGE_REQUIRED_LIFT);
+  const rebound = beamAction(state, { type: 'release-pole' });
+  state = rebound.state;
+  assert.equal(rebound.reaction, 'beam-rebound');
+  assert.equal(beamLiftRatio(state), 0);
+
+  // 拖沉重墙石压住撬杠尾端，门楣保持高抬
+  const anchored = beamAction(state, { type: 'drop-heavy', x: 22, y: 77 });
+  state = anchored.state;
+  assert.equal(anchored.reaction, 'boulder-anchored');
+  assert.equal(state.counterweightSet, true);
+  assert.equal(canInsertWedge(state), true);
+
+  // 拖尖头石楔塞入门楣缝隙稳固锁定
+  const wedged = beamAction(state, { type: 'try-wedge', x: 61.5, y: 73.2 });
   state = wedged.state;
-  assert.equal(wedged.changed, true);
-  assert.equal(state.phase, 'wedged');
-  assert.equal(state.wedgeInserted, true);
+  assert.equal(wedged.wedgeJustLocked, true);
+  assert.equal(wedged.solved, false);
+  assert.equal(state.wedgeLocked, true);
 
-  const taken = beamAction(state, ring());
+  // 直接抓取露出的金戒指完成整个场景交互
+  const taken = beamAction(state, { type: 'grab-ring' });
+  assert.equal(taken.reaction, 'ring-taken');
   assert.equal(taken.solved, true);
-  assert.equal(taken.state.phase, 'taken');
-  assert.equal(beamAction(taken.state, ring()).solved, true);
-  assert.equal(beamAction(taken.state, snow()).changed, false);
+  assert.equal(taken.state.ringTaken, true);
 });
 
-test('拔销只在露出铁销之后有效，重复拔销不推进', () => {
-  let state = createBeamPuzzle();
-  const early = beamAction(state, pin());
-  assert.equal(early.changed, false);
-  assert.equal(early.state.phase, 'inspect');
+test('连续杠杆力臂：平顶石放得离门楣过远时抬升受限、石楔卡不进，推近后自动获得足够机械利益', () => {
+  assert.ok(fulcrumLiftCap(36) < 0.45);
+  assert.ok(fulcrumLiftCap(48) > 0.95);
 
-  state = run(state, snow()).state;
-  assert.equal(state.phase, 'inspect');
-  assert.equal(beamAction(state, pin()).changed, false);
-  state = run(state, snow()).state;
-  assert.equal(state.phase, 'pin');
-  assert.equal(beamAction(state, pin()).changed, true);
+  let state = run(
+    createBeamPuzzle(),
+    { type: 'rub-snow', index: 0, delta: 1 },
+    { type: 'rub-snow', index: 1, delta: 1 },
+    { type: 'rub-snow', index: 2, delta: 1 },
+    { type: 'drop-heavy', x: 14, y: 76 },
+    { type: 'drag-shutter', x: 16, y: 90 },
+    { type: 'drop-stone', stone: 'flat', x: 35.5, y: 80 },
+    { type: 'insert-pole' },
+    { type: 'drop-heavy', x: 18, y: 78 },
+  ).state;
+
+  assert.equal(state.counterweightSet, true);
+  assert.ok(beamLiftRatio(state) < WEDGE_REQUIRED_LIFT);
+  assert.equal(canInsertWedge(state), false);
+  assert.equal(beamAction(state, { type: 'try-wedge', x: 61.5, y: 73.2 }).reaction, 'wedge-bump');
+
+  // 搬下重石，将平顶石沿地面推近至 x=48，再次压上重石即可塞入石楔
+  state = run(
+    state,
+    { type: 'drop-heavy', x: 13, y: 76 },
+    { type: 'drop-stone', stone: 'flat', x: 48, y: 76 },
+    { type: 'drop-heavy', x: 22, y: 78 },
+    { type: 'try-wedge', x: 61.5, y: 73.2 },
+  ).state;
+  assert.equal(state.wedgeLocked, true);
 });
 
-test('放置/取回石头；同一块石头只能在一个凹槽里', () => {
-  let state = run(createBeamPuzzle(), snow(), snow(), pin()).state;
-  state = run(state, place(2, 'near')).state;
-  assert.equal(stoneInSlot(state, 'near'), 2);
-  assert.equal(stoneInSlot(state, 'far'), null);
+test('圆卵石在连续支点带受力时自动滚飞复位，不论手压还是重石压尾', () => {
+  let state = run(
+    createBeamPuzzle(),
+    { type: 'rub-snow', index: 0, delta: 1 },
+    { type: 'rub-snow', index: 1, delta: 1 },
+    { type: 'drop-heavy', x: 14, y: 76 },
+    { type: 'drag-shutter', x: 16, y: 90 },
+    { type: 'drop-stone', stone: 'round', x: 47, y: 77 },
+    { type: 'insert-pole' },
+  ).state;
 
-  state = run(state, place(2, 'far')).state;
-  assert.equal(stoneInSlot(state, 'near'), null);
-  assert.equal(stoneInSlot(state, 'far'), 2);
-  assert.equal(beamTorque(state), 4);
+  const slipHand = beamAction(state, { type: 'press-pole', force: 0.65 });
+  assert.equal(slipHand.reaction, 'cobble-slip');
+  assert.equal(slipHand.state.fulcrum, 'none');
+  assert.equal(slipHand.state.slipCount, 1);
 
-  state = run(state, remove('far')).state;
-  assert.equal(stoneInSlot(state, 'far'), null);
-  assert.equal(beamTorque(state), 0);
-  assert.equal(beamAction(state, remove('far')).changed, false);
+  const again = beamAction(slipHand.state, { type: 'drop-stone', stone: 'round', x: 47, y: 77 }).state;
+  const slipBoulder = beamAction(again, { type: 'drop-heavy', x: 22, y: 78 });
+  assert.equal(slipBoulder.reaction, 'cobble-slip');
+  assert.equal(slipBoulder.state.fulcrum, 'none');
+  assert.equal(slipBoulder.state.counterweightSet, false);
+  assert.equal(slipBoulder.state.slipCount, 2);
 });
 
-test('过载会清空两个凹槽，但保留拂雪与拔销进度', () => {
-  let state = run(createBeamPuzzle(), snow(), snow(), pin()).state;
-  state = run(state, place(5, 'far')).state;
-  assert.equal(beamTorque(state), 10); // 10 不算过载
+test('撬杠与横梁几何接触不变量：从静止到最高抬升角，撬杠右端始终紧贴门楣底面无悬空脱离', () => {
+  const W = 1536;
+  const H = 1024;
+  for (const fx of [35, 42, 48, 51]) {
+    for (const lift of [0, 0.4, 0.8, 0.92, 1.0]) {
+      const pose = solveInsertedPoleKinematics('flat', fx, lift, 1);
+      const rad = (pose.deg * Math.PI) / 180;
+      const tipX = (pose.centerX / 100) * W + Math.cos(rad) * (0.196 * W);
+      const tipY = (pose.centerY / 100) * H + Math.sin(rad) * (0.196 * W);
 
-  const overload = beamAction(state, place(1, 'near'));
-  assert.equal(overload.changed, true);
-  assert.equal(beamTorque(overload.state), 0);
-  assert.equal(overload.state.nearSlot, null);
-  assert.equal(overload.state.farSlot, null);
-  assert.equal(overload.state.phase, 'balance');
-  assert.equal(overload.state.pinRemoved, true);
-  assert.equal(overload.state.snowCleared, 2);
-  assert.match(overload.feedback, /翻|滚|雪/);
-});
+      const beamRad = ((lift * LINTEL_MAX_LIFT_DEG) * Math.PI) / 180;
+      const dx = ((BEAM_CONTACT_X - 90.5) / 100) * W;
+      const dy = ((76.2 - 73.5) / 100) * H;
+      const beamNotchX = 0.905 * W + dx * Math.cos(beamRad) - dy * Math.sin(beamRad);
+      const beamNotchY = 0.735 * H + dx * Math.sin(beamRad) + dy * Math.cos(beamRad);
 
-test('两段窗口之外塞不进支撑梁/木楔；错误重量不会推进阶段', () => {
-  let state = run(createBeamPuzzle(), snow(), snow(), pin()).state;
-
-  // 只放一块：拒绝
-  state = run(state, place(2, 'near')).state;
-  assert.equal(beamAction(state, support()).changed, false);
-
-  // 力矩 4（近 2 + 远 1）：太轻
-  state = run(state, place(2, 'near'), place(1, 'far')).state;
-  assert.equal(beamTorque(state), 4);
-  assert.equal(beamAction(state, support()).changed, false);
-
-  // 力矩 7（近 5 + 远 1）：太重
-  state = run(state, place(5, 'near')).state;
-  assert.equal(beamTorque(state), 7);
-  assert.equal(beamAction(state, support()).changed, false);
-
-  // 力矩 5：通过
-  state = run(state, place(1, 'far')).state; // far 1, near 5 -> 7? 重新配
-  state = run(createBeamPuzzle(), snow(), snow(), pin(), place(1, 'near'), place(2, 'far')).state;
-  assert.equal(beamTorque(state), 5);
-  assert.equal(beamAction(state, support()).changed, true);
-
-  // 第二段：力矩 7 被木楔拒绝，9 通过
-  let propped = beamAction(state, support()).state;
-  propped = run(propped, place(5, 'near')).state; // near 5 + far 2 => 9
-  assert.equal(beamTorque(propped), 9);
-  const wedged = beamAction(propped, wedge());
-  assert.equal(wedged.changed, true);
-});
-
-test('阶段保护与幂等：重复/越权操作不推进', () => {
-  let state = createBeamPuzzle();
-  assert.equal(beamAction(state, support()).changed, false);
-  assert.equal(beamAction(state, wedge()).changed, false);
-  assert.equal(beamAction(state, ring()).changed, false);
-  assert.equal(beamAction(state, remove('near')).changed, false);
-
-  state = run(state, snow(), snow(), pin()).state;
-  const placed = beamAction(state, place(1, 'near'));
-  assert.equal(placed.changed, true);
-  const same = beamAction(placed.state, place(1, 'near'));
-  assert.equal(same.changed, false);
-  assert.equal(beamTorque(same.state), 1);
-
-  const propped = beamAction(run(state, place(1, 'near'), place(2, 'far')).state, support()).state;
-  const wedged = beamAction(run(propped, place(5, 'near')).state, wedge()).state;
-  assert.equal(wedged.phase, 'wedged');
-  assert.equal(beamAction(wedged, place(5, 'near')).changed, false);
-  assert.equal(beamAction(wedged, remove('near')).changed, false);
-  assert.equal(beamAction(wedged, support()).changed, false);
-  assert.equal(beamAction(wedged, wedge()).changed, false);
-});
-
-test('横梁角度连续、可读：空载在最平，第一段/第二段分别对准刻线', () => {
-  let state = run(createBeamPuzzle(), snow(), snow(), pin()).state;
-  assert.equal(beamAngle(state), BEAM_REST_ANGLE);
-
-  state = run(state, place(1, 'near')).state;
-  const light = beamAngle(state);
-  state = run(state, place(2, 'far')).state;
-  assert.equal(beamAngle(state), BEAM_STAGE_ONE_ANGLE);
-  assert.equal(light > beamAngle(state), true);
-
-  // 力矩 7 落在两段之间
-  const middle = run(state, place(5, 'near')).state;
-  assert.equal(beamTorque(middle), 9);
-  assert.equal(beamAngle(middle), BEAM_STAGE_TWO_ANGLE);
-
-  // 拔销前始终停在最平的角度
-  const locked = run(createBeamPuzzle(), snow(), snow()).state;
-  assert.equal(beamAngle(locked), BEAM_REST_ANGLE);
-});
-
-test('规则不修改传入状态，每步反馈都有文字', () => {
-  const state = run(createBeamPuzzle(), snow(), snow(), pin(), place(1, 'near')).state;
-  const snapshot = JSON.stringify(state);
-  const step = beamAction(state, place(2, 'far'));
-  assert.equal(JSON.stringify(state), snapshot);
-  assert.notEqual(step.state, state);
-  assert.equal(typeof step.feedback, 'string');
-  assert.equal(step.feedback.length > 0, true);
+      assert.ok(Math.hypot(tipX - beamNotchX, tipY - beamNotchY) < 0.05);
+    }
+  }
 });

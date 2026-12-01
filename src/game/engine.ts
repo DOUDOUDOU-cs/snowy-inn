@@ -1,6 +1,6 @@
 import { openingScenes } from "../story/opening.ts";
 import { hasItem } from "./state.ts";
-import { cordsUntangled, normalizeCordOrder, swapCordEnds } from "./cordPuzzle.ts";
+import { isWardrobeMirrorSolved, normalizeWardrobeDials, turnWardrobeDial } from "./wardrobeMirror.ts";
 import type { GameState, ItemId, Scene } from "./types.ts";
 
 // 读取画面不产生游戏效果，打开物品页或重画界面不会推进时间、重复拾取。
@@ -25,10 +25,9 @@ export function inspectItem(state: GameState, item: ItemId): GameState {
   return state;
 }
 
-export function moveCord(state: GameState, from: number, to: number): GameState {
+export function turnWardrobeMirrorDial(state: GameState, dialIndex: number, delta: 1 | -1): GameState {
   if (state.scene !== "wardrobe" || hasItem(state, "bronzeKey")) return state;
-  const order = normalizeCordOrder(state.cordOrder);
-  if (cordsUntangled(order)) return state;
-  const next = swapCordEnds(order, from, to);
-  return next === order ? state : { ...state, cordOrder: [...next] };
+  const dials = normalizeWardrobeDials(state);
+  if (isWardrobeMirrorSolved(dials)) return state;
+  return { ...state, wardrobeDials: [...turnWardrobeDial(dials, dialIndex, delta)] };
 }

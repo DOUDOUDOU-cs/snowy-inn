@@ -1,593 +1,204 @@
-/* Seesaw ring puzzle: dark focus stage, textured plank rotating on the stone pivot,
-   warm-lantern interactive objects, direct pointer dragging. */
+/* Machinarium-style pure environmental interaction stage:
+   Zero narration boxes, zero walkthrough hints, zero hover text labels, zero target wireframes.
+   Everything communicates through realistic physical motion, weight, collision, and snow breakup. */
 
-.beams-puzzle {
-  width: min(96vw, 150dvh);
-  max-width: 1280px;
-  padding: 0;
-  border: 1px solid #b99b6a55;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #04080a;
-  color: #e8e2d4;
-  box-shadow: 0 30px 90px #000c;
+.game-shell[data-ruin-pry="active"] .scene-hotspots,
+.game-shell[data-ruin-pry="active"] .scene-text {
+  display: none !important;
 }
 
-.beams-puzzle::backdrop {
-  background: #020507e0;
-  backdrop-filter: blur(6px);
+.game-shell[data-ruin-pry="active"] .scene-edges {
+  z-index: 6;
 }
 
-.beams-frame {
-  --beam-angle: 22.9deg;
-  position: relative;
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  overflow: hidden;
-  isolation: isolate;
+.ruin-pry-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 220ms ease;
   user-select: none;
   -webkit-user-select: none;
 }
 
-.beams-scene {
-  position: absolute;
-  inset: -5%;
-  width: 110%;
-  height: 110%;
-  object-fit: cover;
-  filter: brightness(.72) blur(9px) saturate(.9);
-  transform: scale(1.03);
-  pointer-events: none;
+.ruin-pry-stage.is-ready {
+  opacity: 1;
 }
 
-.beams-vignette {
+.ruin-pry-viewport {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 45% 54%, #ffcf7a22 0%, #ffcf7a08 22%, #0c161c00 40%),
-    radial-gradient(ellipse at 45% 52%, #0c161c00 30%, #04080b9e 84%),
-    linear-gradient(#04080b00 54%, #04080bf0 100%);
-}
-
-/* ---- the plank ---- */
-.beams-beam-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  transform-origin: 45.5% 50.5%;
-  transform: rotate(var(--beam-angle));
-  transition: transform 680ms cubic-bezier(.18, .82, .24, 1.04);
+  overflow: hidden;
+  isolation: isolate;
   will-change: transform;
 }
 
-.beams-frame.is-overload .beams-beam-layer {
-  transition-duration: 220ms;
-  transition-timing-function: cubic-bezier(.3, .05, .7, 1);
-}
-
-.beams-beam {
-  position: absolute;
-  left: 45.6%;
-  top: 49.4%;
-  width: 91.5%;
-  height: auto;
-  translate: -48.3% -50%;
-  pointer-events: none;
-  filter: drop-shadow(0 18px 26px #000b) drop-shadow(0 3px 4px #0008);
-}
-
-/* ---- support beam + wedge ---- */
-.beams-token {
-  position: absolute;
-  z-index: 5;
-  translate: -50% -50%;
-  touch-action: none;
-  cursor: grab;
-  transition: left 560ms cubic-bezier(.2, .8, .25, 1), top 560ms cubic-bezier(.2, .8, .25, 1),
-    transform 560ms cubic-bezier(.2, .8, .25, 1), filter 180ms ease;
-}
-
-.beams-token.is-dragging {
-  transition: filter 180ms ease;
-  cursor: grabbing;
-  z-index: 30;
-}
-
-.beams-support {
-  width: auto;
-  height: 33.4%;
-  aspect-ratio: 197 / 407;
-  background:
-    linear-gradient(180deg, #e8f1f6 0%, #dfeaf0 10%, #dfeaf000 18%) top / 100% 24% no-repeat,
-    #3a2a1b url("/ui/wood-tile.webp") center / 160% repeat-y;
-  border-radius: 7px / 14px;
-  box-shadow: 0 16px 24px #000b, inset 0 0 0 1px #1c130b99, inset 0 3px 6px #d9b98022;
-  transform: rotate(74deg);
-  filter: drop-shadow(0 16px 22px #000b);
-}
-
-.beams-support.is-set {
-  transform: rotate(3deg);
-}
-
-.beams-wedge {
-  width: 9.6%;
-  height: 5.8%;
-  clip-path: polygon(3% 100%, 50% 4%, 97% 100%);
-  background:
-    linear-gradient(180deg, #dbe7ed 0%, #dbe7ed99 12%, #dbe7ed00 26%) top / 100% 38% no-repeat,
-    #4a3523 url("/ui/wood-tile.webp") center / 150%;
-  filter: drop-shadow(0 8px 12px #000a);
-}
-
-.beams-wedge.is-set {
-  transform: rotate(-9deg);
-}
-
-/* ---- iron pin ---- */
-.beams-pin {
-  width: 3.6%;
-  height: 4.6%;
-  border: 0;
-  padding: 0;
-  border-radius: 44% 44% 40% 40% / 52% 52% 42% 42%;
-  background:
-    linear-gradient(90deg, #2a2f2b 0%, #5c6159 22%, #b9b6a6 42%, #6f736a 58%, #3a3f3a 78%, #202522 100%);
-  box-shadow:
-    0 0 0 2px #9b855a66,
-    0 0 0 4px #3a2f2066,
-    0 6px 14px #000b,
-    inset 0 -4px 6px #0008;
-  transform: rotate(8deg);
-  transition: left 420ms ease, top 420ms ease, transform 420ms ease, filter 180ms ease;
-}
-
-.beams-pin.is-pulled {
-  transform: rotate(86deg) scale(.94);
-  pointer-events: none;
-  filter: brightness(.7);
-}
-
-/* ---- gold ring ---- */
-.beams-ring {
-  position: absolute;
-  z-index: 7;
-  width: 3.6%;
-  aspect-ratio: 1 / 1;
-  translate: -50% -50%;
-  padding: 0;
-  border: 0;
-  background: url("/items/ring-scene.webp") center / contain no-repeat;
-  filter: drop-shadow(0 0 10px #ffd98a77) drop-shadow(0 6px 10px #000a);
-  cursor: pointer;
-  animation: ring-breathe 2.4s ease-in-out infinite;
-  transition: filter 200ms ease;
-}
-
-.beams-ring[hidden] {
-  display: none;
-}
-
-.beams-ring:hover,
-.beams-ring:focus-visible {
-  filter: drop-shadow(0 0 22px #ffe3a8aa) drop-shadow(0 0 40px #ffd98a66);
-  outline: none;
-}
-
-@keyframes ring-breathe {
-  0%, 100% { filter: drop-shadow(0 0 8px #ffd98a55) drop-shadow(0 6px 10px #000a); }
-  50% { filter: drop-shadow(0 0 18px #ffe3a899) drop-shadow(0 6px 12px #000a); }
-}
-
-/* ---- warm lantern glow shared by every interactive object ---- */
-.beams-token[data-label]::after,
-.beams-snow[data-label]::after,
-.beams-slot[data-label]::after,
-.beams-pin[data-label]::after,
-.beams-ring[data-label]::after,
-.beams-zone span {
-  content: attr(data-label);
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 6px);
-  translate: -50% 0;
-  white-space: nowrap;
-  font-family: var(--narration-font);
-  font-size: 12px;
-  letter-spacing: .1em;
-  color: #f0d9a5;
-  text-shadow: 0 1px 2px #000, 0 0 8px #000, 0 0 14px #000;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 160ms ease;
-  z-index: 40;
-}
-
-.beams-token[data-label]:hover::after,
-.beams-token[data-label]:focus-visible::after,
-.beams-snow[data-label]:hover::after,
-.beams-snow[data-label]:focus-visible::after,
-.beams-slot[data-label]:hover::after,
-.beams-slot[data-label]:focus-visible::after,
-.beams-pin[data-label]:hover::after,
-.beams-pin[data-label]:focus-visible::after,
-.beams-ring[data-label]:hover::after,
-.beams-ring[data-label]:focus-visible::after {
-  opacity: 1;
-}
-
-.beams-wedge[data-label]::before,
-.beams-snow[data-label]::before,
-.beams-slot[data-label]::before,
-.beams-pin[data-label]::before,
-.beams-ring[data-label]::before {
+.ruin-pry-viewport::after {
   content: "";
   position: absolute;
-  inset: -22%;
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffd98a55, #ffd98a14 52%, #ffd98a00 72%);
-  opacity: 0;
+  inset: 0;
+  z-index: 26;
   pointer-events: none;
-  transition: opacity 180ms ease;
-  z-index: -1;
+  box-shadow: inset 0 0 70px 24px #0a1115b0;
 }
 
-.beams-wedge[data-label]:hover::before,
-.beams-wedge[data-label]:focus-visible::before,
-.beams-snow[data-label]:hover::before,
-.beams-snow[data-label]:focus-visible::before,
-.beams-slot[data-label]:hover::before,
-.beams-slot[data-label]:focus-visible::before,
-.beams-pin[data-label]:hover::before,
-.beams-pin[data-label]:focus-visible::before,
-.beams-ring[data-label]:hover::before,
-.beams-ring[data-label]:focus-visible::before {
-  opacity: 1;
+.ruin-pry-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: 1;
 }
 
-.beams-token:hover,
-.beams-token:focus-visible,
-.beams-snow:hover,
-.beams-snow:focus-visible,
-.beams-slot:hover,
-.beams-slot:focus-visible,
-.beams-pin:hover,
-.beams-pin:focus-visible {
-  filter: drop-shadow(0 0 18px #ffd98a88) brightness(1.18);
-  outline: none;
+/* Semi-realistic painterly dark-winter lighting grade matching ruins-night.webp and ruins.webp */
+.ruin-pry-stage[data-time="night"] {
+  --prop-grade: brightness(.74) saturate(.80) contrast(.98);
+  --prop-hover: brightness(.85) saturate(.88) contrast(1.0);
+  --snow-grade: brightness(.72) saturate(.88);
+  --snow-hover: brightness(.80) saturate(.92);
 }
 
-.beams-token.is-ready {
-  filter: drop-shadow(0 0 16px #ffd98a99) brightness(1.12);
-  animation: ready-pulse 1.8s ease-in-out infinite;
+.ruin-pry-stage[data-time="morning"] {
+  --prop-grade: brightness(.92) saturate(.88) contrast(.98);
+  --prop-hover: brightness(1.01) saturate(.94) contrast(1.0);
+  --snow-grade: brightness(.95) saturate(.92);
+  --snow-hover: brightness(1.02) saturate(.96);
 }
 
-@keyframes ready-pulse {
-  0%, 100% { filter: drop-shadow(0 0 8px #ffd98a55) brightness(1.05); }
-  50% { filter: drop-shadow(0 0 24px #ffe3a8cc) brightness(1.2); }
+.ruin-pry-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
 }
 
-/* ---- stones ---- */
-.beams-stone {
-  width: 8.4%;
-  aspect-ratio: 1 / 1;
+/* Physical props in the environment */
+.ruin-prop {
+  position: absolute;
+  translate: -50% -50%;
   padding: 0;
   border: 0;
   background: none;
-  filter: drop-shadow(0 12px 16px #000c) drop-shadow(0 2px 4px #0008);
-  transition: left 640ms cubic-bezier(.18, .82, .24, 1.04), top 640ms cubic-bezier(.18, .82, .24, 1.04),
-    transform 200ms ease, filter 180ms ease;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  filter: var(--prop-grade) drop-shadow(3px 10px 11px #04080db5);
+  transition: filter 160ms ease;
+  will-change: left, top, transform;
 }
 
-.beams-stone img {
+.ruin-prop img,
+.ruin-snow-mound canvas {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: contain;
+  height: auto;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
-.beams-stone.is-placed {
-  width: 7.2%;
-}
-
-.beams-stone.is-selected {
-  filter: drop-shadow(0 0 20px #ffe3a8cc) brightness(1.16);
-}
-
-.beams-stone.is-dragging {
-  transition: filter 180ms ease;
-  transform: scale(1.14);
-  filter: drop-shadow(0 20px 24px #000d) drop-shadow(0 0 22px #ffd98a99);
-}
-
-/* ---- slots on the beam ---- */
-.beams-slot {
-  position: absolute;
-  z-index: 6;
-  width: 9%;
-  aspect-ratio: 1 / 1;
-  translate: -50% -50%;
-  padding: 0;
-  border: 2px dashed #e8c98a88;
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffd98a2e, #ffd98a00 72%);
-  cursor: pointer;
-  transition: left 640ms cubic-bezier(.18, .82, .24, 1.04), top 640ms cubic-bezier(.18, .82, .24, 1.04),
-    opacity 200ms ease, border-color 180ms ease;
-}
-
-.beams-slot.is-filled {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.beams-slot[hidden] {
-  display: none;
-}
-
-/* ---- drop zones for support / wedge ---- */
-.beams-zone {
-  position: absolute;
-  z-index: 4;
-  width: 12.5%;
-  aspect-ratio: 1 / 1;
-  translate: -50% -50%;
-  border-radius: 50%;
-  border: 2px dashed #e8c98a3d;
-  background: radial-gradient(circle, #ffd98a1a, #ffd98a00 70%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: .2;
-  pointer-events: none;
-  transition: opacity 220ms ease, border-color 220ms ease;
-}
-
-.beams-zone span {
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 4px);
-  translate: -50% 0;
-  font-size: 11px;
-  letter-spacing: .12em;
-  color: #e8c98a;
-  opacity: .8;
-  text-shadow: 0 1px 2px #000, 0 0 10px #000;
-  white-space: nowrap;
-}
-
-.beams-zone.is-ready {
-  opacity: 1;
-  border-color: #ffe3a8;
-  box-shadow: 0 0 30px #ffd98a66, inset 0 0 26px #ffd98a33;
-  animation: zone-pulse 1.8s ease-in-out infinite;
-}
-
-@keyframes zone-pulse {
-  0%, 100% { box-shadow: 0 0 14px #ffd98a44; }
-  50% { box-shadow: 0 0 34px #ffe3a8aa, inset 0 0 24px #ffd98a44; }
-}
-
-.beams-zone[hidden] {
-  display: none;
-}
-
-/* ---- golden alignment marks at the beam's raised end ---- */
-.beams-notch {
-  position: absolute;
-  z-index: 3;
-  width: 2.4%;
-  aspect-ratio: 1 / 1;
-  translate: -50% -50%;
-  border-radius: 50%;
-  background: radial-gradient(circle, #ffe3a8 0 22%, #e8c98a88 40%, #e8c98a00 72%);
-  box-shadow: 0 0 18px #ffd98a88;
-  opacity: .85;
-  pointer-events: none;
-}
-
-.beams-notch::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 70%;
-  width: 1px;
-  height: 220%;
-  translate: -50% 0;
-  background: linear-gradient(#e8c98a00, #e8c98a99, #e8c98a00);
-}
-
-.beams-notch[hidden] {
-  display: none;
-}
-
-.beams-frame.is-on-mark .beams-notch:not([hidden]) {
-  opacity: 1;
-  box-shadow: 0 0 34px #ffe3a8cc;
-}
-
-/* ---- snow drifts ---- */
-.beams-snow {
-  position: absolute;
-  z-index: 4;
-  translate: -50% -50%;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background:
-    radial-gradient(ellipse 46% 58% at 42% 48%, #eef6fa 0%, #d9e6ee 62%, #d9e6ee00 88%),
-    radial-gradient(ellipse 38% 46% at 63% 58%, #e6f0f5 0%, #cfdee7cc 60%, #cfdee700 86%),
-    radial-gradient(ellipse 32% 38% at 30% 62%, #dce8efd9 0%, #dce8ef00 82%);
-  filter: blur(2.2px);
-  cursor: grab;
-  touch-action: none;
-  opacity: .72;
-  border-radius: 46% 54% 52% 48% / 58% 46% 54% 42%;
-  transition: opacity 320ms ease, filter 200ms ease;
-}
-
-.beams-snow[hidden] {
-  display: none;
-}
-
-.beams-snow.is-dragging {
-  cursor: grabbing;
-  filter: blur(.6px) brightness(1.25);
-}
-
-/* ---- chrome ---- */
-.beams-title {
-  position: absolute;
-  z-index: 20;
-  top: 14px;
-  left: 18px;
-  margin: 0;
-  font-size: 12px;
-  letter-spacing: .34em;
-  color: #efe3c8;
-  text-shadow: 0 1px 3px #000, 0 0 12px #000;
-}
-
-.beams-close {
-  position: absolute;
-  z-index: 22;
-  top: 10px;
-  right: 10px;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: 1px solid #8795974d;
-  border-radius: 50%;
-  background: #0b1215c9;
-  color: #e5e0d4;
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.beams-close:hover,
-.beams-close:focus-visible {
-  border-color: #e8c98a;
+.ruin-prop:hover,
+.ruin-prop:focus-visible {
+  filter: var(--prop-hover) drop-shadow(3px 10px 11px #04080dc4);
   outline: none;
 }
 
-.beams-step {
-  position: absolute;
-  z-index: 20;
-  left: 50%;
-  bottom: 64px;
-  translate: -50% 0;
-  margin: 0;
-  max-width: 82%;
-  padding: 0 10px;
-  text-align: center;
-  font-size: 13px;
-  letter-spacing: .05em;
-  color: #cbbd9f;
-  text-shadow: 0 1px 3px #000, 0 0 12px #000;
+.ruin-prop.is-dragging {
+  cursor: grabbing;
+  z-index: 22 !important;
+  filter: var(--prop-hover) drop-shadow(8px 20px 18px #020508d8);
 }
 
-.beams-hint {
-  position: absolute;
-  z-index: 20;
-  inset: auto 0 0 0;
-  min-height: 56px;
-  margin: 0;
-  padding: 12px 64px 12px 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  font-size: 14px;
-  line-height: 1.7;
-  letter-spacing: .04em;
-  color: #efe6d2;
-  background: linear-gradient(#04080b00, #04080be6 42%);
-  text-shadow: 0 1px 3px #000, 0 0 12px #000;
+.ruin-prop.is-passive {
+  pointer-events: none;
+  cursor: default;
 }
 
-@media (max-width: 700px) {
-  .beams-puzzle {
-    width: 100vw;
-    max-width: 100vw;
-    border-radius: 0;
-    border-left: 0;
-    border-right: 0;
-  }
+/* Ring nestled inside the dark flagstone fissure */
+.ruin-ring-btn {
+  z-index: 5;
+  cursor: pointer;
+  filter: brightness(.88) drop-shadow(0 2px 3px #000e);
+  transition: transform 320ms cubic-bezier(.2, .85, .28, 1), filter 200ms ease, opacity 260ms ease;
+}
 
-  .beams-title {
-    top: 8px;
-    left: 10px;
-    font-size: 10px;
-    letter-spacing: .22em;
-  }
+.ruin-ring-btn.is-exposed {
+  z-index: 15;
+  filter: brightness(1.05) drop-shadow(0 2px 4px #000e) drop-shadow(0 0 10px #ffd98a66);
+}
 
-  .beams-hint {
-    min-height: 34px;
-    padding: 6px 40px 6px 10px;
-    font-size: 11px;
-    line-height: 1.55;
-    background: linear-gradient(#04080b00, #04080bee 36%);
-  }
+.ruin-ring-btn.is-exposed:hover,
+.ruin-ring-btn.is-exposed:focus-visible {
+  filter: brightness(1.22) drop-shadow(0 3px 6px #000e) drop-shadow(0 0 16px #ffe4a8aa);
+  outline: none;
+}
 
-  .beams-step {
-    display: none;
-  }
+.ruin-ring-btn.is-picking-up {
+  z-index: 25 !important;
+  pointer-events: none;
+  transform: translate(0, -34px) scale(1.75) rotate(0deg) !important;
+  opacity: 0;
+  filter: brightness(1.35) drop-shadow(0 0 22px #ffe4a8cc);
+  transition: transform 520ms cubic-bezier(.18, .88, .26, 1), opacity 480ms ease 80ms, filter 300ms ease;
+}
 
-  .beams-close {
-    top: 6px;
-    right: 6px;
-    width: 30px;
-    height: 30px;
-    font-size: 17px;
-  }
+/* Scene-conforming snowdrifts baked for exact day/night scene lighting (zero CSS filter seam!) */
+.ruin-snow-mound {
+  position: absolute;
+  z-index: 17;
+  translate: -50% -50%;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+  filter: none;
+  transition: filter 150ms ease;
+  will-change: left, top, transform;
+}
 
-  .beams-stone {
-    width: 10.5%;
-  }
+.ruin-snow-mound:hover,
+.ruin-snow-mound:focus-visible {
+  filter: brightness(1.03);
+  outline: none;
+}
 
-  .beams-stone.is-placed {
-    width: 9%;
-  }
+.ruin-snow-mound:active {
+  cursor: grabbing;
+}
 
-  .beams-slot {
-    width: 11%;
-  }
+.ruin-snow-mound[hidden] {
+  display: none;
+}
 
-  .beams-support {
-    width: 9.5%;
-    height: 30%;
-  }
+/* High-FPS VFX canvas for tumbling snow clods, snow spray, bark dust, and ring specular glints */
+.ruin-vfx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 23;
+  pointer-events: none;
+}
 
-  .beams-wedge {
-    width: 11.5%;
-    height: 7.5%;
-  }
+/* Respect H "Hide UI" viewing mode cleanly */
+.game-shell[data-text-hidden] .ruin-pry-controls,
+.game-shell[data-text-hidden] .ruin-snow-mound {
+  pointer-events: none !important;
+}
 
-  .beams-token[data-label]::after,
-  .beams-snow[data-label]::after,
-  .beams-slot[data-label]::after,
-  .beams-pin[data-label]::after,
-  .beams-ring[data-label]::after {
-    font-size: 11px;
+@media (max-aspect-ratio: 1/1), (max-width: 700px) {
+  .ruin-pry-viewport::after {
+    box-shadow: inset 0 0 30px 10px #0a1115b0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .beams-beam-layer,
-  .beams-token,
-  .beams-stone,
-  .beams-slot,
-  .beams-snow,
-  .beams-pin {
+  .ruin-pry-stage,
+  .ruin-ring-btn {
     transition: none !important;
-  }
-
-  .beams-ring,
-  .beams-token.is-ready,
-  .beams-zone.is-ready {
-    animation: none !important;
   }
 }

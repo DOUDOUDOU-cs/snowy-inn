@@ -5,7 +5,9 @@ type ArtId = "forest" | "ruins" | "well" | "reception" | "guestRoom" | "upstairs
   | "entrance" | "receptionAttended" | "hallPortrait" | "ruinsPortrait" | "registry"
   | "adultPhoto" | "breakfast" | "kitchenMorning" | "basementFlesh"
   | "forestMorning" | "forestAgedMorning" | "ruinsNight" | "wellMorning" | "neighborNight" | "upstairsHallNight" | "underwater"
-  | "entranceMorning" | "entranceAged" | "entranceAgedMorning" | "forestRoadNight" | "forestRoadMorning" | "ruinsBeamsLifted";
+  | "entranceMorning" | "entranceAged" | "entranceAgedMorning" | "forestRoadNight" | "forestRoadMorning"
+  | "ruinsCreviceNight" | "ruinsCreviceMorning"
+  | "ruinsRubbleNight" | "ruinsRubbleMorning" | "ruinsRubbleLiftedNight" | "ruinsRubbleLiftedMorning";
 export type SceneTone = "frost" | "stone" | "hearth" | "ember" | "deep";
 
 interface ArtDefinition { src: string; alt: string; caption: string; tone: SceneTone }
@@ -45,13 +47,18 @@ const artwork: Record<ArtId, ArtDefinition> = {
   entranceAgedMorning: { src: "/scenes/inn-entrance-aged-morning.webp", alt: "清晨的旅馆门前，剥漆的木墙与开裂的屋檐覆着新雪。", caption: "旅馆外 · 清晨衰老的门前", tone: "frost" },
   forestRoadNight: { src: "/scenes/forest-road-night.webp", alt: "雪夜的林间道路，车辙与脚印伸向林间，远处只剩低矮的暗石与树影。", caption: "旅馆外 · 林间道路", tone: "frost" },
   forestRoadMorning: { src: "/scenes/forest-road-morning.webp", alt: "清晨的林间道路，旧车辙与脚印通向林深处，两侧是积雪的云杉。", caption: "旅馆外 · 清晨林间道路", tone: "frost" },
-  ruinsBeamsLifted: { src: "/scenes/ruins-beams-lifted.webp", alt: "掀起的旧木横梁下，雪里露出一枚泛着暖光的金戒指。", caption: "村庄遗迹 · 横梁下", tone: "frost" },
+  ruinsCreviceNight: { src: "/scenes/ruins-crevice-night.webp", alt: "雪夜里坍塌村屋的石墙根与开裂石槛，雪地一直延伸向远处的云杉林。", caption: "村庄遗迹 · 石墙根与旧石槛", tone: "frost" },
+  ruinsCreviceMorning: { src: "/scenes/ruins-crevice-morning.webp", alt: "清晨阴云下坍塌村屋的石墙根与开裂石槛，覆雪石缝已空无一物。", caption: "村庄遗迹 · 清晨的旧石槛", tone: "frost" },
+  ruinsRubbleNight: { src: "/scenes/ruins-rubble-night.webp", alt: "雪夜的村屋墙根下，厚重的旧橡木门楣与带铁环的破门板压在石槛上，石缝深处透出微光，旁边散落着断木椽与乱石。", caption: "村庄遗迹 · 石槛边的断木", tone: "frost" },
+  ruinsRubbleMorning: { src: "/scenes/ruins-rubble-morning.webp", alt: "清晨的村屋墙根下，覆雪的旧橡木门楣与破门板压住石槛裂缝，旁边散落着断木椽与几块乱石。", caption: "村庄遗迹 · 清晨石槛边的断木", tone: "frost" },
+  ruinsRubbleLiftedNight: { src: "/scenes/ruins-rubble-lifted-night.webp", alt: "雪夜里，断木椽与尖头楔石将沉重的橡木门楣稳稳撬起，石槛裂缝中露出一枚泛着微光的旧金戒指。", caption: "村庄遗迹 · 撬开的石槛裂缝", tone: "frost" },
+  ruinsRubbleLiftedMorning: { src: "/scenes/ruins-rubble-lifted-morning.webp", alt: "清晨天光下，断木椽与尖头楔石撑住抬起的橡木门楣，石槛裂缝中露出一枚旧金戒指。", caption: "村庄遗迹 · 清晨撬开的石缝", tone: "frost" },
 };
 
 // 环境调查共用画面；肖像、合影等特写只在实际观察节点出现。
 export const sceneArtwork: Record<SceneId, ArtId> = {
   arrival: "forest", forest: "forest", forestRoad: "forestRoadNight", entrance: "entrance", escape: "forest",
-  ruins: "ruins", tiredSearch: "ruins", ringFind: "ruins", ringUncovered: "ruinsBeamsLifted", portrait: "ruinsPortrait", doorplates: "ruins",
+  ruins: "ruins", tiredSearch: "ruins", ringFind: "ruinsRubbleNight", ringUncovered: "ruinsRubbleLiftedNight", portrait: "ruinsPortrait", doorplates: "ruins",
   well: "well", ropeSlips: "well", ropeOnWindlass: "well", ropeWrapped: "well", ropeWoundOnce: "well", ropeWoundTwice: "well", ringDropped: "well", silverKey: "well",
   reception: "reception", emptyDesk: "reception", newGuest: "reception", innkeeperEnding: "reception", hallPortrait: "hallPortrait", registry: "registry", checkIn: "registry", keyHandover: "receptionAttended", cabinet: "reception", photoFind: "adultPhoto", deskDrawer: "reception",
   confrontationOpening: "receptionAttended", emilyAnswer: "receptionAttended", truthHub: "receptionAttended", kitchenQuestion: "receptionAttended", banquetQuestion: "receptionAttended", weddingMemory: "receptionAttended", snowNight: "receptionAttended", whyTheyStayed: "receptionAttended", edwardAnswer: "receptionAttended", identityAnswer: "receptionAttended", identityDoubt: "receptionAttended", innNature: "receptionAttended", checkoutHint: "receptionAttended", checkoutEnding: "entrance", rescueQuestion: "receptionAttended", breakfastOffer: "receptionAttended", breakfastPlate: "breakfast", breakfastInspect: "breakfast", breakfastResult: "reception",
@@ -72,6 +79,15 @@ export function artForScene(state: GameState | null): SceneArt {
       || (!(state.flags.choseToStay && state.fusion >= 5)
         && (state.flags.basementTruthSeen || state.flags.rescuedFromBasement || state.breakfast === "unresolved"));
     return { ...artwork[attended ? "receptionAttended" : "reception"], age: 0 };
+  }
+  if (state?.scene === "ringFind") {
+    if (state.flags.ringFound) {
+      return { ...artwork[state.time === "morning" ? "ruinsCreviceMorning" : "ruinsCreviceNight"], age: 0 };
+    }
+    return { ...artwork[state.time === "morning" ? "ruinsRubbleMorning" : "ruinsRubbleNight"], age: 0 };
+  }
+  if (state?.scene === "ringUncovered") {
+    return { ...artwork[state.time === "morning" ? "ruinsRubbleLiftedMorning" : "ruinsRubbleLiftedNight"], age: 0 };
   }
   if (state && id === "ruins" && state.time === "night") return { ...artwork.ruinsNight, age: 0 };
   if (state && id === "well" && state.time === "morning") return { ...artwork.wellMorning, age: 0 };
