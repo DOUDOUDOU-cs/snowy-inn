@@ -1,0 +1,60 @@
+.game-shell[data-registry-stage] .scene-frame { overflow: hidden; }
+.game-shell[data-registry-stage] :is(.scene-hotspots, .scene-text, .scene-edges, .scene-hud) { display: none !important; }
+.game-shell[data-registry-stage] .scene-art-image { transform-origin: 23% 53%; }
+.game-shell[data-registry-stage="entering"] .scene-art-image { animation: rb-room-in 580ms cubic-bezier(.22, .61, .36, 1) forwards; }
+.game-shell[data-registry-stage="active"] .scene-art-image { transform: scale(1.9); filter: blur(1.4px) brightness(.9); }
+.game-shell[data-registry-stage="leaving"] .scene-art-image { animation: rb-room-out 380ms cubic-bezier(.22, .61, .36, 1) forwards; }
+.registry-book-stage { position: absolute; inset: 0; z-index: 5; overflow: hidden; isolation: isolate; container-type: inline-size; user-select: none; -webkit-user-select: none; color: #362518; font-family: "KaiTi", "STKaiti", "Songti SC", "SimSun", serif; }
+.game-shell[data-registry-stage="entering"] .registry-book-stage { animation: rb-stage-in 580ms cubic-bezier(.22, .61, .36, 1) both; }
+.game-shell[data-registry-stage="leaving"] .registry-book-stage { animation: rb-stage-out 380ms cubic-bezier(.22, .61, .36, 1) forwards; pointer-events: none; }
+.rb-background, .rb-spread { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rb-background { object-fit: cover; pointer-events: none; }
+.rb-spread { pointer-events: none; }
+.rb-spread[hidden] { display: none; }
+.rb-spread.is-turning { animation: rb-page-turn 300ms ease-out both; }
+.rb-page { position: absolute; top: 10.5%; width: 31.5%; height: 73%; }
+.rb-left { left: 19.5%; }
+.rb-right { left: 56.5%; }
+.rb-page h2 { margin: 0 0 6%; font: normal clamp(9px, 1.5cqw, 23px)/1.6 "KaiTi", "STKaiti", serif; letter-spacing: .25em; text-align: center; color: #362518; }
+.rb-table { width: 100%; height: 68%; border-collapse: collapse; table-layout: fixed; font-size: clamp(7px, 1.05cqw, 16px); line-height: 1.5; }
+.rb-table col:nth-child(1) { width: 19%; }
+.rb-table col:nth-child(2) { width: 23%; }
+.rb-table col:nth-child(3) { width: 33%; }
+.rb-table col:nth-child(4) { width: 25%; }
+.rb-table th { font-weight: normal; height: 9%; letter-spacing: .1em; }
+.rb-table :is(th, td) { padding: 2% 2.5%; border-bottom: 1px solid #36251866; border-right: 1px solid #36251855; text-align: center; overflow-wrap: anywhere; }
+.rb-table :is(th, td):last-child { border-right: 0; }
+.rb-table thead { border-top: 1px solid #36251866; }
+.rb-old-spread .rb-table { opacity: .7; }
+.rb-note { margin: 7% 0 0 4%; font-size: clamp(8px, 1.15cqw, 18px); line-height: 1.7; opacity: .7; transform: rotate(-1deg); }
+.rb-player-row { color: #362518; }
+.rb-sign-cell { position: relative; }
+.rb-signature, .rb-empty-checkout { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; padding: 0; background: none; pointer-events: auto; }
+.rb-signature { touch-action: none; cursor: crosshair; }
+.rb-signature[aria-disabled="true"] { pointer-events: none; cursor: default; }
+.rb-empty-checkout { cursor: pointer; }
+.rb-signature:focus-visible, .rb-empty-checkout:focus-visible { outline: 1px dotted #36251899; outline-offset: -3px; }
+.rb-ink-action { display: block; max-width: 100%; margin: 5% auto 0; padding: 3% 4%; border: 0; background: none; color: #362518; font: inherit; font-size: clamp(8px, 1.2cqw, 18px); line-height: 1.6; text-decoration: underline; text-decoration-color: #36251855; text-underline-offset: .3em; cursor: pointer; pointer-events: auto; }
+.rb-ink-action:focus-visible { outline: 1px dotted #36251899; outline-offset: 2px; }
+.rb-ink-action:hover { color: #150f09; text-decoration-color: currentColor; }
+.rb-ink-action:disabled { opacity: .5; cursor: default; }
+.rb-pager { position: absolute; left: 24%; bottom: 9%; width: 62%; display: flex; align-items: center; justify-content: space-between; color: #362518; font-size: clamp(9px, 1.1cqw, 17px); }
+.rb-pager button { padding: .4em .7em; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.rb-pager button:disabled { opacity: .3; cursor: default; }
+.rb-pager button:focus-visible { outline: 1px dotted #36251899; }
+.rb-page-label { font-size: .85em; opacity: .7; letter-spacing: .12em; }
+.rb-back { position: absolute; left: 2.5%; bottom: 3%; z-index: 3; }
+.rb-whisper { position: absolute; left: 18%; width: 75%; bottom: 2%; margin: 0; color: #dfcfb4; font: clamp(10px, 1.05cqw, 16px)/1.7 var(--narration-font); text-align: center; letter-spacing: .08em; text-shadow: 0 1px 3px #000, 0 0 10px #000; pointer-events: none; }
+@keyframes rb-room-in { from { transform: scale(1); filter: blur(0) brightness(1); } to { transform: scale(1.9); filter: blur(1.4px) brightness(.9); } }
+@keyframes rb-room-out { from { transform: scale(1.9); filter: blur(1.4px) brightness(.9); } to { transform: scale(1); filter: blur(0) brightness(1); } }
+@keyframes rb-stage-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+@keyframes rb-stage-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.94); } }
+@keyframes rb-page-turn { from { opacity: .15; translate: var(--rb-turn-from) 0; } to { opacity: 1; translate: 0 0; } }
+@media (max-width: 700px) {
+  .rb-back { width: 36px; height: 36px; left: 2%; bottom: 2%; }
+  .rb-back .scene-edge-label { display: none; }
+  .rb-whisper { font-size: 10px; line-height: 1.35; letter-spacing: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .registry-book-stage, .registry-book-stage *, .game-shell[data-registry-stage] .scene-art-image { animation: none !important; transition: none !important; }
+}

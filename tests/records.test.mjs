@@ -179,7 +179,7 @@ test('井绳操作每一步可恢复，拉起木桶前不会提前获得钥匙',
 test('衣柜钥匙在对齐黄铜刻轮并取下后才进入背包和日记', () => {
   const storage = memoryStorage();
   const first = openRecordStore(() => storage);
-  let records = travel(startJourney(first.data), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'leave-room', 'neighbor-door', 'enter-neighbor', 'search-wardrobe');
+  let records = travel(startJourney(first.data), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'sleep', 'leave-room', 'neighbor-door', 'enter-neighbor', 'search-wardrobe');
   assert.equal(records.current.state.inventory.includes('bronzeKey'), false);
   assert.equal(records.current.entries.some(entry => entry.key === 'bronze-key'), false);
   assert.equal(recordChoice(records, 'untangle-wardrobe'), records);

@@ -88,18 +88,18 @@ test('林间道路夜/晨各自使用正式图，两张图互不相同', () => {
 
 test('前台人物随真实接待、早餐离柜与回归剧情切换', () => {
   const reception = follow(createGame(), 'approach', 'enter');
-  const morning = follow(reception, 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'leave-room', 'go-reception');
+  const morning = follow(reception, 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'sleep', 'leave-room', 'go-reception');
   assert.equal(artForScene(reception).src, '/scenes/reception-attended.webp');
-  assert.equal(artForScene(morning).src, '/scenes/reception-attended.webp');
+  assert.equal(artForScene(morning).src, '/scenes/reception-attended-morning.webp');
   for (const breakfast of ['decline-breakfast', 'eat-breakfast', 'pretend-breakfast']) {
     let state = follow(morning, 'breakfast-offer');
     if (breakfast !== 'decline-breakfast') state = follow(state, 'accept-breakfast');
     state = follow(state, breakfast);
-    assert.equal(artForScene(state).src, '/scenes/reception.webp', `${breakfast} 后前台应已离开`);
+    assert.equal(artForScene(state).src, '/scenes/reception-morning.webp', `${breakfast} 后前台应已离开`);
     state = follow(state, 'back-reception');
-    assert.equal(artForScene(state).src, '/scenes/reception.webp');
+    assert.equal(artForScene(state).src, '/scenes/reception-morning.webp');
     for (const flag of ['basementTruthSeen', 'rescuedFromBasement']) {
-      assert.equal(artForScene({ ...state, flags: { ...state.flags, [flag]: true } }).src, '/scenes/reception-attended.webp');
+      assert.equal(artForScene({ ...state, flags: { ...state.flags, [flag]: true } }).src, '/scenes/reception-attended-morning.webp');
     }
   }
 });
@@ -120,27 +120,35 @@ test('两幅肖像与成人合影只在实际调查节点显示，不因已获�
   state = follow(state, 'house');
   assert.equal(artForScene(state).src, '/scenes/ruins-family-portrait.webp');
   state = follow(state, 'ruins', 'approach', 'road-to-inn', 'enter');
-  assert.equal(artForScene(state).src, '/scenes/reception-attended.webp');
+  assert.equal(artForScene(state).src, '/scenes/reception-attended-morning.webp');
   state = follow(state, 'look-hall-portrait');
   assert.equal(artForScene(state).src, '/scenes/hall-portrait.webp');
   state = follow(state, 'back-reception');
-  assert.equal(artForScene(state).src, '/scenes/reception-attended.webp');
+  assert.equal(artForScene(state).src, '/scenes/reception-attended-morning.webp');
   const cabinet = { ...state, scene: 'cabinet', inventory: [...state.inventory, 'bronzeKey'] };
-  assert.equal(artForScene(cabinet).src, '/scenes/reception.webp');
+  assert.equal(artForScene(cabinet).src, '/scenes/reception-morning.webp');
   assert.equal(artForScene(follow(cabinet, 'unlock-cabinet')).src, '/scenes/adult-photo.webp');
-  assert.equal(artForScene({ ...cabinet, inventory: [...cabinet.inventory, 'adultPhoto'] }).src, '/scenes/reception.webp');
+  assert.equal(artForScene({ ...cabinet, inventory: [...cabinet.inventory, 'adultPhoto'] }).src, '/scenes/reception-morning.webp');
 });
 
 test('肉墙必须走到深处才显示，已调查过也不让入口和水道泄露细节', () => {
   const start = createGame();
   const passage = { ...start, scene: 'floodedPassage' };
-  assert.equal(artForScene(passage).src, '/scenes/basement.webp');
+  const entryArt = {
+    basementStairs: '/scenes/basement-stairs.webp',
+    basementShore: '/scenes/basement.webp',
+    floodedPassage: '/scenes/basement-passage.webp',
+    drainHole: '/scenes/basement-drain-hole.webp',
+  };
+  for (const [scene, src] of Object.entries(entryArt)) {
+    assert.equal(artForScene({ ...start, scene }).src, src);
+  }
   const flesh = follow(passage, 'follow-wall');
   assert.equal(artForScene(flesh).src, '/scenes/basement-flesh.webp');
-  for (const scene of ['basementStairs', 'basementShore', 'floodedPassage', 'drainHole']) {
-    assert.equal(artForScene({ ...flesh, scene }).src, '/scenes/basement.webp');
+  for (const [scene, src] of Object.entries(entryArt)) {
+    assert.equal(artForScene({ ...flesh, scene }).src, src);
   }
-  assert.equal(artForScene(follow(flesh, 'back-passage')).src, '/scenes/basement.webp');
+  assert.equal(artForScene(follow(flesh, 'back-passage')).src, '/scenes/basement-passage.webp');
 });
 
 test('跳入水道后画面转入暗水，救援与溺亡不显示陆上台阶或人物身份', () => {
@@ -162,12 +170,14 @@ test('进入宴会厅后使用可见杯印与拖痕的画面，门外不先暴�
   const door = { ...start, scene: 'banquetDoor', flags: { ...start.flags, firstNightSlept: true } };
   const hall = follow(door, 'enter-banquet');
   assert.equal(artForScene(door).src, '/scenes/ground-hall.webp');
+  assert.equal(artForScene({ ...door, time: 'morning' }).src, '/scenes/ground-hall-morning.webp');
+  assert.equal(artForScene({ ...start, scene: 'banquetDoor' }).src, '/scenes/banquet-door-night.webp');
   assert.equal(artForScene(hall).src, '/scenes/banquet-hall-observed.webp');
-  assert.equal(artForScene(follow(hall, 'inspect-banquet-table')).src, artForScene(hall).src);
+  assert.equal(artForScene(follow(hall, 'inspect-banquet-table')).src, '/scenes/banquet-table-closeup.webp');
 });
 
 test('第一夜走近虚掩房门仍显示暗长廊，入房才显示水杯和衣柜，睡后使用原长廊', () => {
-  const guestRoom = follow(createGame(), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room');
+  const guestRoom = follow(createGame(), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room');
   const hallway = follow(guestRoom, 'investigate');
   assert.equal(artForScene(hallway).src, '/scenes/upstairs-hall-night.webp');
   const door = follow(hallway, 'neighbor-door');
@@ -176,17 +186,20 @@ test('第一夜走近虚掩房门仍显示暗长廊，入房才显示水杯和�
   const neighborRoom = follow(door, 'enter-neighbor');
   assert.equal(artForScene(neighborRoom).src, '/scenes/neighbor-room-night.webp');
   assert.notEqual(artForScene(neighborRoom).src, artForScene(door).src);
-  const morningHall = follow(guestRoom, 'lie-down', 'sleep', 'leave-room');
+  const morningRoom = follow(guestRoom, 'lie-down', 'sleep');
+  assert.equal(artForScene(morningRoom).src, '/scenes/guest-room-morning.webp');
+  const morningHall = follow(morningRoom, 'leave-room');
   assert.equal(artForScene(morningHall).src, '/scenes/upstairs-hall.webp');
   assert.equal(artForScene(follow(morningHall, 'neighbor-door')).src, '/scenes/upstairs-hall.webp');
 });
 
 test('夜间厨房有制作香肠的人，清晨台面清理；第一夜隔壁房没有亮灯', () => {
-  let state = follow(createGame(), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'investigate', 'neighbor-door', 'enter-neighbor');
+  let state = follow(createGame(), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'neighbor-door', 'enter-neighbor');
   assert.equal(artForScene(state).src, '/scenes/neighbor-room-night.webp');
   state = follow(state, 'back-hallway', 'follow-night-sound', 'kitchen-threshold');
   assert.equal(artForScene(state).src, '/scenes/night-kitchen-attended-v2.webp');
   const morning = { ...state, scene: 'groundHall', time: 'morning', flags: { ...state.flags, firstNightSlept: true } };
+  assert.equal(artForScene(morning).src, '/scenes/ground-hall-morning.webp');
   assert.equal(artForScene(follow(morning, 'kitchen-threshold')).src, '/scenes/kitchen-morning-v2.webp');
   assert.equal(artForScene({ ...morning, scene: 'neighborRoom' }).src, '/scenes/neighbor-room.webp');
 });
@@ -197,7 +210,12 @@ test('早餐接受之后才显示餐盘，登记簿只在翻看和填写时显�
   assert.equal(artForScene(offer).src, '/scenes/reception-attended.webp');
   const plate = follow(offer, 'accept-breakfast');
   assert.equal(artForScene(plate).src, '/scenes/breakfast-detail.webp');
-  assert.equal(artForScene(follow(plate, 'inspect-food')).src, '/scenes/breakfast-detail.webp');
+  assert.equal(artForScene(follow(plate, 'inspect-food')).src, '/scenes/breakfast-cut.webp');
+  const neighborWater = { ...start, scene: 'neighborWater' };
+  assert.equal(artForScene(neighborWater).src, '/scenes/neighbor-water-full.webp');
+  const drank = follow(neighborWater, 'drink-neighbor-water');
+  assert.equal(artForScene(drank).src, '/scenes/neighbor-water-drank.webp');
+  assert.equal(artForScene({ ...drank, scene: 'neighborWater' }).src, '/scenes/neighbor-water-drank.webp');
   const reception = follow(start, 'approach', 'enter');
   assert.equal(artForScene(reception).src, '/scenes/reception-attended.webp');
   assert.equal(artForScene(follow(reception, 'look-registry')).src, '/scenes/registry-detail.webp');

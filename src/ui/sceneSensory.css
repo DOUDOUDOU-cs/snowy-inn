@@ -1,0 +1,48 @@
+.ss-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; transition: opacity 240ms ease; }
+.ss-layer * { pointer-events: none; }
+.ss-water-glint {
+  --water-opacity: .78;
+  position: absolute; left: 26%; top: 51.8%; width: 4.4%; height: 1.1%;
+  translate: -50% -50%; border-radius: 50%; border-top: 1.5px solid #f0e3bd;
+  background: radial-gradient(ellipse at 50% 0%, #d4e8f599, #e5c78244 48%, transparent 78%);
+  box-shadow: 0 -1px 8px #cce0ea66;
+  opacity: var(--water-opacity); animation: ss-water-breathe 4.4s ease-in-out infinite;
+}
+.ss-layer[data-water="drank"] .ss-water-glint { --water-opacity: .24; top: 52.7%; width: 3.1%; height: .42%; box-shadow: none; }
+.ss-water-ripple {
+  position: absolute; left: 26%; top: 52.6%; width: 2%; height: .55%; translate: -50% -50%;
+  border: 1.5px solid #cbe4ed; border-radius: 50%; opacity: 0;
+  animation: ss-water-cool 2.2s ease-out forwards;
+}
+.ss-water-ripple-closeup {
+  left: 49.5%; top: 61%; width: 9%; height: 2.2%;
+  animation: ss-water-cool-closeup 2.4s ease-out forwards;
+}
+.ss-portrait-sheen {
+  --px: 0px; --py: 0px;
+  position: absolute; inset: -6%; opacity: .34; mix-blend-mode: soft-light;
+  background: linear-gradient(112deg, transparent 20%, #b99a6672 37%, #f5e0ae99 47%, #96774a50 57%, transparent 72%);
+  transform: translate(var(--px), var(--py)); transition: transform 760ms ease-out;
+}
+.ss-fusion-aura { position: absolute; inset: 0; }
+.game-shell[data-fusion-mood="warm-mid"] .ss-fusion-aura {
+  background: radial-gradient(ellipse 62% 64% at 50% 48%, transparent 38%, #c78b3a24 72%, #dfa24f4a);
+  mix-blend-mode: screen;
+}
+.game-shell[data-fusion-mood="warm-high"] .ss-fusion-aura {
+  background: radial-gradient(ellipse 60% 62% at 50% 48%, transparent 34%, #cf903c36 68%, #e8aa5266);
+  mix-blend-mode: screen;
+}
+.game-shell[data-fusion-mood="cold-out"] .ss-fusion-aura {
+  background: radial-gradient(ellipse 62% 64% at 50% 46%, transparent 42%, #243b4f2e 70%, #0d1d2d66);
+}
+.game-shell:is([data-well-stage], [data-wardrobe-stage], [data-cabinet-stage], [data-drawer-stage], [data-registry-stage], [data-ruin-pry]) .ss-layer { opacity: 0; }
+.game-shell:is([data-well-stage], [data-wardrobe-stage], [data-cabinet-stage], [data-drawer-stage], [data-registry-stage], [data-ruin-pry]) .ss-layer * { animation-play-state: paused; }
+@keyframes ss-water-breathe { 0%, 100% { opacity: calc(var(--water-opacity) * .58); } 50% { opacity: var(--water-opacity); } }
+@keyframes ss-water-cool { 0% { opacity: .52; width: 2%; height: .55%; } 100% { opacity: 0; width: 7.5%; height: 1.9%; } }
+@keyframes ss-water-cool-closeup { 0% { opacity: .55; width: 9%; height: 2.2%; } 100% { opacity: 0; width: 20%; height: 4.8%; } }
+@media (prefers-reduced-motion: reduce) {
+  .ss-layer, .ss-layer * { animation: none; transition: none; }
+  .ss-portrait-sheen { transform: none; }
+  .ss-water-ripple { display: none; }
+}

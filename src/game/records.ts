@@ -155,7 +155,7 @@ function isState(value: unknown): value is GameState {
   if (value.ringDroppedOnDay !== null && (!isDay(value.ringDroppedOnDay) || value.ringDroppedOnDay > value.day)) return false;
   if (!["unresolved", "eaten", "pretended", "declined"].includes(value.breakfast as string)) return false;
   const flags = value.flags;
-  const addedFlags = new Set(["neighborWaterSeen", "neighborWaterDrank", "nightKitchenSeen", "nightKitchenSpoken", "banquetTableSeen", "banquetEchoHeard", "basementVoiceHeard"]);
+  const addedFlags = new Set(["neighborWaterSeen", "neighborWaterDrank", "nightKitchenSeen", "nightKitchenSpoken", "banquetTableSeen", "banquetEchoHeard", "basementVoiceHeard", "breakfastEaten"]);
   return isObject(flags) && Object.keys(createGame().flags).every(key =>
     typeof flags[key] === "boolean" || (addedFlags.has(key) && flags[key] === undefined));
 }

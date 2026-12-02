@@ -1,9 +1,11 @@
 ﻿import type { GameState, SceneId } from "../game/types.ts";
 
 type ArtId = "forest" | "ruins" | "well" | "reception" | "guestRoom" | "upstairsHall"
-  | "neighborRoom" | "groundHall" | "kitchen" | "banquet" | "basement"
+  | "neighborRoom" | "groundHall" | "kitchen" | "banquet" | "basement" | "basementStairs" | "basementPassage"
   | "entrance" | "receptionAttended" | "hallPortrait" | "ruinsPortrait" | "registry"
   | "adultPhoto" | "breakfast" | "kitchenMorning" | "basementFlesh"
+  | "guestRoomMorning" | "groundHallMorning" | "receptionMorning" | "receptionAttendedMorning" | "banquetDoorNight" | "basementDrainHole"
+  | "neighborWaterFull" | "neighborWaterDrank" | "banquetTableCloseup" | "breakfastCut"
   | "forestMorning" | "forestAgedMorning" | "ruinsNight" | "wellMorning" | "neighborNight" | "upstairsHallNight" | "underwater"
   | "entranceMorning" | "entranceAged" | "entranceAgedMorning" | "forestRoadNight" | "forestRoadMorning"
   | "ruinsCreviceNight" | "ruinsCreviceMorning"
@@ -14,6 +16,16 @@ interface ArtDefinition { src: string; alt: string; caption: string; tone: Scene
 export interface SceneArt extends ArtDefinition { age: number }
 
 const artwork: Record<ArtId, ArtDefinition> = {
+  guestRoomMorning: { src: "/scenes/guest-room-morning.webp", alt: "清晨雪光透进二楼客房，旧木床与床头灯静静留在窗边，窗外云杉覆着积雪。", caption: "二楼 · 清晨的客房", tone: "hearth" },
+  groundHallMorning: { src: "/scenes/ground-hall-morning.webp", alt: "清晨冷光落在一楼石廊，厨房门、雕花双开门与地下室入口仍在原处。", caption: "一楼 · 清晨的石廊", tone: "stone" },
+  receptionMorning: { src: "/scenes/reception-morning.webp", alt: "清晨冷光映着无人站立的旧木柜台，柜后肖像、上行楼梯与一楼走廊隐在暖暗影里。", caption: "一楼 · 清晨的空柜台", tone: "hearth" },
+  receptionAttendedMorning: { src: "/scenes/reception-attended-morning.webp", alt: "清晨的前台大厅里，前台小姐站在旧木柜台后，旁边的楼梯与石廊浸着微冷天光。", caption: "一楼 · 清晨的前台接待", tone: "hearth" },
+  banquetDoorNight: { src: "/scenes/banquet-door-night.webp", alt: "近看夜间紧闭的旧双开门，暗木板上刻着褪色花枝，两只旧铜门环垂在门缝两侧。", caption: "一楼 · 夜里的雕花双开门", tone: "stone" },
+  basementDrainHole: { src: "/scenes/basement-drain-hole.webp", alt: "低头看积水中的圆形石洞，湿滑石沿围着深黑洞口，暗水沿洞壁旋转下沉。", caption: "地下室 · 水下的圆形石洞", tone: "deep" },
+  neighborWaterFull: { src: "/scenes/neighbor-water-full.webp", alt: "床头旧橡木几上的厚玻璃杯里静静盛着半杯清水，杯壁映出冷灰窗影与油灯微光。", caption: "隔壁 · 床头半杯水", tone: "stone" },
+  neighborWaterDrank: { src: "/scenes/neighbor-water-drank.webp", alt: "床头厚玻璃杯中的清水已明显少去一截，内壁挂着几滴细小水珠。", caption: "隔壁 · 喝过一口的水杯", tone: "stone" },
+  banquetTableCloseup: { src: "/scenes/banquet-table-closeup.webp", alt: "蒙灰的旧橡木长桌表面留着几枚深色圆杯印，被推开的餐椅在木地板上拖出朝向双开门的浅痕。", caption: "旧宴会厅 · 长桌杯印与椅脚拖痕", tone: "hearth" },
+  breakfastCut: { src: "/scenes/breakfast-cut.webp", alt: "早餐盘中一根煎香肠已被切开，切口露出比常见猪肉更深暗紧实的肉质纹理。", caption: "旅馆餐桌 · 切开的香肠", tone: "hearth" },
   forest: { src: "/scenes/forest-inn.webp", alt: "覆雪的云杉林中，一条小路通向亮着灯的石木旅馆。", caption: "云杉林 · 通往旅馆的小路", tone: "frost" },
   ruins: { src: "/scenes/ruins.webp", alt: "云杉林间，积雪覆盖着坍塌的村屋、旧门框和墓碑。", caption: "村庄遗迹 · 林间旧路", tone: "frost" },
   well: { src: "/scenes/well-night-v2.webp", alt: "旅馆旁的石井装着木轱辘，旅馆门口就在不远处。", caption: "旅馆外 · 井边", tone: "frost" },
@@ -25,6 +37,8 @@ const artwork: Record<ArtId, ArtDefinition> = {
   kitchen: { src: "/scenes/night-kitchen-attended-v2.webp", alt: "前台小姐在夜间厨房制作香肠，案板上有半只野猪和绞肉机，侧门通往宴会厅。", caption: "一楼 · 夜间厨房及宴会厅侧门", tone: "ember" },
   banquet: { src: "/scenes/banquet-hall-observed.webp", alt: "空着的旧宴会厅，长桌留下杯印，移开的餐椅与椅脚拖痕朝向双开门，一侧小门通向厨房。", caption: "一楼 · 旧宴会厅", tone: "hearth" },
   basement: { src: "/scenes/basement.webp", alt: "石阶降入积水的地下通道，水面消失在昏暗拐角。", caption: "地下室 · 湿冷石道", tone: "deep" },
+  basementStairs: { src: "/scenes/basement-stairs.webp", alt: "湿滑石阶沿左侧铁扶手向下延伸，尽头石柱挂着微弱壁灯，下方是通向暗处的积水拱道。", caption: "地下室 · 湿滑石阶", tone: "deep" },
+  basementPassage: { src: "/scenes/basement-passage.webp", alt: "穿过石拱后的狭长积水石道，两侧潮湿石壁缠着暗根，冷灰水雾在深处弥漫。", caption: "地下室 · 积水通道", tone: "deep" },
   entrance: { src: "/scenes/inn-entrance.webp", alt: "雪夜旅馆门前，覆雪石阶通向厚木门，拱形石门框两侧挂着暖灯。", caption: "旅馆外 · 门前", tone: "frost" },
   receptionAttended: { src: "/scenes/reception-attended.webp", alt: "前台小姐在旧木柜台后，身后挂着男子肖像，旁边是楼梯与一楼走廊。", caption: "一楼 · 前台接待", tone: "hearth" },
   hallPortrait: { src: "/scenes/hall-portrait.webp", alt: "柜台后保养完好的男子肖像，灰发与胡须清楚，画中目光朝向观看的人。", caption: "前台 · 灯下的肖像", tone: "hearth" },
@@ -61,14 +75,14 @@ export const sceneArtwork: Record<SceneId, ArtId> = {
   ruins: "ruins", tiredSearch: "ruins", ringFind: "ruinsRubbleNight", ringUncovered: "ruinsRubbleLiftedNight", portrait: "ruinsPortrait", doorplates: "ruins",
   well: "well", ropeSlips: "well", ropeOnWindlass: "well", ropeWrapped: "well", ropeWoundOnce: "well", ropeWoundTwice: "well", ringDropped: "well", silverKey: "well",
   reception: "reception", emptyDesk: "reception", newGuest: "reception", innkeeperEnding: "reception", hallPortrait: "hallPortrait", registry: "registry", checkIn: "registry", keyHandover: "receptionAttended", cabinet: "reception", photoFind: "adultPhoto", deskDrawer: "reception",
-  confrontationOpening: "receptionAttended", emilyAnswer: "receptionAttended", truthHub: "receptionAttended", kitchenQuestion: "receptionAttended", banquetQuestion: "receptionAttended", weddingMemory: "receptionAttended", snowNight: "receptionAttended", whyTheyStayed: "receptionAttended", edwardAnswer: "receptionAttended", identityAnswer: "receptionAttended", identityDoubt: "receptionAttended", innNature: "receptionAttended", checkoutHint: "receptionAttended", checkoutEnding: "entrance", rescueQuestion: "receptionAttended", breakfastOffer: "receptionAttended", breakfastPlate: "breakfast", breakfastInspect: "breakfast", breakfastResult: "reception",
+  confrontationOpening: "receptionAttended", emilyAnswer: "receptionAttended", truthHub: "receptionAttended", kitchenQuestion: "receptionAttended", banquetQuestion: "receptionAttended", weddingMemory: "receptionAttended", snowNight: "receptionAttended", whyTheyStayed: "receptionAttended", edwardAnswer: "receptionAttended", identityAnswer: "receptionAttended", identityDoubt: "receptionAttended", innNature: "receptionAttended", checkoutHint: "receptionAttended", checkoutEnding: "entrance", rescueQuestion: "receptionAttended", breakfastOffer: "receptionAttended", breakfastPlate: "breakfast", breakfastInspect: "breakfastCut", breakfastResult: "reception",
   guestRoom: "guestRoom", nightNoise: "guestRoom", morningRoom: "guestRoom", recoveryRoom: "guestRoom", lingeringNight: "guestRoom",
   hallway: "upstairsHall", neighborDoor: "upstairsHall",
-  neighborRoom: "neighborRoom", neighborWater: "neighborRoom", neighborWaterAfterDrink: "neighborRoom", wardrobe: "neighborRoom", wardrobeUntangled: "neighborRoom",
+  neighborRoom: "neighborRoom", neighborWater: "neighborWaterFull", neighborWaterAfterDrink: "neighborWaterDrank", wardrobe: "neighborRoom", wardrobeUntangled: "neighborRoom",
   groundHall: "groundHall", banquetDoor: "groundHall", basementDoor: "groundHall",
   nightKitchen: "kitchen", nightKitchenTalk: "kitchen", nightKitchenMeat: "kitchen", kitchenThreshold: "kitchenMorning",
-  banquetHall: "banquet", banquetTable: "banquet", banquetEcho: "banquet",
-  basementStairs: "basement", basementShore: "basement", floodedPassage: "basement", drainHole: "basement", fleshCorridor: "basementFlesh", brokenPillar: "basementFlesh", wallTap: "basementFlesh", wallVoice: "basementFlesh", wallVoiceReply: "basementFlesh", underwater: "underwater", underwaterRescue: "underwater", drownedEnding: "underwater",
+  banquetHall: "banquet", banquetTable: "banquetTableCloseup", banquetEcho: "banquet",
+  basementStairs: "basementStairs", basementShore: "basement", floodedPassage: "basementPassage", drainHole: "basementDrainHole", fleshCorridor: "basementFlesh", brokenPillar: "basementFlesh", wallTap: "basementFlesh", wallVoice: "basementFlesh", wallVoiceReply: "basementFlesh", underwater: "underwater", underwaterRescue: "underwater", drownedEnding: "underwater",
 };
 
 export function artForScene(state: GameState | null): SceneArt {
@@ -78,7 +92,22 @@ export function artForScene(state: GameState | null): SceneArt {
     const attended = !state.flags.checkedIn || !state.flags.firstNightSlept
       || (!(state.flags.choseToStay && state.fusion >= 5)
         && (state.flags.basementTruthSeen || state.flags.rescuedFromBasement || state.breakfast === "unresolved"));
-    return { ...artwork[attended ? "receptionAttended" : "reception"], age: 0 };
+    const receptionArt = state.time === "morning"
+      ? artwork[attended ? "receptionAttendedMorning" : "receptionMorning"]
+      : artwork[attended ? "receptionAttended" : "reception"];
+    return { ...receptionArt, age: 0 };
+  }
+  if (state?.scene === "banquetDoor" && !state.flags.firstNightSlept && state.time === "night") {
+    return { ...artwork.banquetDoorNight, age: 0 };
+  }
+  if (state?.scene === "neighborWater" && state.flags.neighborWaterDrank) {
+    return { ...artwork.neighborWaterDrank, age: 0 };
+  }
+  if (state?.time === "morning") {
+    if (id === "reception") return { ...artwork.receptionMorning, age: 0 };
+    if (id === "receptionAttended") return { ...artwork.receptionAttendedMorning, age: 0 };
+    if (id === "guestRoom") return { ...artwork.guestRoomMorning, age: 0 };
+    if (id === "groundHall") return { ...artwork.groundHallMorning, age: 0 };
   }
   if (state?.scene === "ringFind") {
     if (state.flags.ringFound) {

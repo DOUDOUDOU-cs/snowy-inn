@@ -39,6 +39,9 @@ export interface ScenePresentOptions {
   /** Revealed with the options once the narration has been read (endings). */
   tail?: HTMLElement[];
   onChoose: (choiceId: string, trigger: HTMLButtonElement) => void;
+  onUseItemOnGroup?: (group: SceneActionGroup, trigger: HTMLButtonElement) => boolean;
+  speaker?: "emily" | "wall" | "guest";
+  onSpeak?: (speaker: "emily" | "wall" | "guest" | "narrator", pitchShift?: number) => void;
   onReady: () => void;
 }
 
@@ -82,6 +85,10 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
   buffer.setAttribute("aria-hidden", "true");
   buffer.hidden = true;
   image.after(buffer);
+  const veil = document.createElement("div");
+  veil.className = "scene-veil";
+  veil.setAttribute("aria-hidden", "true");
+  buffer.after(veil);
   const spots = document.createElement("div");
   spots.className = "scene-hotspots";
   const text = document.createElement("div");
@@ -104,6 +111,45 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
   let line: HTMLElement | undefined;
   let pager: HTMLElement | undefined;
   let tail: HTMLElement | undefined;
+  let autoTimer = 0;
+  let autoPaused = false;
+  let revealTimer = 0;
+  let revealing = false;
+
+  function clearReveal(): void {
+    if (revealTimer) {
+      window.clearTimeout(revealTimer);
+      revealTimer = 0;
+    }
+    revealing = false;
+  }
+
+  function clearAutoPlay(): void {
+    if (autoTimer) {
+      window.clearTimeout(autoTimer);
+      autoTimer = 0;
+    }
+  }
+
+  function scheduleAutoPlay(): void {
+    clearAutoPlay();
+    if (!current || autoPaused || revealing || shell.dataset.textHidden || shell.dataset.phase !== "ready") return;
+    if (page >= pages.length - 1) return;
+    const textLen = (pages[page] ?? "").length;
+    const dwell = Math.min(4200, Math.max(1800, 1100 + textLen * 45));
+    autoTimer = window.setTimeout(() => {
+      autoTimer = 0;
+      if (!current || autoPaused || revealing || shell.dataset.textHidden || shell.dataset.phase !== "ready") return;
+      if (document.querySelector("dialog[open]") || menu) {
+        scheduleAutoPlay();
+        return;
+      }
+      if (page < pages.length - 1) {
+        page += 1;
+        showPage();
+      }
+    }, dwell);
+  }
 
   function setStill(art: Pick<SceneArt, "src" | "alt">): void {
     if (image.getAttribute("src") !== art.src) image.src = art.src;
@@ -121,6 +167,9 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
   }
 
   function cancel(): void {
+    clearReveal();
+    clearAutoPlay();
+    autoPaused = false;
     controller?.abort();
     controller = undefined;
     current = undefined;
@@ -131,6 +180,7 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
     frame.querySelectorAll(".scene-edges").forEach(edge => edge.remove());
     buffer.hidden = true;
     buffer.classList.remove("is-visible");
+    veil.classList.remove("is-dimmed");
     optionButtons = [];
     line = pager = tail = undefined;
     spots.removeAttribute("inert");
@@ -180,6 +230,7 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
   }
 
   function activate(group: SceneActionGroup, trigger: HTMLButtonElement, at: { x: number; y: number }): void {
+    if (current?.onUseItemOnGroup?.(group, trigger)) return;
     // Touch has no hover preview, so a tap first shows what the object offers.
     if (group.choices.length === 1 && lastPointer !== "touch") choose(group.choices[0]!.id, trigger);
     else openMenu(group, trigger, at);
@@ -251,6 +302,12 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
     line = document.createElement("p");
     line.className = "scene-text-line";
     line.setAttribute("aria-live", "polite");
+    line.addEventListener("click", event => {
+      if (revealing || page < pages.length - 1) {
+        event.stopPropagation();
+        turn(1);
+      }
+    });
     pager = document.createElement("div");
     pager.className = "scene-text-pager";
     const back = document.createElement("button");
@@ -295,29 +352,92 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
     text.dataset.slide = layout!.textSlide;
   }
 
-  function showPage(): void {
-    if (!line || !pager || !tail || !current) return;
-    page = Math.max(0, Math.min(pages.length - 1, page));
+  function finishReveal(): void {
+    if (!line || !tail || !current) return;
+    clearReveal();
     line.textContent = pages[page] ?? "";
-    line.classList.remove("is-entering");
-    void line.offsetWidth;
-    line.classList.add("is-entering");
+    const last = page >= pages.length - 1;
+    tail.hidden = !last;
+    text.dataset.read = String(last);
+    scheduleAutoPlay();
+  }
+
+  function showPage(instant = false): void {
+    if (!line || !pager || !tail || !current) return;
+    clearReveal();
+    clearAutoPlay();
+    page = Math.max(0, Math.min(pages.length - 1, page));
+    const fullText = pages[page] ?? "";
     const last = page >= pages.length - 1;
     pager.hidden = pages.length <= 1;
     pager.querySelector<HTMLButtonElement>(".scene-text-back")!.disabled = page === 0;
     pager.querySelector<HTMLButtonElement>(".scene-text-more")!.hidden = last;
     pager.querySelector("span")!.textContent = `${page + 1} / ${pages.length}`;
-    tail.hidden = !last;
-    text.dataset.read = String(last);
     current.onPageChange?.(page, pages);
+
+    if (instant || reducedMotion.matches || !fullText) {
+      line.textContent = fullText;
+      line.classList.remove("is-entering");
+      void line.offsetWidth;
+      line.classList.add("is-entering");
+      tail.hidden = !last;
+      text.dataset.read = String(last);
+      scheduleAutoPlay();
+      return;
+    }
+
+    const chars = Array.from(fullText);
+    const active = current;
+    const speaker = active.speaker ?? "emily";
+    let cursor = 0;
+    let inQuote = false;
+    let spokenCount = 0;
+    let proseCount = 0;
+    revealing = true;
+    line.textContent = "";
+    tail.hidden = true;
+    text.dataset.read = "false";
+
+    function step(): void {
+      if (current !== active || !line || !revealing) return;
+      if (shell.dataset.textHidden || document.querySelector("dialog[open]")) {
+        revealTimer = window.setTimeout(step, 180);
+        return;
+      }
+      const ch = chars[cursor++];
+      line.textContent = chars.slice(0, cursor).join("");
+      if (ch === "“" || ch === "「") inQuote = true;
+      else if (ch === "”" || ch === "」") inQuote = false;
+      else if (ch && !/[，。！？、；：…—\s]/.test(ch)) {
+        if (inQuote) {
+          if (spokenCount % 2 === 0) active.onSpeak?.(speaker, ((spokenCount % 5) - 2) * .35);
+          spokenCount += 1;
+        } else {
+          if (proseCount % 5 === 0) active.onSpeak?.("narrator");
+          proseCount += 1;
+        }
+      }
+      if (cursor >= chars.length) {
+        finishReveal();
+        return;
+      }
+      const pause = ch && /[。！？…]/.test(ch) ? 145 : ch && /[，、；：]/.test(ch) ? 80 : 32;
+      revealTimer = window.setTimeout(step, pause);
+    }
+    revealTimer = window.setTimeout(step, 40);
   }
 
   function turn(step: 1 | -1): boolean {
     if (!current || shell.dataset.phase !== "ready") return false;
+    if (step > 0 && revealing) {
+      finishReveal();
+      return true;
+    }
     const next = page + step;
     if (next < 0 || next >= pages.length) return false;
+    autoPaused = step < 0;
     page = next;
-    showPage();
+    showPage(step < 0);
     return true;
   }
 
@@ -360,7 +480,15 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
     for (const element of controls) {
       if (hidden) element.setAttribute("inert", ""); else element.removeAttribute("inert");
     }
-    if (hidden) shell.dataset.textHidden = "true"; else delete shell.dataset.textHidden;
+    if (hidden) {
+      clearReveal();
+      clearAutoPlay();
+      shell.dataset.textHidden = "true";
+    } else {
+      delete shell.dataset.textHidden;
+      if (line && line.textContent !== (pages[page] ?? "")) finishReveal();
+      else scheduleAutoPlay();
+    }
   }
   function hideText(): void {
     if (shell.dataset.textHidden) return;
@@ -394,15 +522,24 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
     const prepared = sameImage ? image : await prepareSceneImage(options.art.src, signal);
     if (signal.aborted) return;
     if (prepared && !sameImage) {
+      if (!reducedMotion.matches && (options.transition === "move" || options.transition === "ending")) {
+        veil.classList.add("is-dimmed");
+        await sleep(options.transition === "move" ? 140 : 200, signal);
+        if (signal.aborted) return;
+      }
       buffer.src = prepared.src;
       buffer.hidden = false;
       buffer.getBoundingClientRect();
       buffer.classList.add("is-visible");
-      if (!reducedMotion.matches) await sleep(options.transition === "move" ? 420 : 240, signal);
+      if (!reducedMotion.matches) {
+        const duration = { move: 260, ending: 420, return: 280, inspect: 240, dialogue: 200 }[options.transition];
+        await sleep(duration, signal);
+      }
       if (signal.aborted) return;
       image.src = options.art.src;
       buffer.hidden = true;
       buffer.classList.remove("is-visible");
+      veil.classList.remove("is-dimmed");
     }
     image.alt = options.art.alt;
     image.hidden = !prepared;
@@ -410,8 +547,8 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
     if (prepared) backdrop.src = options.art.src;
     renderHotspots();
     renderText(options);
-    showPage();
     shell.dataset.phase = "ready";
+    showPage(options.initialPage !== undefined);
     // A new place briefly shows what can be touched; afterwards only the cursor finds it.
     if (options.transition === "move" && layout.hotspots.length) {
       spots.classList.add("is-discovering");

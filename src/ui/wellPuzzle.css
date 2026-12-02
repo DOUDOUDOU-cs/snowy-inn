@@ -2,7 +2,8 @@
 
 .game-shell[data-well-stage="active"] .scene-hotspots,
 .game-shell[data-well-stage="active"] .scene-text,
-.game-shell[data-well-stage="active"] .scene-edges {
+.game-shell[data-well-stage="active"] .scene-edges,
+.game-shell[data-well-stage="active"] .scene-hud {
   display: none !important;
 }
 
@@ -121,8 +122,8 @@
 }
 
 .well-zone--rope {
-  left: 34.77%;
-  top: 52%;
+  left: var(--rope-x, 34.77%);
+  top: var(--rope-y, 52%);
   width: 8%;
   height: 26%;
   cursor: grab;
@@ -130,8 +131,8 @@
 }
 
 .well-zone--grip {
-  left: 39.2%;
-  top: 53%;
+  left: var(--grip-x, 39.2%);
+  top: var(--grip-y, 53%);
   width: 8.5%;
   height: 22%;
   cursor: grab;
@@ -143,8 +144,8 @@
 }
 
 .well-zone--crank {
-  left: 6.2%;
-  top: 26.2%;
+  left: var(--crank-x, 6.2%);
+  top: var(--crank-y, 26.2%);
   width: 13.8%;
   height: 24.5%;
   cursor: grab;
@@ -295,8 +296,8 @@
 
 .well-inspect-close {
   position: absolute;
-  left: clamp(18px, 2.6vw, 34px);
-  top: clamp(16px, 2.4vh, 28px);
+  left: clamp(16px, 2.4vw, 32px);
+  bottom: clamp(14px, 2.2vh, 24px);
   z-index: 3;
   padding: 7px 14px 8px;
   border-radius: 3px;
@@ -309,6 +310,10 @@
   cursor: pointer;
   box-shadow: 0 8px 22px #000a;
   transition: border-color 180ms ease, color 180ms ease, background 180ms ease;
+}
+
+.well-stage:has(.well-bucket-inspect.is-open) .well-back-curio {
+  display: none;
 }
 
 .well-inspect-close:hover,
@@ -399,7 +404,7 @@
   .well-stage { position: relative; overflow: visible; }
   .well-stage-bg { position: relative; height: auto; aspect-ratio: 3 / 2; }
   .well-whisper-bar { position: relative; right: auto; bottom: auto; max-width: none; margin-top: 12px; }
-  .well-back-curio { left: 10px; bottom: auto; top: 10px; }
+  .well-back-curio { left: 10px; bottom: 10px; top: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

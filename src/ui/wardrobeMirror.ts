@@ -773,10 +773,10 @@ export function openWardrobeMirror(
     memoryCtx.save();
     memoryCtx.translate(MIRROR_W * 0.5, MIRROR_H * 0.5);
     memoryCtx.scale(MIRROR_W * 0.5, MIRROR_H * 0.5);
-    const borderPatina = memoryCtx.createRadialGradient(0, 0, 0.56, 0, 0, 1.03);
+    const borderPatina = memoryCtx.createRadialGradient(0, 0, 0.62, 0, 0, 1.0);
     borderPatina.addColorStop(0, "#0b100e00");
-    borderPatina.addColorStop(0.75, "#0d131144");
-    borderPatina.addColorStop(1, "#060908cc");
+    borderPatina.addColorStop(0.82, "#131b182e");
+    borderPatina.addColorStop(1, "#141d1a7a");
     memoryCtx.fillStyle = borderPatina;
     memoryCtx.fillRect(-1, -1, 2, 2);
     memoryCtx.restore();
@@ -887,7 +887,7 @@ export function openWardrobeMirror(
       destroy();
       onClose();
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus({ preventScroll: true });
-    }, 440);
+    }, 400);
   }
 
   function onKeyDown(event: KeyboardEvent): void {
@@ -919,7 +919,7 @@ export function openWardrobeMirror(
   if (!reducedMotion) {
     enterTimer = window.setTimeout(() => {
       if (!closed && !leaving) shell.dataset.wardrobeStage = "active";
-    }, 720);
+    }, 620);
   }
   updateDialLabels();
   status.textContent = "老银镜蒙灰，左面旧大衣衣兜微微鼓起。";

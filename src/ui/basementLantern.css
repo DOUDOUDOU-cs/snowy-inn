@@ -1,0 +1,40 @@
+.bl-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 3; overflow: hidden; }
+.bl-overlay * { pointer-events: none; }
+.bl-atmosphere { z-index: 1; --lx: 56%; --ly: 48%; }
+.bl-light-layer, .bl-shadow, .bl-glow { position: absolute; inset: 0; }
+.bl-shadow {
+  background: radial-gradient(ellipse 43% 53% at var(--lx) var(--ly), #04070a00 0%, #04070a18 27%, #04070a80 65%, rgba(4, 7, 10, .74) 100%);
+  mask-image: radial-gradient(ellipse 31% 36% at 24.4% 81%, #0002 0%, #0009 35%, #000 75%);
+}
+.bl-glow {
+  background: radial-gradient(ellipse 38% 45% at var(--lx) var(--ly), #df9f4e25, #be803e10 46%, transparent 76%), radial-gradient(ellipse 30% 33% at 24.4% 81%, #f0b86132, #d38a3912 44%, transparent 78%);
+  mix-blend-mode: screen;
+  animation: bl-fire-breathe 4.8s ease-in-out infinite;
+}
+.bl-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse 68% 72% at 30% 74%, rgba(5, 8, 12, .74), rgba(3, 5, 8, .94) 76%);
+  opacity: 0;
+  transition: opacity 320ms cubic-bezier(.4, 0, .2, 1);
+}
+.bl-veil.is-dimmed { opacity: 1; }
+.game-shell[data-basement-walk] .scene-hotspots,
+.game-shell[data-basement-walk] .scene-edges,
+.game-shell[data-basement-walk] .scene-text { opacity: 0; pointer-events: none; transition: opacity 200ms ease; }
+.bl-hand-wrap { position: absolute; left: -3.5%; bottom: -5%; width: 41%; aspect-ratio: 1; transform-origin: 18% 92%; transform: translate(var(--hx, 0px), var(--hy, 0px)) rotate(var(--hr, 0deg)); }
+.bl-hand-breath { position: absolute; inset: 0; transform-origin: 18% 92%; animation: bl-hand-breathe 5.2s ease-in-out infinite; }
+.game-shell[data-basement-walk] .bl-hand-breath { animation: bl-hand-dip 680ms ease-in-out; }
+.bl-hand-breath img { display: block; width: 100%; height: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; filter: drop-shadow(4px 8px 10px #0006); }
+.bl-flame-glow { position: absolute; left: 68%; top: 61%; width: 24%; height: 28%; translate: -50% -50%; background: radial-gradient(ellipse, #ffdb8570, #f3a84325 40%, transparent 73%); mix-blend-mode: screen; animation: bl-flame-flicker 2.9s ease-in-out infinite; }
+.bl-ripple-canvas { position: absolute; left: 0; bottom: 0; width: 100%; height: 50%; opacity: .85; }
+@keyframes bl-fire-breathe { 0%, 100% { opacity: .8; } 37% { opacity: 1; } 64% { opacity: .86; } }
+@keyframes bl-flame-flicker { 0%, 100% { opacity: .72; transform: scale(1); } 42% { opacity: .94; transform: translate(1px, -1px) scale(1.04); } 69% { opacity: .8; transform: translate(-1px, 0); } }
+@keyframes bl-hand-breathe { 0%, 100% { transform: translateY(0) rotate(-.2deg); } 50% { transform: translateY(-3px) rotate(.3deg); } }
+@keyframes bl-hand-dip { 0%, 100% { transform: translateY(0) rotate(0); } 46% { transform: translateY(7px) rotate(-.7deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .bl-overlay *, .bl-veil { animation: none !important; transition: none !important; }
+  .bl-hand-wrap { transform: none; }
+}

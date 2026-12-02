@@ -7,7 +7,14 @@ import type { GameRecords, JourneyRecord } from "./game/records";
 import { normalizeWardrobeDials } from "./game/wardrobeMirror";
 import { mountRuinsRingStage, type RuinPryHandle, type RuinPrySnapshot } from "./ui/ruinsBeamsPuzzle";
 import { openWardrobeMirror, type WardrobeStageHandle } from "./ui/wardrobeMirror";
-import { artForScene } from "./ui/sceneArt";
+import { openReceptionCabinet, openReceptionDrawer, type CabinetStageHandle, type DrawerStageHandle } from "./ui/receptionCabinet";
+import { openRegistryBook, type RegistryStageHandle } from "./ui/registryBook";
+import { BASEMENT_LANTERN_SCENES, mountBasementLantern, type BasementLanternHandle } from "./ui/basementLantern";
+import { mountSceneAtmosphere, type AtmosphereHandle } from "./ui/sceneAtmosphere";
+import { mountSceneSensory, type SensoryHandle } from "./ui/sceneSensory";
+import { mountBanquetTableLayer, type BanquetTableHandle } from "./ui/banquetTable";
+import { createAmbientAudio, type AudioZone } from "./ui/ambientAudio";
+import { artForScene, type SceneTone } from "./ui/sceneArt";
 import { presentationForScene } from "./ui/scenePresentation";
 import { createSceneView, type SceneTransition } from "./ui/sceneView";
 import { itemArt } from "./ui/itemArt";
@@ -21,6 +28,7 @@ const root = document.querySelector<HTMLElement>("#app");
 if (!root) throw new Error("找不到游戏显示区域 #app。");
 const app: HTMLElement = root;
 const recordStore = openRecordStore(() => window.localStorage);
+const ambientAudio = createAmbientAudio();
 let records = recordStore.data;
 let game: GameState | null = records.current?.state ?? null;
 let feedback = "";
@@ -39,8 +47,17 @@ let readingMark: { key: string; page: number } | undefined;
 let activeRuinStage: RuinPryHandle | null = null;
 let activeWellStage: WellStageHandle | null = null;
 let activeWardrobeStage: WardrobeStageHandle | null = null;
+let activeCabinetStage: CabinetStageHandle | null = null;
+let activeDrawerStage: DrawerStageHandle | null = null;
+let activeRegistryStage: RegistryStageHandle | null = null;
+let activeBasementLantern: BasementLanternHandle | null = null;
+let activeAtmosphere: AtmosphereHandle | null = null;
+let activeSensory: SensoryHandle | null = null;
+let activeBanquetTable: BanquetTableHandle | null = null;
 let ruinPryMemory: { journeyId: string; snapshot: RuinPrySnapshot } | null = null;
 let activeSystemBack: (() => void) | null = null;
+let heldItem: ItemId | null = null;
+let disposeTopTray: (() => void) | null = null;
 
 const SEAL_NUMERALS = ["壹", "贰", "叁"] as const;
 const HAN_NUMS = ["零", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十"] as const;
@@ -69,12 +86,30 @@ function flipFromOrigin(target: HTMLElement, originRect: DOMRect, startRotDeg: n
 }
 
 function beginView(view: "story" | "system" | "title"): number {
+  disposeTopTray?.();
+  disposeTopTray = null;
+  if (view !== "story") heldItem = null;
   activeRuinStage?.destroy();
   activeRuinStage = null;
   activeWellStage?.destroy();
   activeWellStage = null;
   activeWardrobeStage?.destroy();
   activeWardrobeStage = null;
+  activeCabinetStage?.destroy();
+  activeCabinetStage = null;
+  activeDrawerStage?.destroy();
+  activeDrawerStage = null;
+  activeRegistryStage?.destroy();
+  activeRegistryStage = null;
+  activeBasementLantern?.destroy();
+  activeBasementLantern = null;
+  activeAtmosphere?.destroy();
+  activeAtmosphere = null;
+  activeSensory?.destroy();
+  activeSensory = null;
+  activeBanquetTable?.destroy();
+  activeBanquetTable = null;
+  delete shell.dataset.holdingItem;
   activeSystemBack = null;
   stage.cancel();
   viewEpoch += 1;
@@ -107,8 +142,44 @@ function updateScenery(state: GameState | null): void {
   if (shell.dataset.view !== "story") stage.setStill(art);
 }
 
+function audioZoneFor(state: GameState, tone: SceneTone): AudioZone {
+  if (["underwater", "underwaterRescue", "drownedEnding"].includes(state.scene)) return "underwater";
+  if (BASEMENT_LANTERN_SCENES.has(state.scene)) return "basement";
+  if (tone === "frost") return "wind";
+  if (tone === "ember") return "kitchen";
+  if (tone === "stone") return "corridor";
+  return "hearth";
+}
+
+function refreshAudioToggle(): void {
+  const button = app.querySelector<HTMLButtonElement>("#audio-toggle");
+  if (!button) return;
+  const muted = ambientAudio.isMuted();
+  button.setAttribute("aria-pressed", String(muted));
+  button.setAttribute("aria-label", muted ? "已静音，开启声音（M）" : "声音开启，静音（M）");
+  button.title = muted ? "开启声音（M）" : "静音（M）";
+  button.querySelector<HTMLElement>(".hud-action-label")!.textContent = muted ? "静音" : "声音";
+}
+
+function toggleAudio(): void {
+  ambientAudio.toggleMuted();
+  refreshAudioToggle();
+}
+
+document.addEventListener("keydown", event => {
+  if (event.key.toLowerCase() !== "m" || event.repeat || event.ctrlKey || event.altKey || event.metaKey
+    || document.querySelector('dialog[open], [role="dialog"]:not([hidden])')
+    || (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]"))) return;
+  event.preventDefault();
+  toggleAudio();
+}, { capture: true });
+
 function commitRecords(next: GameRecords): void {
   if (next === records) return;
+  if (records.current && next.current?.id === records.current.id
+    && next.current.state.inventory.some(item => !records.current!.state.inventory.includes(item))) {
+    ambientAudio.playSfx("item");
+  }
   records = next;
   game = records.current?.state ?? null;
   recordStore.save(records);
@@ -145,7 +216,9 @@ function addParagraphs(target: HTMLElement, paragraphs: string[]): void {
 
 function renderTitle(): void {
   beginView("title");
+  ambientAudio.setZone("wind");
   updateScenery(null);
+  activeAtmosphere = mountSceneAtmosphere(shell, frame!, { scene: "arrival", tone: "frost", time: "night" });
   const canResume = game !== null && !getScene(game).ending;
   app.innerHTML = `
     <section class="title-screen screen title-folio" aria-labelledby="game-title">
@@ -202,9 +275,13 @@ function renderStory(): void {
   if (!game) return renderTitle();
   const epoch = beginView("story");
   const snapshot = game;
+  if (heldItem !== null && !snapshot.inventory.includes(heldItem)) heldItem = null;
   updateScenery(snapshot);
   const scene = getScene(snapshot);
   const art = artForScene(snapshot);
+  const nightChop = snapshot.time === "night" && !snapshot.flags.firstNightSlept
+    && ["guestRoom", "nightNoise", "hallway", "neighborDoor", "neighborRoom", "groundHall", "nightKitchen", "nightKitchenTalk"].includes(snapshot.scene);
+  ambientAudio.setZone(audioZoneFor(snapshot, art.tone), { nightChop });
   const presentation = presentationForScene(snapshot, scene, art);
   const previous = lastPresentation;
   const transition: SceneTransition = scene.ending ? "ending" : previous?.space !== presentation.space ? "move"
@@ -216,21 +293,33 @@ function renderStory(): void {
       <header class="scene-hud">
         <p class="scene-hud-place"><span class="scene-hud-time"></span><span class="scene-hud-location"></span></p>
         <h1 id="scene-title" class="visually-hidden" tabindex="-1"></h1>
-        <nav class="scene-hud-actions" aria-label="游戏菜单"></nav>
+        <div class="top-tray-sensor" aria-hidden="true"></div>
+        <div class="top-tray-dock">
+          <div class="top-tray">
+            <button type="button" class="top-tray-handle" aria-controls="top-tray-content" aria-expanded="false" aria-pressed="false"></button>
+            <div class="top-tray-content" id="top-tray-content" inert>
+              <div class="top-tray-items" role="group" aria-label="随身物品快取"></div>
+              <span class="top-tray-sep" aria-hidden="true"></span>
+              <nav class="top-tray-actions" aria-label="游戏菜单"></nav>
+            </div>
+            <p class="top-tray-toast" role="status"></p>
+          </div>
+        </div>
       </header>
+      <img class="held-item-cursor" alt="" hidden />
     </section>`;
   app.querySelector<HTMLElement>(".scene-hud-time")!.textContent = snapshot.day === 1 && snapshot.time === "night"
     ? "雪夜" : `第 ${snapshot.day} 天 · ${snapshot.time === "night" ? "夜" : "晨"}`;
   app.querySelector<HTMLElement>(".scene-hud-location")!.textContent = scene.location;
   app.querySelector<HTMLElement>("h1")!.textContent = scene.title;
   const hudActions: ReadonlyArray<{ id: string; label: string; aria: string; art: string; title?: string }> = [
-    { id: "inventory", label: "物品", aria: "随身物品", art: "/ui/hud-inventory.webp" },
+    { id: "inventory", label: "细看", aria: "随身物品", art: "/ui/hud-inventory.webp" },
     { id: "history", label: "日记", aria: "旅途日记", art: "/ui/hud-journal.webp" },
     { id: "save-slots", label: "存档", aria: "存档与回溯", art: "/ui/hud-save.webp" },
     { id: "hide-text", label: "观景", aria: "隐藏文字", art: "/ui/hud-hide-text.webp", title: "隐去文字，单独看画面（H）" },
     { id: "back-title", label: "标题", aria: "返回标题", art: "/ui/hud-title.webp" },
   ];
-  const hud = app.querySelector<HTMLElement>(".scene-hud-actions")!;
+  const hud = app.querySelector<HTMLElement>(".top-tray-actions")!;
   for (const action of hudActions) {
     const button = document.createElement("button");
     button.type = "button";
@@ -251,6 +340,21 @@ function renderStory(): void {
     button.append(image, caption);
     hud.append(button);
   }
+  const audioToggle = document.createElement("button");
+  audioToggle.type = "button";
+  audioToggle.id = "audio-toggle";
+  audioToggle.className = "hud-action";
+  audioToggle.innerHTML = `<svg class="hud-action-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+    <defs><radialGradient id="audio-bronze" cx="32%" cy="24%" r="80%"><stop stop-color="#b19a69"/><stop offset=".6" stop-color="#736044"/><stop offset="1" stop-color="#302a23"/></radialGradient></defs>
+    <circle cx="32" cy="32" r="25" fill="url(#audio-bronze)" stroke="#b59a67" stroke-width="1.5"/>
+    <circle cx="32" cy="32" r="21" fill="none" stroke="#392f22"/>
+    <path d="M19 27h7l8-6v22l-8-6h-7z" fill="#d0b982" stroke="#493a25" stroke-width="1.5"/>
+    <path class="audio-waves" d="M39 26q6 6 0 12m4-17q11 11 0 22" fill="none" stroke="#d0b982" stroke-width="2" stroke-linecap="round"/>
+    <path class="audio-slash" d="M17 46l30-28" fill="none" stroke="#e0c18e" stroke-width="3" stroke-linecap="round"/>
+    </svg><span class="hud-action-label" aria-hidden="true"></span>`;
+  audioToggle.addEventListener("click", toggleAudio);
+  hud.append(audioToggle);
+  refreshAudioToggle();
   const inventoryButton = app.querySelector<HTMLButtonElement>("#inventory")!;
   if (snapshot.inventory.length > 0) {
     const badge = document.createElement("span");
@@ -265,6 +369,151 @@ function renderStory(): void {
   app.querySelector<HTMLButtonElement>("#save-slots")!.addEventListener("click", () => renderSaveShelf(renderStory));
   app.querySelector<HTMLButtonElement>("#hide-text")!.addEventListener("click", () => stage.toggleText());
   app.querySelector<HTMLButtonElement>("#back-title")!.addEventListener("click", renderTitle);
+  const tray = app.querySelector<HTMLElement>(".top-tray")!;
+  const trayContent = app.querySelector<HTMLElement>(".top-tray-content")!;
+  const trayHandle = app.querySelector<HTMLButtonElement>(".top-tray-handle")!;
+  const trayItems = app.querySelector<HTMLElement>(".top-tray-items")!;
+  const traySensor = app.querySelector<HTMLElement>(".top-tray-sensor")!;
+  const toast = app.querySelector<HTMLElement>(".top-tray-toast")!;
+  const cursor = app.querySelector<HTMLImageElement>(".held-item-cursor")!;
+  const trayEvents = new AbortController();
+  const followPointer = window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+  let pinned = false;
+  let hovering = false;
+  let closeTimer = 0;
+  let toastTimer = 0;
+  let pointerPosition: { x: number; y: number } | null = null;
+  const slots = new Map<ItemId, HTMLButtonElement>();
+
+  const setTrayOpen = (open: boolean): void => {
+    tray.classList.toggle("is-open", open);
+    trayContent.inert = !open;
+    trayHandle.setAttribute("aria-expanded", String(open));
+  };
+  const openTray = (): void => {
+    window.clearTimeout(closeTimer);
+    setTrayOpen(true);
+  };
+  const scheduleClose = (): void => {
+    window.clearTimeout(closeTimer);
+    closeTimer = window.setTimeout(() => {
+      if (!hovering && !pinned && !tray.contains(document.activeElement)) setTrayOpen(false);
+    }, 180);
+  };
+  const updateHeld = (): void => {
+    if (heldItem) shell.dataset.holdingItem = heldItem;
+    else delete shell.dataset.holdingItem;
+    trayHandle.replaceChildren();
+    if (heldItem !== null) {
+      const icon = document.createElement("img");
+      icon.src = itemArt[heldItem].deskFront;
+      icon.alt = "";
+      icon.draggable = false;
+      trayHandle.append(icon, `手持：${items[heldItem].name} · 右键放下`);
+      cursor.src = itemArt[heldItem].deskFront;
+    } else {
+      trayHandle.textContent = snapshot.inventory.length ? `行囊 · ${snapshot.inventory.length}` : "行囊空着";
+    }
+    cursor.hidden = heldItem === null || !followPointer.matches || pointerPosition === null;
+    for (const [id, slot] of slots) slot.setAttribute("aria-pressed", String(id === heldItem));
+  };
+  const putDown = (): void => {
+    heldItem = null;
+    updateHeld();
+  };
+  for (const id of snapshot.inventory) {
+    const slot = document.createElement("button");
+    slot.type = "button";
+    slot.className = "top-tray-slot";
+    slot.setAttribute("aria-label", `${items[id].name}，单击手持，双击或右键细看`);
+    const icon = document.createElement("img");
+    icon.src = itemArt[id].deskFront;
+    icon.alt = "";
+    icon.draggable = false;
+    const label = document.createElement("span");
+    label.className = "top-tray-slot-label";
+    label.textContent = items[id].name;
+    slot.append(icon, label);
+    slot.addEventListener("pointerdown", event => {
+      if (event.pointerType === "mouse") event.preventDefault();
+    });
+    slot.addEventListener("click", () => {
+      heldItem = heldItem === id ? null : id;
+      if (heldItem !== null) ambientAudio.playSfx("item");
+      stage.closeMenu();
+      updateHeld();
+    });
+    slot.addEventListener("dblclick", () => renderInventory(id));
+    slot.addEventListener("contextmenu", event => {
+      event.preventDefault();
+      event.stopPropagation();
+      renderInventory(id);
+    });
+    slots.set(id, slot);
+    trayItems.append(slot);
+  }
+  if (!snapshot.inventory.length) {
+    const empty = document.createElement("span");
+    empty.className = "top-tray-empty";
+    empty.textContent = "行囊空着";
+    trayItems.append(empty);
+  }
+  for (const surface of [traySensor, tray]) {
+    surface.addEventListener("pointerenter", event => {
+      if (event.pointerType !== "mouse") return;
+      hovering = true;
+      openTray();
+    });
+    surface.addEventListener("pointerleave", event => {
+      if (event.pointerType !== "mouse") return;
+      hovering = false;
+      scheduleClose();
+    });
+  }
+  tray.addEventListener("focusin", openTray);
+  tray.addEventListener("focusout", scheduleClose);
+  tray.addEventListener("keydown", event => {
+    if (event.key !== "Escape") event.stopPropagation();
+  });
+  trayHandle.addEventListener("click", () => {
+    pinned = !pinned;
+    trayHandle.setAttribute("aria-pressed", String(pinned));
+    if (pinned) openTray();
+    else {
+      trayHandle.blur();
+      scheduleClose();
+    }
+  });
+  document.addEventListener("pointermove", event => {
+    if (event.pointerType !== "mouse" || !followPointer.matches) return;
+    pointerPosition = { x: event.clientX, y: event.clientY };
+    cursor.style.left = `${pointerPosition.x + 14}px`;
+    cursor.style.top = `${pointerPosition.y + 14}px`;
+    cursor.hidden = heldItem === null;
+  }, { signal: trayEvents.signal });
+  document.documentElement.addEventListener("pointerleave", () => {
+    pointerPosition = null;
+    cursor.hidden = true;
+  }, { signal: trayEvents.signal });
+  followPointer.addEventListener("change", updateHeld, { signal: trayEvents.signal });
+  document.addEventListener("contextmenu", event => {
+    if (heldItem === null) return;
+    event.preventDefault();
+    putDown();
+  }, { signal: trayEvents.signal });
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || heldItem === null || document.querySelector("dialog[open], .scene-menu")
+      || activeRuinStage || activeWellStage || activeWardrobeStage || activeCabinetStage || activeDrawerStage || activeRegistryStage) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    putDown();
+  }, { capture: true, signal: trayEvents.signal });
+  disposeTopTray = () => {
+    trayEvents.abort();
+    window.clearTimeout(closeTimer);
+    window.clearTimeout(toastTimer);
+  };
+  updateHeld();
   if (recordStore.message) {
     const warning = document.createElement("p");
     warning.className = "save-warning";
@@ -300,6 +549,80 @@ function renderStory(): void {
       const choice = scene.choices.find(candidate => candidate.id === choiceId);
       // 校验视图和当前规则产物；视觉回调永不补写选择。
       if (!choice || acted || puzzleOpen || epoch !== viewEpoch || game !== snapshot) return;
+      if (choice.id === "drink-neighbor-water") ambientAudio.playSfx("sip");
+      if (activeBasementLantern?.playWalk(choice.id, () => {
+        if (epoch !== viewEpoch || game !== snapshot) return;
+        commitRecords(recordChoice(records, choice.id));
+        renderStory();
+      })) {
+        acted = true;
+        button.disabled = true;
+        return;
+      }
+      if (choice.id === "look-registry" || choice.id === "open-registry") {
+        ambientAudio.playSfx("page");
+        puzzleOpen = true;
+        stage.closeMenu();
+        commitRecords(recordChoice(records, choice.id));
+        const registryState = game!;
+        activeRegistryStage = openRegistryBook(shell, frame!, {
+          day: registryState.day,
+          checkedIn: registryState.flags.checkedIn,
+          checkoutHintSeen: registryState.flags.checkoutHintSeen,
+          fusion: registryState.fusion,
+          onStartCheckIn: () => {
+            activeRegistryStage = null;
+            commitRecords(recordChoice(records, "start-check-in"));
+            renderStory();
+          },
+          onCheckout: () => {
+            activeRegistryStage = null;
+            commitRecords(recordChoice(records, "write-checkout"));
+            renderStory();
+          },
+          onClose: () => {
+            activeRegistryStage = null;
+            if (game?.scene === "registry" && getScene(game).choices.some(candidate => candidate.id === "back-reception")) {
+              commitRecords(recordChoice(records, "back-reception"));
+            }
+            renderStory();
+          },
+        });
+        return;
+      }
+      if (choice.id === "search-desk" && !snapshot.inventory.includes("oldLedger")) {
+        puzzleOpen = true;
+        stage.closeMenu();
+        activeDrawerStage = openReceptionDrawer(shell, frame!, {
+          onTakeLedger: () => {
+            activeDrawerStage = null;
+            commitRecords(recordChoice(records, "search-desk"));
+            feedback = "已收好：旧账本";
+            renderStory();
+          },
+          onClose: () => { activeDrawerStage = null; renderStory(); },
+        });
+        return;
+      }
+      if (choice.id === "inspect-cabinet" || choice.id === "unlock-cabinet") {
+        puzzleOpen = true;
+        stage.closeMenu();
+        activeCabinetStage = openReceptionCabinet(shell, frame!, {
+          hasBronzeKey: snapshot.inventory.includes("bronzeKey"),
+          alreadyHasPhoto: snapshot.inventory.includes("adultPhoto"),
+          startWithKeyInserted: heldItem === "bronzeKey",
+          onTakePhoto: () => {
+            activeCabinetStage = null;
+            const inspected = game!.scene === "reception" ? recordChoice(records, "inspect-cabinet") : records;
+            commitRecords(recordChoice(inspected, "unlock-cabinet"));
+            feedback = "已收好：旧合影";
+            heldItem = null;
+            renderStory();
+          },
+          onClose: () => { activeCabinetStage = null; renderStory(); },
+        });
+        return;
+      }
       const currentWell = wellPuzzleView(snapshot);
       const resumesWell = currentWell && currentWell.stage !== 5
         && ["set-windlass", "wrap-rope", "turn-windlass", "lift-bucket"].includes(choice.id);
@@ -369,13 +692,64 @@ function renderStory(): void {
   };
 
   const readingKey = JSON.stringify([records.current?.id, snapshot.scene, scene.paragraphs]);
+  const speaker = snapshot.scene === "wallVoice" || snapshot.scene === "wallVoiceReply" ? "wall"
+    : snapshot.scene === "newGuest" ? "guest" : "emily";
   void stage.present({
     art, mode: presentation.mode, groups: presentation.groups, transition,
     title: scene.title, paragraphs: scene.paragraphs, lead, tail, onChoose,
-    initialPage: readingMark?.key === readingKey ? readingMark.page : 0,
-    onPageChange: page => { readingMark = { key: readingKey, page }; },
+    speaker,
+    onSpeak: (who, pitchShift) => ambientAudio.playSpeechBlip(who, pitchShift),
+    onUseItemOnGroup: (group, trigger) => {
+      if (heldItem === null) return false;
+      const hasChoice = (id: string): boolean => scene.choices.some(choice => choice.id === id);
+      const groupHas = (...ids: string[]): boolean => group.choices.some(choice => ids.includes(choice.id));
+      let choiceId: string | undefined;
+      let release = false;
+      if (heldItem === "ring" && (group.id === "well" || groupHas("drop-ring", "well"))) {
+        if (hasChoice("drop-ring")) choiceId = "drop-ring";
+        else if (snapshot.scene === "entrance" && hasChoice("well")) choiceId = "well";
+      } else if (heldItem === "bronzeKey" && (group.id === "desk-cabinet" || groupHas("unlock-cabinet", "inspect-cabinet"))) {
+        if (snapshot.scene === "cabinet" && hasChoice("unlock-cabinet")) choiceId = "unlock-cabinet";
+        else if (snapshot.scene === "reception" && hasChoice("inspect-cabinet")) choiceId = "inspect-cabinet";
+      } else if (heldItem === "silverKey" && (group.id === "basement-door" || groupHas("unlock-basement", "basement-door"))) {
+        if (hasChoice("unlock-basement")) { choiceId = "unlock-basement"; release = true; }
+        else if (snapshot.scene === "groundHall" && hasChoice("basement-door")) choiceId = "basement-door";
+      } else if (heldItem === "roomKey" && (group.id === "own-room" || groupHas("back-room"))) {
+        if (hasChoice("back-room")) { choiceId = "back-room"; release = true; }
+      } else if ((group.id === "front-desk" || snapshot.scene === "truthHub")
+        && (heldItem === "adultPhoto" || heldItem === "portrait" || heldItem === "oldLedger" || heldItem === "ring")) {
+        const evidenceChoice = { adultPhoto: "show-photo", portrait: "show-portrait", oldLedger: "show-ledger", ring: "show-ring" }[heldItem];
+        choiceId = [evidenceChoice, "confront-basement", "ask-rescue"].find(hasChoice);
+      }
+      if (choiceId) {
+        if (release) putDown();
+        onChoose(choiceId, trigger);
+      } else {
+        window.clearTimeout(toastTimer);
+        toast.textContent = `“${items[heldItem].name}”在这里用不上。`;
+        toast.classList.add("is-visible");
+        toastTimer = window.setTimeout(() => toast.classList.remove("is-visible"), 1800);
+      }
+      return true;
+    },
+    initialPage: readingMark?.key === readingKey ? readingMark.page : undefined,
+    onPageChange: page => {
+      if (readingMark?.key === readingKey && readingMark.page !== page) ambientAudio.playSfx("page");
+      readingMark = { key: readingKey, page };
+    },
     onReady: () => {
       if (epoch !== viewEpoch || game !== snapshot) return;
+      if (transition === "move" && !BASEMENT_LANTERN_SCENES.has(snapshot.scene)
+        && !["underwater", "underwaterRescue", "drownedEnding"].includes(snapshot.scene)) ambientAudio.playSfx("step");
+      if (BASEMENT_LANTERN_SCENES.has(snapshot.scene)) {
+        activeBasementLantern = mountBasementLantern(shell, frame!, snapshot.scene);
+      } else {
+        activeAtmosphere = mountSceneAtmosphere(shell, frame!, { scene: snapshot.scene, tone: art.tone, time: snapshot.time });
+      }
+      activeSensory = mountSceneSensory(shell, frame!, snapshot);
+      if (snapshot.scene === "banquetTable") {
+        activeBanquetTable = mountBanquetTableLayer(frame!);
+      }
       if (snapshot.scene === "ringFind" && !snapshot.flags.ringFound) {
         const journeyId = records.current?.id ?? "";
         const initial = ruinPryMemory?.journeyId === journeyId ? ruinPryMemory.snapshot : undefined;
@@ -518,11 +892,13 @@ function renderInventory(initialHold?: ItemId): void {
 
     prevBtn.addEventListener("click", event => {
       event.stopPropagation();
+      ambientAudio.playSfx("page");
       renderPocketPages(host, notebookPage - 1, interactive);
       if (interactive) renderPocketPages(pocketSpread, notebookPage, false);
     });
     nextBtn.addEventListener("click", event => {
       event.stopPropagation();
+      ambientAudio.playSfx("page");
       renderPocketPages(host, notebookPage + 1, interactive);
       if (interactive) renderPocketPages(pocketSpread, notebookPage, false);
     });
@@ -970,6 +1346,7 @@ function renderJourneyHistory(
 ): void {
   const record = records.current?.id === id ? records.current : records.archives.find(journey => journey.id === id);
   if (!record) return renderRecordShelf(back);
+  ambientAudio.playSfx("page");
   beginView("system");
   activeSystemBack = back;
   const spreadSize = 6;

@@ -13,14 +13,14 @@
   will-change: transform, filter;
 }
 .game-shell[data-wardrobe-stage="entering"] .scene-art-image {
-  animation: wm-room-step-in 720ms cubic-bezier(.32, .08, .24, 1) forwards;
+  animation: wm-room-step-in 620ms cubic-bezier(.22, .61, .36, 1) forwards;
 }
 .game-shell[data-wardrobe-stage="active"] .scene-art-image {
-  transform: scale(1.94);
-  filter: blur(2px) brightness(.76);
+  transform: scale(1.88);
+  filter: blur(1.4px) brightness(.9);
 }
 .game-shell[data-wardrobe-stage="leaving"] .scene-art-image {
-  animation: wm-room-step-back 440ms cubic-bezier(.22, .61, .36, 1) forwards;
+  animation: wm-room-step-back 400ms cubic-bezier(.22, .61, .36, 1) forwards;
 }
 
 .wm-stage {
@@ -34,11 +34,11 @@
   transform-origin: 54% 52%;
 }
 .game-shell[data-wardrobe-stage="entering"] .wm-stage {
-  animation: wm-stage-step-in 720ms cubic-bezier(.22, .61, .36, 1) both;
+  animation: wm-stage-step-in 620ms cubic-bezier(.22, .61, .36, 1) both;
 }
 .game-shell[data-wardrobe-stage="leaving"] .wm-stage {
   pointer-events: none;
-  animation: wm-stage-step-back 440ms cubic-bezier(.22, .61, .36, 1) forwards;
+  animation: wm-stage-step-back 400ms cubic-bezier(.22, .61, .36, 1) forwards;
 }
 .wm-stage::after {
   content: "";
@@ -52,26 +52,24 @@
 }
 
 @keyframes wm-room-step-in {
-  0% { transform: scale(1) translateY(0); filter: blur(0) brightness(1); }
-  36% { transform: scale(1.26) translateY(.8%); filter: blur(.5px) brightness(.95); }
-  68% { transform: scale(1.62) translateY(-.4%); filter: blur(1.2px) brightness(.86); }
-  100% { transform: scale(1.94) translateY(0); filter: blur(2px) brightness(.76); }
+  0% { transform: scale(1); filter: blur(0) brightness(1); }
+  100% { transform: scale(1.88); filter: blur(1.4px) brightness(.9); }
 }
 
 @keyframes wm-room-step-back {
-  0% { transform: scale(1.75); filter: blur(1.5px) brightness(.82); }
+  0% { transform: scale(1.72); filter: blur(1.2px) brightness(.92); }
   100% { transform: scale(1); filter: blur(0) brightness(1); }
 }
 
 @keyframes wm-stage-step-in {
-  0%, 34% { opacity: 0; transform: scale(.92) translateY(1%); filter: brightness(.82); }
-  70% { opacity: .94; transform: scale(1.006) translateY(-.2%); filter: brightness(1); }
+  0% { opacity: 0; transform: scale(.94); filter: brightness(.92); }
+  20% { opacity: 0; transform: scale(.945); filter: brightness(.94); }
   100% { opacity: 1; transform: scale(1) translateY(0); filter: brightness(1); }
 }
 
 @keyframes wm-stage-step-back {
   0% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(.93); }
+  100% { opacity: 0; transform: scale(.945); }
 }
 
 @keyframes wm-candle-breathe {
@@ -118,8 +116,8 @@
 }
 
 .wm-recess {
-  background: #0b0907 url("/ui/wardrobe-recess.webp") center / cover no-repeat;
-  box-shadow: inset 0 0 32px 14px #050403;
+  background: #18100a url("/ui/wardrobe-recess.webp") center / cover no-repeat;
+  box-shadow: inset 0 0 18px 4px rgba(8, 5, 3, .55);
 }
 
 .wm-bronze-key {
@@ -153,7 +151,10 @@
 .wm-stage button.wm-bronze-key:focus-visible img { filter: brightness(1.08) contrast(1.08) drop-shadow(6px 11px 9px #040302f0) drop-shadow(0 0 7px #d7ab6660); }
 
 .wm-mirror-pane {
-  background: #171c1b;
+  background: transparent;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(210, 224, 218, .28);
   transition: transform 1100ms ease-in-out;
   will-change: transform;
 }

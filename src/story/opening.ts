@@ -208,7 +208,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
             ? "大厅依旧温暖，柜台后暂时没人。登记簿仍摊在桌上，仿佛一直在等下一行名字。"
             : "柜台后暂时没人。厨房的方向传来轻微的碗碟声，登记簿仍摊在桌上。"
         : "前台的灯还亮着。前台小姐把手里的纸页放回登记簿。",
-      ...(state.flags.firstNightSlept && state.breakfast === "unresolved" ? [state.flags.basementTruthSeen || state.flags.rescuedFromBasement ? "桌边还留着早饭。她轻声问你要不要吃一点。" : "“昨晚休息得好吗？要不要吃点早饭？”她问。"] : []),
+      ...(state.flags.firstNightSlept && state.breakfast === "unresolved" && !(state.flags.choseToStay && state.fusion >= 5) ? [state.flags.basementTruthSeen || state.flags.rescuedFromBasement ? "桌边还留着早饭。她轻声问你要不要吃一点。" : "“昨晚休息得好吗？要不要吃点早饭？”她问。"] : []),
     ] : [
       "你推开旅馆的门，把风雪留在身后。前台的桌子后面，挂着一幅很大的肖像画。",
       "“还有空房吗？”",
@@ -221,13 +221,13 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
       { id: "approach-empty-desk", text: "不知不觉走到柜台后", next: "emptyDesk", available: current => current.fusion >= 5 && current.flags.choseToStay },
       { id: "confront-basement", text: state.flags.emilyAdmittedHouse ? "继续追问地下室与旧村庄" : "问她地下室里究竟有什么", next: state.flags.emilyAdmittedHouse ? "truthHub" : "confrontationOpening", available: current => current.flags.basementTruthSeen },
       { id: "ask-rescue", text: "问她是谁把你从水里救上来", next: "rescueQuestion", available: current => current.flags.rescuedFromBasement && !current.flags.basementTruthSeen },
-      { id: "breakfast-offer", text: "回应早餐邀请", next: "breakfastOffer", available: current => current.flags.firstNightSlept && current.breakfast === "unresolved" },
+      { id: "breakfast-offer", text: "回应早餐邀请", next: "breakfastOffer", available: current => current.flags.firstNightSlept && current.breakfast === "unresolved" && !(current.flags.choseToStay && current.fusion >= 5) },
       { id: "look-registry", text: "翻看登记簿", next: "registry", apply: current => ({ ...current, flags: { ...current.flags, registrySeen: true, ownEntrySeen: true } }) },
       { id: "look-hall-portrait", text: "查看柜台后的肖像画", next: "hallPortrait", apply: current => ({ ...current, flags: { ...current.flags, hallPortraitSeen: true } }) },
       { id: "ground-hall", text: "沿一楼走廊看看", next: "groundHall", available: current => current.flags.firstNightSlept },
       { id: "search-desk", text: "趁前台没人，看看抽屉", next: "deskDrawer", available: current => current.flags.firstNightSlept && current.breakfast !== "unresolved" && !hasItem(current, "oldLedger"), apply: current => addItem(current, "oldLedger") },
       { id: "inspect-cabinet", text: "查看抽屉下方的锁柜", next: "cabinet", available: current => current.flags.firstNightSlept && current.breakfast !== "unresolved" },
-      { id: "return-room", text: "回到客房", next: state.flags.rescuedFromBasement ? "recoveryRoom" : state.flags.firstNightSlept ? "morningRoom" : "guestRoom", apply: current => current.flags.firstNightSlept ? current : { ...current, time: "night" } },
+      { id: "return-room", text: "沿楼梯上二楼走廊", next: "hallway", apply: current => current.flags.firstNightSlept ? current : { ...current, time: "night" } },
       { id: "leave-inn", text: "到旅馆外看看", next: "entrance" },
     ] : [
       { id: "start-check-in", text: "办理入住", next: "checkIn", apply: current => ({ ...current, flags: { ...current.flags, registrySeen: true } }) },
@@ -285,7 +285,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     paragraphs: ["你填好入住信息。前台小姐拿出一把铜钥匙，钥匙牌上写着房号。", "“楼梯在那边。”她说完，又垂眼看向登记簿。"],
     choices: [
       { id: "look-registry", text: "再看一眼登记簿", next: "registry", apply: current => ({ ...current, flags: { ...current.flags, registrySeen: true, ownEntrySeen: true } }) },
-      { id: "go-room", text: "拿着钥匙上楼", next: "guestRoom", apply: current => ({ ...current, time: "night" }) },
+      { id: "go-room", text: "拿着钥匙上楼", next: "hallway", apply: current => ({ ...current, time: "night" }) },
       { id: "back-reception", text: "留在前台", next: "reception" },
     ],
   }),
@@ -314,12 +314,12 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     location: "二楼 · 房外走廊", title: state.flags.firstNightSlept ? "白天的长廊" : "一排紧闭的门",
     paragraphs: state.flags.firstNightSlept
       ? ["白天再看，走廊似乎比昨夜更长。大部分房门仍紧闭着。", "隔壁那扇门依旧虚掩，门缝里露出一线灯光。"]
-      : ["走廊比想象中长。门一扇接着一扇，大多紧闭，墙上挂着保养得很好的肖像画。", "那阵挪动家具的声音停了。隔壁的一扇门却没有完全合拢。"],
+      : ["走廊比想象中长。门一扇接着一扇，大多紧闭，墙上挂着保养得很好的肖像画。", "远处安静下来，只有隔壁的一扇门没有完全合拢。"],
     choices: [
       { id: "neighbor-door", text: "走近虚掩的房门", next: "neighborDoor" },
       { id: "follow-night-sound", text: "沿楼梯寻找楼下的响动", next: "groundHall", available: current => current.time === "night" },
       { id: "go-reception", text: "沿楼梯下楼回前台", next: "reception", available: current => current.time === "morning" },
-      { id: "back-room", text: "回自己的房间", next: state.flags.firstNightSlept ? "morningRoom" : "guestRoom" },
+      { id: "back-room", text: "回自己的房间", next: state.flags.rescuedFromBasement ? "recoveryRoom" : state.flags.firstNightSlept ? "morningRoom" : "guestRoom" },
     ],
   }),
   neighborDoor: state => ({
@@ -365,7 +365,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
       : ["你醒来时，床头灯还亮着。昨晚的响动已经停了，窗外的雪却还在下。", "登记簿上那些空白的退房日期，忽然又浮现在你眼前。"],
     choices: [
       { id: "leave-room", text: "推门到走廊上", next: "hallway" },
-      { id: "rest-another-night", text: "结束白天，在客房安心睡一晚", next: "morningRoom", available: current => current.breakfast !== "unresolved", apply: current => ({ ...current, day: current.day + 1, time: "morning", fusion: Math.min(6, current.fusion + (current.flags.peacefulSleepUsed ? 0 : 1)), flags: { ...current.flags, peacefulSleepUsed: true } }) },
+      { id: "rest-another-night", text: "结束白天，在客房安心睡一晚", next: "morningRoom", available: current => current.breakfast !== "unresolved" || current.flags.peacefulSleepUsed, apply: current => ({ ...current, day: current.day + 1, time: "morning", breakfast: "unresolved", fusion: Math.min(6, current.fusion + (current.flags.peacefulSleepUsed ? 0 : 1)), flags: { ...current.flags, peacefulSleepUsed: true } }) },
     ],
   }),
   wardrobe: state => ({
@@ -418,14 +418,14 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     paragraphs: ["盘中是几段煎得金黄的香肠，旁边放着面包。", "香气很浓，却有一种你说不上来的甜味。", ...(state.flags.nightKitchenSeen ? ["你想起昨夜厨房案板上的半只野猪。"] : []), ...(state.flags.foodExamined ? ["切口处的肉色偏深，闻起来也不像你熟悉的猪肉。"] : [])],
     choices: [
       { id: "inspect-food", text: "仔细看看香肠", next: "breakfastInspect", apply: current => ({ ...current, flags: { ...current.flags, foodExamined: true } }) },
-      { id: "eat-breakfast", text: "把早餐吃下去", next: "breakfastResult", apply: current => ({ ...current, breakfast: "eaten", fusion: Math.min(6, current.fusion + 1) }) },
+      { id: "eat-breakfast", text: "把早餐吃下去", next: "breakfastResult", apply: current => ({ ...current, breakfast: "eaten", fusion: Math.min(6, current.fusion + (current.flags.breakfastEaten ? 0 : 1)), flags: { ...current.flags, breakfastEaten: true } }) },
       { id: "pretend-breakfast", text: "假装吃了，悄悄放下餐具", next: "breakfastResult", apply: current => ({ ...current, breakfast: "pretended" }) },
     ],
   }),
   breakfastInspect: state => ({
     location: "旅馆餐桌", title: "不熟悉的肉香",
     paragraphs: ["你拨开香肠外层，肉色比想象中更深。", "那股甜味混在热气里，盖过了本该有的猪肉气味。", ...(state.flags.nightKitchenSeen ? ["昨夜那半只野猪就摆在案板上。现在盘里的肉，却让你无法把两者对上。"] : [])],
-    choices: [{ id: "back-plate", text: "再看看盘子", next: "breakfastPlate" }, { id: "eat-breakfast", text: "还是把早餐吃下去", next: "breakfastResult", apply: current => ({ ...current, breakfast: "eaten", fusion: Math.min(6, current.fusion + 1) }) }, { id: "pretend-breakfast", text: "假装吃了", next: "breakfastResult", apply: current => ({ ...current, breakfast: "pretended" }) }],
+    choices: [{ id: "back-plate", text: "再看看盘子", next: "breakfastPlate" }, { id: "eat-breakfast", text: "还是把早餐吃下去", next: "breakfastResult", apply: current => ({ ...current, breakfast: "eaten", fusion: Math.min(6, current.fusion + (current.flags.breakfastEaten ? 0 : 1)), flags: { ...current.flags, breakfastEaten: true } }) }, { id: "pretend-breakfast", text: "假装吃了", next: "breakfastResult", apply: current => ({ ...current, breakfast: "pretended" }) }],
   }),
   breakfastResult: state => ({
     location: "旅馆餐桌", title: state.breakfast === "eaten" ? "留在胃里的暖意" : "没动的早餐",
@@ -630,7 +630,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
       { id: "ask-wedding", text: "问旧村庄的人后来怎样了", next: "weddingMemory" },
       { id: "ask-edward", text: "问爱德华如今在哪里", next: "edwardAnswer", available: current => current.flags.weddingStoryHeard || current.flags.doorplatesSeen },
       { id: "ask-identity", text: "问她还记得自己是谁吗", next: "identityAnswer" },
-      { id: "ask-kitchen", text: "问昨夜野猪和早餐为何对不上", next: "kitchenQuestion", available: current => !!current.flags.nightKitchenSeen && (current.breakfast === "eaten" || current.flags.foodExamined) },
+      { id: "ask-kitchen", text: "问昨夜野猪和早餐为何对不上", next: "kitchenQuestion", available: current => !!current.flags.nightKitchenSeen && (current.breakfast === "eaten" || !!current.flags.breakfastEaten || current.flags.foodExamined) },
       { id: "ask-banquet", text: "问宴会厅里通向门口的拖痕", next: "banquetQuestion", available: current => !!current.flags.banquetTableSeen },
       { id: "ask-inn", text: "问旅馆究竟是什么", next: "innNature", available: current => current.flags.weddingStoryHeard, apply: current => ({ ...current, flags: { ...current.flags, innNatureHeard: true } }) },
       { id: "ask-leave", text: "问自己怎样才能离开", next: "checkoutHint", available: current => current.flags.innNatureHeard, apply: current => ({ ...current, flags: { ...current.flags, checkoutHintSeen: true } }) },
@@ -639,7 +639,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
   }),
   kitchenQuestion: state => ({
     location: "旅馆前台", title: "昨夜与今晨",
-    paragraphs: ["你说起昨夜厨房里的半只野猪，又说早餐香肠的肉色。", ...(state.breakfast === "eaten" ? ["“我吃过。味道更像鹿肉。”"] : ["“我拨开看过，和案板上的肉不同。”"]), "艾米莉看向厨房门：“我昨晚做的就是香肠。”", "你问她用的究竟是什么肉。她张了张口，最后只是说：“你昨夜真的来过？”"],
+    paragraphs: ["你说起昨夜厨房里的半只野猪，又说早餐香肠的肉色。", ...(state.breakfast === "eaten" || state.flags.breakfastEaten ? ["“我吃过。味道更像鹿肉。”"] : ["“我拨开看过，和案板上的肉不同。”"]), "艾米莉看向厨房门：“我昨晚做的就是香肠。”", "你问她用的究竟是什么肉。她张了张口，最后只是说：“你昨夜真的来过？”"],
     choices: [{ id: "back-dialogue", text: "把这句话记下，继续问", next: "truthHub" }],
   }),
   banquetQuestion: state => ({

@@ -8,17 +8,37 @@
 /* Soft edges let the picture dissolve into its own blurred surroundings. */
 .scene-frame::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; box-shadow: inset 0 0 70px 24px #0a1115b0; }
 .scene-art-image, .scene-art-buffer { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; transition: filter 400ms ease; }
-.scene-art-buffer { z-index: 1; opacity: 0; transition: opacity 420ms ease; }
+.scene-art-buffer { z-index: 1; opacity: 0; transition: opacity 300ms ease-in-out; }
+.game-shell[data-transition="move"] .scene-art-buffer { transition-duration: 320ms; }
+.game-shell[data-transition="return"] .scene-art-buffer { transition-duration: 260ms; }
+.game-shell[data-transition="inspect"] .scene-art-buffer { transition-duration: 240ms; }
+.game-shell[data-transition="dialogue"] .scene-art-buffer { transition-duration: 200ms; }
+.game-shell[data-transition="ending"] .scene-art-buffer { transition-duration: 460ms; }
 .scene-art-buffer.is-visible { opacity: 1; }
+.scene-veil {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse 74% 76% at 50% 50%, rgba(6, 9, 13, .42), rgba(3, 5, 8, .76) 78%);
+  transition: opacity 220ms cubic-bezier(.4, 0, .2, 1);
+}
+.game-shell[data-transition="move"] .scene-veil.is-dimmed { transition-duration: 170ms; }
+.game-shell[data-transition="ending"] .scene-veil {
+  background: radial-gradient(ellipse 70% 72% at 50% 50%, rgba(4, 6, 9, .62), rgba(2, 4, 6, .92) 76%);
+  transition-duration: 360ms;
+}
+.scene-veil.is-dimmed { opacity: 1; }
 .scene-art-image[hidden], .scene-art-buffer[hidden] { display: none; }
 .game-shell[data-picture="missing"] .scene-frame { background: radial-gradient(ellipse, #22313a, #0a1115 75%); }
+@media (prefers-reduced-motion: reduce) {
+  .scene-veil, .scene-art-buffer { transition: none !important; }
+  .scene-veil { opacity: 0 !important; }
+}
 
 /* ---- HUD: diegetic floating curios & literary chapter stamp aligned to the painting ---- */
 .game-shell[data-view="story"] #app { position: absolute; inset: 0; z-index: 6; overflow: visible; pointer-events: none; }
 .scene-overlay { position: relative; height: 100%; }
 .scene-hud {
   position: absolute;
-  top: 0;
+  top: max(0px, calc((100dvh - 100vw / 1.5) / 2));
   left: 50%;
   right: auto;
   translate: -50% 0;
@@ -70,24 +90,100 @@
   opacity: .75;
   transform: translateY(-1px);
 }
-.scene-hud-actions {
-  position: relative;
+.top-tray-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex: 0 0 auto;
+  gap: 4px;
   padding: 0;
   border: 0;
   background: none;
   box-shadow: none;
   pointer-events: auto;
 }
-.scene-hud-actions::before {
-  content: "";
+.top-tray-sensor { position: absolute; inset: 0 0 auto; height: 20px; pointer-events: auto; }
+.top-tray-dock { position: absolute; top: 0; right: 2%; width: min(720px, 76%); clip-path: inset(0 -30px -160px); pointer-events: none; }
+.top-tray {
+  position: relative;
+  transform: translateY(-100%);
+  transition: transform 240ms cubic-bezier(.2, .85, .28, 1);
+  pointer-events: auto;
+  letter-spacing: .08em;
+}
+.top-tray.is-open { transform: translateY(0); }
+.top-tray-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 22px;
+  border: 1px solid #756247;
+  border-top: 0;
+  border-radius: 0 0 5px 5px;
+  background: repeating-linear-gradient(2deg, #6d4e3010 0 1px, transparent 1px 7px), linear-gradient(180deg, #211911, #302218 65%, #19130e);
+  box-shadow: inset 0 -3px 6px #0009, inset 0 -1px #b28a5145, 0 8px 18px #0008;
+}
+.top-tray-handle {
   position: absolute;
-  inset: -12px -22px -18px;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(closest-side, #04080b94, #04080b00);
+  top: 100%;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  max-width: calc(100% - 24px);
+  padding: 3px 12px;
+  border: 1px solid #8d754b80;
+  border-top: 0;
+  border-radius: 0 0 7px 7px;
+  background: linear-gradient(#30291f, #191813);
+  box-shadow: 0 3px 8px #0006, inset 0 -1px #b0986733;
+  color: #c2b293;
+  font: 12px var(--narration-font);
+  letter-spacing: .08em;
+  cursor: pointer;
+}
+.top-tray-handle img { width: 22px; height: 22px; object-fit: contain; }
+.top-tray-handle:focus-visible, .top-tray-slot:focus-visible { outline: 1px solid #d6b77e; outline-offset: 2px; }
+.top-tray-items { display: flex; flex: 1; min-width: 0; align-items: center; gap: 5px; }
+.top-tray-slot {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 46px;
+  max-width: 52px;
+  padding: 4px;
+  border: 1px solid #88704b35;
+  border-radius: 4px;
+  background: radial-gradient(ellipse, #090705b5, #17100b80);
+  box-shadow: inset 0 2px 5px #000a, 0 1px #92764726;
+  cursor: pointer;
+}
+.top-tray-slot img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 2px #000b); pointer-events: none; }
+.top-tray-slot[aria-pressed="true"] { border-color: #c39a61; box-shadow: inset 0 0 9px #bc8d3830, 0 0 5px #d8a75033; }
+.top-tray-slot-label { position: absolute; top: calc(100% + 5px); left: 50%; translate: -50% 0; padding: 2px 5px; border-radius: 2px; background: #16100cf2; color: #dfcfaf; font: 11px var(--narration-font); white-space: nowrap; opacity: 0; pointer-events: none; z-index: 1; }
+.top-tray-slot:first-child .top-tray-slot-label { left: 0; translate: none; }
+.top-tray-slot:hover .top-tray-slot-label, .top-tray-slot:focus-visible .top-tray-slot-label { opacity: 1; }
+.top-tray-empty { color: #b8a78a80; font-size: 12px; padding: 0 8px; }
+.top-tray-sep { align-self: stretch; width: 1px; background: linear-gradient(transparent, #8c714e88, transparent); }
+.held-item-cursor { position: fixed; width: 36px; height: 36px; object-fit: contain; z-index: 30; pointer-events: none; filter: drop-shadow(0 3px 4px #0009); }
+.held-item-cursor[hidden] { display: none; }
+.top-tray-toast { position: absolute; top: calc(100% + 38px); right: 12px; max-width: calc(100% - 24px); margin: 0; padding: 8px 12px; border-bottom: 1px solid #93774c55; background: #18130ee8; color: #d8c9af; font: 13px/1.6 var(--narration-font); opacity: 0; transition: opacity 240ms ease; pointer-events: none; }
+.top-tray-toast.is-visible { opacity: 1; }
+.game-shell[data-text-hidden] .held-item-cursor,
+.game-shell[data-well-stage] .held-item-cursor,
+.game-shell[data-wardrobe-stage] .held-item-cursor,
+.game-shell[data-cabinet-stage] .held-item-cursor,
+.game-shell[data-drawer-stage] .held-item-cursor,
+.game-shell[data-registry-stage] .held-item-cursor,
+.game-shell[data-ruin-pry] .held-item-cursor { display: none; }
+@media (hover: none) {
+  .held-item-cursor { display: none; }
+  .top-tray-handle { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-tray, .top-tray *, .held-item-cursor { transition: none !important; animation: none !important; }
+  .held-item-cursor { display: none; }
 }
 .hud-action {
   --curio-tilt: 0deg;
@@ -142,6 +238,17 @@
   transform: translateY(-1px) rotate(0deg) scale(1.05);
   filter: saturate(1.1) brightness(1.24) drop-shadow(0 4px 10px #000e) drop-shadow(0 0 14px #ffd98a66);
 }
+#audio-toggle { --curio-tilt: -5deg; }
+#audio-toggle .hud-action-svg { display: block; width: 100%; height: 100%; opacity: .84; transform: rotate(var(--curio-tilt)); filter: saturate(.92) brightness(.94) drop-shadow(0 5px 8px #020508e0); transition: opacity 220ms ease, filter 220ms ease, transform 240ms ease; }
+#audio-toggle:hover .hud-action-svg,
+#audio-toggle:focus-visible .hud-action-svg { opacity: 1; transform: translateY(-3px) rotate(0) scale(1.13); filter: brightness(1.1) drop-shadow(0 9px 15px #000e) drop-shadow(0 0 12px #ffd89b45); }
+#audio-toggle:active .hud-action-svg { transform: translateY(-1px) rotate(0) scale(1.05); }
+#audio-toggle[aria-pressed="true"] .hud-action-svg { opacity: .62; }
+#audio-toggle .audio-slash { display: none; }
+#audio-toggle[aria-pressed="true"] .audio-slash { display: block; }
+#audio-toggle[aria-pressed="true"] .audio-waves { display: none; }
+#audio-toggle .hud-action-label { left: auto; right: 0; translate: 0 -3px; }
+#audio-toggle:hover .hud-action-label, #audio-toggle:focus-visible .hud-action-label { translate: 0 0; }
 .hud-action:focus-visible {
   outline: 1px solid #e8c98a88;
   outline-offset: 3px;
@@ -216,6 +323,14 @@
 .hotspot:focus-visible { outline: none; }
 .is-discovering .hotspot::before { animation: hotspot-discover 1.6s ease-in-out; }
 @keyframes hotspot-discover { 0%, 100% { opacity: 0; } 45% { opacity: .7; } }
+.game-shell[data-holding-item]:not([data-text-hidden]) .hotspot:is([data-kind="object"], [data-kind="person"], [data-kind="exit"])::before,
+.game-shell[data-holding-item]:not([data-text-hidden]) .scene-edge::before { animation: held-item-glow 3.8s ease-in-out infinite; }
+.game-shell[data-holding-item]:not([data-text-hidden]) .scene-edge::before { background: radial-gradient(closest-side, #c8a16a77, #b58c4c24 60%, transparent); }
+.game-shell[data-holding-item]:not([data-text-hidden]) .hotspot:is(:hover, :focus-visible, [aria-expanded="true"])::before { animation: none; opacity: 1; }
+@keyframes held-item-glow { 0%, 100% { opacity: .34; } 50% { opacity: .68; } }
+@media (prefers-reduced-motion: reduce) {
+  .game-shell[data-holding-item]:not([data-text-hidden]) .hotspot:is([data-kind="object"], [data-kind="person"], [data-kind="exit"])::before, .game-shell[data-holding-item]:not([data-text-hidden]) .scene-edge::before { animation: none; opacity: .28; }
+}
 .hotspot-label { position: absolute; left: 50%; bottom: calc(100% + 2px); translate: -50% 4px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 200ms ease, translate 200ms ease;
   color: #fff6e4; font-family: var(--narration-font); font-size: 16px; letter-spacing: .12em; text-shadow: 0 1px 2px #000, 0 0 8px #000, 0 0 18px #000, 0 0 30px #000; }
 .hotspot-label[data-place="below"] { bottom: auto; top: calc(100% + 2px); translate: -50% -4px; }
@@ -235,7 +350,7 @@
 .scene-edges[data-side="right"] { right: clamp(16px, 2.4vw, 32px); align-items: flex-end; }
 .scene-frame:has(.scene-text[data-band="bottom"][data-slide="left"]) .scene-edges[data-side="left"] {
   bottom: auto;
-  top: clamp(64px, 9vh, 84px);
+  top: clamp(74px, 11vh, 96px);
 }
 .scene-edge { position: relative; isolation: isolate; pointer-events: auto; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; opacity: .82; transition: opacity 200ms ease, transform 220ms cubic-bezier(.2, .85, .28, 1); }
 .scene-edge::before { content: ""; position: absolute; inset: -8px; z-index: -1; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, #04080bc4, #04080b66 58%, #04080b00); transition: background 220ms ease; }
@@ -266,7 +381,7 @@
 .scene-menu-item:hover, .scene-menu-item:focus-visible { background: radial-gradient(closest-side, #debe8629, #debe860a 78%, transparent); color: #fff5df; outline: none; }
 
 /* ---- Narration floating over the scene ---- */
-.scene-text { position: absolute; z-index: 4; left: 50%; bottom: 7%; translate: -50% 0; width: min(34em, 76%); text-align: center; outline: none; pointer-events: auto; transition: opacity 300ms ease;
+.scene-text { position: absolute; z-index: 4; left: 50%; bottom: 7%; translate: -50% 0; width: min(34em, 76%); text-align: center; outline: none; pointer-events: none; transition: opacity 300ms ease;
   color: var(--narration-ink); font-family: var(--narration-font); letter-spacing: var(--narration-tracking); text-shadow: 0 1px 2px var(--narration-shadow), 0 0 12px var(--narration-shadow), 0 0 26px var(--narration-shadow); }
 /* A shadow under the words, not a box around them. */
 .scene-text::before { content: ""; position: absolute; z-index: -1; inset: -36px -90px; pointer-events: none; background: radial-gradient(closest-side, #04080bd9, #04080b99 50%, #04080b00); }
@@ -276,6 +391,7 @@
 .scene-text[data-slide="right"] { left: auto; right: 4%; translate: 0 0; }
 .scene-text-title { margin: 0 0 8px; font-size: 12px; letter-spacing: .4em; opacity: .66; }
 .scene-text-line { margin: 0; font-size: 17px; line-height: 1.95; }
+.scene-text[data-read="false"] .scene-text-line { pointer-events: auto; cursor: pointer; }
 .scene-text-line.is-entering { animation: scene-rise 560ms ease-out; }
 .scene-text-pager { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 6px; font-size: 12px; opacity: .72; pointer-events: auto; }
 .scene-text-pager[hidden] { display: none; }
@@ -330,11 +446,16 @@
   .scene-text::before { display: none; }
   .scene-text-line { font-size: 16px; line-height: 1.9; }
   .scene-option { font-size: 15px; }
-  /* Two tidy rows on narrow screens: chapter place above, floating curios right-aligned below. */
-  .scene-hud { left: 0; right: 0; translate: none; width: 100%; padding: 6px 12px 10px; background: linear-gradient(180deg, #05090cf2 68%, #05090c00); flex-wrap: wrap; row-gap: 2px; }
-  .scene-hud::before, .scene-hud-place::before, .scene-hud-actions::before { display: none; }
+  .scene-hud { top: max(68px, 15dvh); left: 0; right: 0; translate: none; width: 100%; padding: 6px 12px 10px; background: linear-gradient(180deg, #05090cf2 68%, #05090c00); flex-wrap: wrap; row-gap: 2px; }
+  .scene-hud::before, .scene-hud-place::before { display: none; }
   .scene-hud-place { flex: 1 0 100%; margin: 0; font-size: 11.5px; letter-spacing: .12em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .scene-hud-actions { width: auto; margin-left: auto; justify-content: flex-end; gap: 5px; }
+  .top-tray-dock { right: 0; width: 100%; }
+  .top-tray-content { flex-wrap: wrap; gap: 8px; padding: 10px 12px 20px; }
+  .top-tray-items { flex-basis: 100%; justify-content: center; }
+  .top-tray-slot { height: 44px; }
+  .top-tray-sep { display: none; }
+  .top-tray-actions { margin-left: auto; gap: 5px; }
+  .top-tray-actions .hud-action { width: 44px; height: 44px; }
   .hud-action { width: 36px; height: 36px; }
   .hud-action-badge { min-width: 14px; height: 14px; font-size: 9px; line-height: 12px; right: 0; bottom: 1px; }
   .hud-action-label { font-size: 10.5px; top: calc(100% + 2px); }

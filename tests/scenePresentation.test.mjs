@@ -77,7 +77,7 @@ test('真实门前到大厅调查及返回同属大厅空间，办理与画像�
 });
 
 test('同图动作和角色在场变化随真实可用选择更新，不显示未获得线索的追问', () => {
-  let state = follow(createGame(), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'leave-room', 'go-reception');
+  let state = follow(createGame(), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'sleep', 'leave-room', 'go-reception');
   assert.equal(actionGroup(state, 'start-check-in'), undefined);
   assert.equal(actionGroup(state, 'confront-basement'), undefined);
   assert.ok(actionGroup(state, 'breakfast-offer'));
@@ -97,6 +97,11 @@ test('共享choice id按节点表达返回语义，特写动作不误称空间�
   const base = createGame();
   assert.equal(actionGroup({ ...base, scene: 'registry' }, 'start-check-in').kind, 'object');
   assert.equal(actionGroup({ ...base, scene: 'reception' }, 'start-check-in').kind, 'person');
+  const handover = follow(base, 'approach', 'enter', 'start-check-in', 'finish-check-in');
+  const upstairs = actionGroup(handover, 'go-room');
+  assert.equal(upstairs.id, 'stairs');
+  assert.equal(upstairs.label, '楼梯 · 二楼走廊');
+  assert.equal(choose(handover, 'go-room').scene, 'hallway');
   // 每个客房只有一个房门动作，选中它就到走廊。
   for (const scene of ['guestRoom', 'nightNoise', 'morningRoom', 'recoveryRoom', 'lingeringNight']) {
     const state = { ...base, scene };

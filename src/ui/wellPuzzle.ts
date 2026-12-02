@@ -57,6 +57,8 @@ function rollerRadius(x: number): number {
 const U_AXIS = { x: -0.94, y: -0.225, z: 0.25 };
 const U_UP = { x: -0.225, y: 0.974, z: 0 };
 const U_FWD = { x: 0.24, y: 0.056, z: 0.969 };
+const TOP_BORE = { x: 0.5942, y: 0.1172 };
+const BOT_BORE = { x: 0.5349, y: 0.9250 };
 
 const OBSERVATIONS = [
   "湿麻绳正搭在平滑的横木滚筒右半段打滑。顺着木轴向左拨进中间刻出的凹槽里。",
@@ -346,6 +348,12 @@ export function openWellPuzzle(
 
   const ropeImg = new Image();
   ropeImg.src = ropeSrc;
+  const crankHubImg = new Image();
+  crankHubImg.src = "/ui/well-crank-hub.webp";
+  const crankArmImg = new Image();
+  crankArmImg.src = "/ui/well-crank-arm.webp";
+  const crankGripImg = new Image();
+  crankGripImg.src = "/ui/well-crank-grip.webp";
 
   let view = initial;
   let closed = false;
@@ -357,6 +365,7 @@ export function openWellPuzzle(
   let crankLiveProgress = 0;
   let bucketDisplayY = BUCKET_Y_STAGE[initial.stage]!;
   let wrapAnchorX = initial.stage >= 1 ? GROOVE_X : LOOSE_X;
+  let displayedWraps = [9, 8, 9, 11, 13, 13][initial.stage]!;
   let slipImpulse = 0;
   let tailSlipImpulse = 0;
   let animCrankRemain = 0;
@@ -521,12 +530,14 @@ export function openWellPuzzle(
 
     const stubLen = 22;
     const armLen = 76;
-    const gripLen = 64;
+    const gripLen = 66;
 
     const hub = { x: AXLE_X, y: AXLE_Y };
     const stub = { x: AXLE_X + stubLen * U_AXIS.x, y: AXLE_Y + stubLen * U_AXIS.y };
     const elbow = { x: stub.x + armLen * dirX, y: stub.y + armLen * dirY };
     const gripEnd = { x: elbow.x + gripLen * U_AXIS.x, y: elbow.y + gripLen * U_AXIS.y };
+    crankBtn.style.setProperty("--crank-x", `${Math.max(2, Math.min(98, (elbow.x + gripEnd.x) / 2 / W * 100))}%`);
+    crankBtn.style.setProperty("--crank-y", `${Math.max(3, Math.min(97, (elbow.y + gripEnd.y) / 2 / H * 100))}%`);
 
     // Cast dynamic ambient shadow onto snow fence / right timber post
     rollerCrankCtx.save();
@@ -543,91 +554,26 @@ export function openWellPuzzle(
     rollerCrankCtx.restore();
 
     const depthTint = 0.72 + 0.28 * ((dirZ + 1) * 0.5);
-    const ironHi = isMorning
-      ? `rgb(${Math.round(118 * depthTint)}, ${Math.round(112 * depthTint)}, ${Math.round(108 * depthTint)})`
-      : `rgb(${Math.round(92 * depthTint)}, ${Math.round(108 * depthTint)}, ${Math.round(132 * depthTint)})`;
-    const ironMid = isMorning
-      ? `rgb(${Math.round(52 * depthTint)}, ${Math.round(48 * depthTint)}, ${Math.round(46 * depthTint)})`
-      : `rgb(${Math.round(38 * depthTint)}, ${Math.round(46 * depthTint)}, ${Math.round(60 * depthTint)})`;
-    const ironRust = isMorning
-      ? `rgba(${Math.round(92 * depthTint)}, ${Math.round(58 * depthTint)}, ${Math.round(36 * depthTint)}, 0.42)`
-      : `rgba(${Math.round(54 * depthTint)}, ${Math.round(48 * depthTint)}, ${Math.round(56 * depthTint)}, 0.36)`;
     const ironDark = isMorning ? "#181513" : "#0e121a";
+    const spriteFilter = `brightness(${(isMorning ? 1 : .64) * depthTint}) saturate(${isMorning ? .86 : .5})`;
 
     const drawStub = (): void => {
       const ctx = rollerCrankCtx;
       ctx.save();
-
-      // 1. Bolted wrought-iron mounting flange plate recessed flush onto left post timber
-      ctx.fillStyle = ironDark;
-      ctx.beginPath();
-      ctx.ellipse(hub.x + 2, hub.y, 13.5, 22.5, -0.14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = ironMid;
-      ctx.beginPath();
-      ctx.ellipse(hub.x + 1.5, hub.y, 11.5, 20, -0.14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = ironHi;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      // Four small iron flange bolts securing bearing plate to oak post
-      for (const [bx, by] of [
-        [-2.5, -13.5],
-        [-3.5, 13.5],
-        [4.5, -9],
-        [3.5, 9],
-      ] as const) {
-        ctx.fillStyle = ironDark;
-        ctx.beginPath();
-        ctx.arc(hub.x + bx, hub.y + by, 2.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = ironHi;
-        ctx.beginPath();
-        ctx.arc(hub.x + bx - 0.6, hub.y + by - 0.6, 1.0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // 2. Stepped bearing collar boss
-      ctx.fillStyle = ironDark;
-      ctx.beginPath();
-      ctx.ellipse(hub.x - 1, hub.y, 8, 13.5, -0.14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = ironMid;
-      ctx.beginPath();
-      ctx.ellipse(hub.x - 1.5, hub.y, 6.5, 11.5, -0.14, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 3. Forged iron axle stub shaft projecting outward along U_AXIS
-      const sx = stub.x - hub.x;
-      const sy = stub.y - hub.y;
-      const sLen = Math.hypot(sx, sy) || 1;
-      const sAng = Math.atan2(sy, sx);
-      ctx.save();
       ctx.translate(hub.x, hub.y);
-      ctx.rotate(sAng);
-
-      const shaftGrad = ctx.createLinearGradient(0, -7, 0, 7);
-      shaftGrad.addColorStop(0, ironHi);
-      shaftGrad.addColorStop(0.35, ironMid);
-      shaftGrad.addColorStop(1, ironDark);
-      ctx.fillStyle = ironDark;
-      ctx.beginPath();
-      ctx.roundRect(-2, -7.2, sLen + 4, 14.4, 3.5);
-      ctx.fill();
-      ctx.fillStyle = shaftGrad;
-      ctx.beginPath();
-      ctx.roundRect(-1, -5.6, sLen + 2, 11.2, 2.8);
-      ctx.fill();
-      // Rust patina + keeper collar ring near outer crank seat
-      ctx.fillStyle = ironRust;
-      ctx.fillRect(sLen * 0.25, -4, sLen * 0.45, 8);
-      ctx.fillStyle = ironDark;
-      ctx.fillRect(sLen - 5, -7.5, 4.5, 15);
-      ctx.fillStyle = ironHi;
-      ctx.fillRect(sLen - 4.2, -5.5, 1.6, 5.5);
+      ctx.rotate(-.14);
+      ctx.filter = spriteFilter;
+      if (crankHubImg.complete && crankHubImg.naturalWidth > 0) {
+        ctx.drawImage(crankHubImg, -14, -23, 28, 46);
+      }
+      ctx.filter = "none";
       ctx.restore();
 
+      ctx.save();
+      ctx.translate(hub.x, hub.y);
+      ctx.rotate(Math.atan2(stub.y - hub.y, stub.x - hub.x));
+      ctx.fillStyle = ironDark;
+      ctx.fillRect(0, -5.5, Math.hypot(stub.x - hub.x, stub.y - hub.y), 11);
       ctx.restore();
     };
 
@@ -635,90 +581,34 @@ export function openWellPuzzle(
       const ctx = rollerCrankCtx;
       const dx = elbow.x - stub.x;
       const dy = elbow.y - stub.y;
-      const aLen = Math.hypot(dx, dy) || 1;
-      const aAng = Math.atan2(dy, dx);
-
+      const armProjLen = Math.max(14, Math.hypot(dx, dy));
+      const ang = Math.atan2(dy, dx) - Math.PI / 2;
+      const width = 22 + 6 * Math.min(1, armProjLen / armLen);
+      const sx = width / 90;
+      const boreDX = (BOT_BORE.x - TOP_BORE.x) * 90;
+      const boreDY = (BOT_BORE.y - TOP_BORE.y) * 320;
       ctx.save();
       ctx.translate(stub.x, stub.y);
-      ctx.rotate(aAng);
+      ctx.rotate(ang);
+      // 横向剪切抵消两孔原始偏心，使两孔同时落在投影轴线上。
+      ctx.transform(sx, 0, -boreDX * sx / boreDY, armProjLen / boreDY, 0, 0);
+      ctx.filter = spriteFilter;
+      if (crankArmImg.complete && crankArmImg.naturalWidth > 0) {
+        ctx.drawImage(crankArmImg, -TOP_BORE.x * 90, -TOP_BORE.y * 320, 90, 320);
+      }
+      ctx.filter = "none";
+      ctx.restore();
 
-      // Tapered blacksmith flat-bar crank arm polygon (9.2px hub half-width tapering to 6.2px elbow)
-      const h0 = 9.2;
-      const h1 = 6.2;
+      ctx.save();
       ctx.fillStyle = ironDark;
-      ctx.beginPath();
-      ctx.moveTo(0, -h0 - 1.5);
-      ctx.lineTo(aLen, -h1 - 1.4);
-      ctx.lineTo(aLen, h1 + 1.4);
-      ctx.lineTo(0, h0 + 1.5);
-      ctx.closePath();
-      ctx.fill();
-
-      const barGrad = ctx.createLinearGradient(0, -h0, 0, h0);
-      barGrad.addColorStop(0, ironHi);
-      barGrad.addColorStop(0.28, ironMid);
-      barGrad.addColorStop(0.76, ironDark);
-      barGrad.addColorStop(1, ironMid);
-      ctx.fillStyle = barGrad;
-      ctx.beginPath();
-      ctx.moveTo(0, -h0);
-      ctx.lineTo(aLen, -h1);
-      ctx.lineTo(aLen, h1);
-      ctx.lineTo(0, h0);
-      ctx.closePath();
-      ctx.fill();
-
-      // Subtle hammered iron fuller ridge & worn rust patina along bar face
-      ctx.strokeStyle = ironHi;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(8, -h0 * 0.56);
-      ctx.lineTo(aLen - 8, -h1 * 0.56);
-      ctx.stroke();
-
-      ctx.fillStyle = ironRust;
-      ctx.beginPath();
-      ctx.moveTo(aLen * 0.2, -3);
-      ctx.lineTo(aLen * 0.72, -2);
-      ctx.lineTo(aLen * 0.72, 3);
-      ctx.lineTo(aLen * 0.2, 4);
-      ctx.closePath();
-      ctx.fill();
-
-      // Square-forged axle hub boss & iron linchpin at x=0
-      ctx.fillStyle = ironDark;
-      ctx.beginPath();
-      ctx.arc(0, 0, 11.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = ironMid;
-      ctx.beginPath();
-      ctx.arc(0, 0, 9.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = ironHi;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-      ctx.fillStyle = ironDark;
-      ctx.beginPath();
-      ctx.roundRect(-4.2, -4.2, 8.4, 8.4, 1.4);
-      ctx.fill();
-      ctx.strokeStyle = ironHi;
-      ctx.lineWidth = 0.9;
-      ctx.stroke();
-
-      // Forged iron elbow shoulder collar at x=aLen
-      ctx.fillStyle = ironDark;
-      ctx.beginPath();
-      ctx.arc(aLen, 0, 8.8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = ironMid;
-      ctx.beginPath();
-      ctx.arc(aLen, 0, 7.1, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = ironHi;
-      ctx.beginPath();
-      ctx.arc(aLen - 1.4, -1.6, 2.4, 0, Math.PI * 2);
-      ctx.fill();
-
+      ctx.strokeStyle = isMorning ? "#756d61" : "#424c5c";
+      ctx.lineWidth = 1;
+      for (const [pin, radius] of [[stub, 4.2], [elbow, 3.4]] as const) {
+        ctx.beginPath();
+        ctx.arc(pin.x, pin.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
       ctx.restore();
     };
 
@@ -726,149 +616,18 @@ export function openWellPuzzle(
       const ctx = rollerCrankCtx;
       const dx = gripEnd.x - elbow.x;
       const dy = gripEnd.y - elbow.y;
-      const len = Math.hypot(dx, dy) || 1;
-      const ang = Math.atan2(dy, dx);
-
+      const len = Math.hypot(dx, dy);
       ctx.save();
       ctx.translate(elbow.x, elbow.y);
-      ctx.rotate(ang);
-
-      // Keep cylindrical lighting visually upward regardless of elbow->gripEnd rotation
-      const topSide = Math.cos(ang) >= 0 ? -1 : 1;
-
-      // 1. Stepped wrought-iron inner bolster ferrule (0..11px)
-      const ferGrad = ctx.createLinearGradient(0, 9 * topSide, 0, -9 * topSide);
-      ferGrad.addColorStop(0, ironHi);
-      ferGrad.addColorStop(0.45, ironMid);
-      ferGrad.addColorStop(1, ironDark);
-      ctx.fillStyle = ironDark;
-      ctx.beginPath();
-      ctx.roundRect(-2, -9.2, 13.5, 18.4, 3.2);
-      ctx.fill();
-      ctx.fillStyle = ferGrad;
-      ctx.beginPath();
-      ctx.roundRect(-0.5, -7.8, 11.5, 15.6, 2.4);
-      ctx.fill();
-      // Raised iron bolster rib ring
-      ctx.fillStyle = ironDark;
-      ctx.fillRect(8.5, -8.8, 2.8, 17.6);
-      ctx.fillStyle = ironHi;
-      ctx.fillRect(9.0, topSide < 0 ? -7.2 : 1.5, 1.5, 5.5);
-
-      // 2. Lathe-turned contoured 1860s oak handle barrel (x: 11 .. len-8)
-      const wStart = 10.5;
-      const wEnd = Math.max(wStart + 18, len - 8.5);
-      const wMid = (wStart + wEnd) * 0.5;
-
-      const buildWoodPath = (): void => {
-        ctx.beginPath();
-        ctx.moveTo(wStart, -6.5);
-        ctx.bezierCurveTo(
-          wStart + (wEnd - wStart) * 0.25,
-          -10.3,
-          wStart + (wEnd - wStart) * 0.72,
-          -10.5,
-          wEnd,
-          -6.8,
-        );
-        ctx.lineTo(wEnd, 6.8);
-        ctx.bezierCurveTo(
-          wStart + (wEnd - wStart) * 0.72,
-          10.5,
-          wStart + (wEnd - wStart) * 0.25,
-          10.3,
-          wStart,
-          6.5,
-        );
-        ctx.closePath();
-      };
-
-      // Subtle dark outline framing the contoured oak handle
-      ctx.lineWidth = 2.6;
-      ctx.strokeStyle = isMorning ? "#1e150e" : "#0b0f16";
-      buildWoodPath();
-      ctx.stroke();
-
-      // Cylindrical 3D wood gradient + underside snow-bounce rim
-      const woodGrad = ctx.createLinearGradient(0, 10.5 * topSide, 0, -10.5 * topSide);
-      if (isMorning) {
-        woodGrad.addColorStop(0, `rgb(${Math.round(168 * depthTint)}, ${Math.round(136 * depthTint)}, ${Math.round(102 * depthTint)})`);
-        woodGrad.addColorStop(0.24, `rgb(${Math.round(134 * depthTint)}, ${Math.round(101 * depthTint)}, ${Math.round(70 * depthTint)})`);
-        woodGrad.addColorStop(0.62, `rgb(${Math.round(76 * depthTint)}, ${Math.round(54 * depthTint)}, ${Math.round(37 * depthTint)})`);
-        woodGrad.addColorStop(0.88, "#291c12");
-        woodGrad.addColorStop(1, `rgb(${Math.round(74 * depthTint)}, ${Math.round(72 * depthTint)}, ${Math.round(76 * depthTint)})`);
-      } else {
-        woodGrad.addColorStop(0, `rgb(${Math.round(112 * depthTint)}, ${Math.round(128 * depthTint)}, ${Math.round(150 * depthTint)})`);
-        woodGrad.addColorStop(0.26, `rgb(${Math.round(78 * depthTint)}, ${Math.round(88 * depthTint)}, ${Math.round(104 * depthTint)})`);
-        woodGrad.addColorStop(0.64, `rgb(${Math.round(42 * depthTint)}, ${Math.round(49 * depthTint)}, ${Math.round(60 * depthTint)})`);
-        woodGrad.addColorStop(0.9, "#11161f");
-        woodGrad.addColorStop(1, `rgb(${Math.round(46 * depthTint)}, ${Math.round(58 * depthTint)}, ${Math.round(76 * depthTint)})`);
+      ctx.rotate(Math.atan2(dy, dx));
+      ctx.filter = spriteFilter;
+      if (crankGripImg.complete && crankGripImg.naturalWidth > 0) {
+        for (let strip = 0; strip < 8; strip += 1) {
+          const height = 24 - strip * .3;
+          ctx.drawImage(crankGripImg, strip * 30, 0, 30, 86, strip * len / 8, -height / 2, len / 8, height);
+        }
       }
-
-      ctx.save();
-      buildWoodPath();
-      ctx.clip();
-      ctx.fillStyle = woodGrad;
-      ctx.fillRect(wStart - 1, -12, wEnd - wStart + 2, 24);
-
-      // Longitudinal weathered oak wood-grain streaks + hand-worn palm polish highlight
-      ctx.strokeStyle = isMorning ? "rgba(28, 17, 9, 0.42)" : "rgba(8, 12, 18, 0.48)";
-      ctx.lineWidth = 0.9;
-      for (const gy of [-5.2, -2.1, 1.4, 4.6]) {
-        ctx.beginPath();
-        ctx.moveTo(wStart + 2, gy);
-        ctx.quadraticCurveTo(wMid, gy * 1.32, wEnd - 2, gy * 0.96);
-        ctx.stroke();
-      }
-      // Subtle specular worn patina along palm crest
-      ctx.fillStyle = isMorning ? "rgba(232, 208, 178, 0.22)" : "rgba(176, 206, 238, 0.18)";
-      ctx.beginPath();
-      ctx.ellipse(wMid, 4.8 * topSide, (wEnd - wStart) * 0.34, 2.3, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Lathe-turned recessed decorative collar grooves near each ferrule
-      ctx.strokeStyle = isMorning ? "rgba(20, 12, 6, 0.65)" : "rgba(6, 10, 16, 0.72)";
-      ctx.lineWidth = 1.4;
-      for (const gx of [wStart + 4.5, wEnd - 4.5]) {
-        ctx.beginPath();
-        ctx.moveTo(gx, -10);
-        ctx.lineTo(gx, 10);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // 3. Outer wrought-iron ferrule ring, brushed end washer & domed center peened rivet
-      ctx.fillStyle = ironDark;
-      ctx.beginPath();
-      ctx.roundRect(wEnd - 1, -8.0, 9.5, 16.0, 2.5);
-      ctx.fill();
-      ctx.fillStyle = ferGrad;
-      ctx.beginPath();
-      ctx.roundRect(wEnd, -6.6, 7.2, 13.2, 1.8);
-      ctx.fill();
-
-      ctx.fillStyle = ironDark;
-      ctx.beginPath();
-      ctx.ellipse(len, 0, 5.2, 8.2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = ironMid;
-      ctx.beginPath();
-      ctx.ellipse(len, 0, 4.0, 6.7, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = ironHi;
-      ctx.lineWidth = 0.9;
-      ctx.stroke();
-
-      // Peened center rivet tip
-      ctx.fillStyle = ironDark;
-      ctx.beginPath();
-      ctx.arc(len + 0.4, 0, 2.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = ironHi;
-      ctx.beginPath();
-      ctx.arc(len - 0.3, 1.0 * topSide, 1.2, 0, Math.PI * 2);
-      ctx.fill();
-
+      ctx.filter = "none";
       ctx.restore();
     };
 
@@ -966,16 +725,23 @@ export function openWellPuzzle(
     backRopeCtx.clearRect(0, 0, W, H);
     ropeCtx.clearRect(0, 0, W, H);
 
-    const baseWraps = view.stage >= 4 ? 8 : view.stage === 3 ? 5 : view.stage === 2 ? 2 : 1;
-    const liveWrapsFloat =
-      view.stage >= 2 && view.stage <= 3 ? baseWraps + crankLiveProgress * 3.0 : baseWraps;
-    const wrapCount = Math.max(1, Math.ceil(liveWrapsFloat));
-    const coilPitch = 14.5;
+    const baseCoils = 7;
+    const settledWraps = [9, 8, 9, 11, 13, 13][view.stage]!;
+    const liveWrapsFloat = settledWraps + (view.stage >= 2 && view.stage <= 3 ? crankLiveProgress * 2 : 0);
+    displayedWraps += (liveWrapsFloat - displayedWraps) * Math.min(1, dt * 10);
+    const wrapCount = Math.ceil(displayedWraps);
+    const coilPitch = 15;
+    const baseStartX = GROOVE_X - 72;
+    const baseEndX = GROOVE_X + 42;
+    const seatedWrapX = baseEndX + coilPitch;
+    const looseCoilX = seatedWrapX + (wrapAnchorX - GROOVE_X) * (LOOSE_X - seatedWrapX) / (LOOSE_X - GROOVE_X);
 
     for (let i = 0; i < wrapCount; i += 1) {
-      const wx = wrapAnchorX + i * coilPitch;
-      if (wx > 596) break;
-      const alphaScale = i === wrapCount - 1 && liveWrapsFloat % 1 > 0.01 ? liveWrapsFloat % 1 : 1;
+      const wx = i < baseCoils
+        ? baseStartX + i * (baseEndX - baseStartX) / (baseCoils - 1)
+        : looseCoilX + (i - baseCoils) * coilPitch;
+      if (wx > 612) break;
+      const alphaScale = Math.min(1, displayedWraps - i);
       const r = rollerRadius(wx) * (Math.abs(wx - GROOVE_X) < 12 ? 0.94 : 1.0);
       const cy = rollerCenterY(wx);
       const topY = cy - r;
@@ -1033,8 +799,7 @@ export function openWellPuzzle(
     }
 
     // Active hanging rope descending from rightmost active coil to oak bucket bail
-    const lastCoilIdx = Math.min(wrapCount - 1, 7);
-    const activeDropX = Math.min(DROP_X + 24, wrapAnchorX + lastCoilIdx * coilPitch * 0.85);
+    const activeDropX = looseCoilX + Math.max(0, displayedWraps - baseCoils - 1) * coilPitch + 2;
     const dropTopY = rollerCenterY(activeDropX) + rollerRadius(activeDropX) - 2;
     const bucketBailX = DROP_X + Math.sin((swayDeg * Math.PI) / 180) * 14;
     const bucketBailY = (bucketDisplayY / 100) * H - 114;
@@ -1081,6 +846,10 @@ export function openWellPuzzle(
       dt,
     );
     strokePhotorealRopePath(ropeCtx, tailNodes, ropeImg, isMorning, 12.6, -fiberPhase, 0.34);
+    ropeBtn.style.setProperty("--rope-x", `${(hangNodes[4]!.x * .85 + wrapAnchorX * .15) / W * 100}%`);
+    ropeBtn.style.setProperty("--rope-y", `${hangNodes[4]!.y / H * 100}%`);
+    gripBtn.style.setProperty("--grip-x", `${tailNodes[5]!.x / W * 100}%`);
+    gripBtn.style.setProperty("--grip-y", `${tailNodes[5]!.y / H * 100}%`);
 
     if (view.stage >= 3 && bucketBailY > 0 && bucketBailY < H) {
       ropeCtx.save();

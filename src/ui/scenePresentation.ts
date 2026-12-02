@@ -44,7 +44,7 @@ const receptionReturn = toward("left", exit("reception-return", "回到柜台前
 const frontDesk = group("front-desk", "前台小姐", "person", ["start-check-in", "confront-basement", "ask-rescue", "breakfast-offer"], 23, 39, 11, 20);
 const ledger = object("registry", "登记簿", ["look-registry", "open-registry"], 23, 53, 15, 6);
 const portrait = object("hall-portrait", "柜台后的肖像", ["look-hall-portrait"], 16, 15, 13, 24);
-const stairs = exit("stairs", "楼梯 · 你的客房", ["return-room", "go-room"], 59, 52, 14, 28);
+const stairs = exit("stairs", "楼梯 · 二楼走廊", ["return-room", "go-room"], 59, 52, 14, 28);
 const groundRoute = exit("ground-hall", "一楼走廊", ["ground-hall"], 84, 52, 12, 30);
 const outdoors = exit("outside", "旅馆外", ["leave-inn", "go-outside"], 52, 92, 28, 11);
 const drawer = object("desk-drawer", "柜台抽屉", ["search-desk"], 30, 63, 14, 7);
@@ -69,7 +69,7 @@ const kitchenSide = exit("kitchen-side", "宴会厅侧门", ["peek-banquet-door"
 const kitchenExitDoor = exit("kitchen-exit-door", "厨房门 · 一楼走廊", ["leave-night-kitchen", "back-ground-hall"], 95.5, 56, 8, 52);
 const banquetReturn = toward("left", exit("banquet-return", "回到长桌旁", ["back-banquet"]));
 const banquetExit = exit("banquet-exit", "双开门 · 一楼走廊", ["back-banquet-door"], 4.5, 56, 8, 54);
-const followWall = exit("follow-wall", "沿墙继续寻找", ["follow-wall"], 60, 47, 14, 22);
+const followWall = toward("right", exit("follow-wall", "沿墙继续寻找", ["follow-wall"]));
 const passageReturn = exit("passage-return", "沿水道返回", ["back-passage"], 18, 44, 16, 24);
 const fleshReturn = toward("left", exit("flesh-return", "回到水道深处", ["back-flesh"]));
 const talk = (ids: string[]) => group("front-desk", "继续交谈", "person", ids, 24, 43);
@@ -136,7 +136,7 @@ const definitions: Record<SceneId, PresentationDefinition> = {
     exit("own-room", "你的客房", ["back-room"], 48, 49, 10, 44)),
   neighborDoor: frame("upstairs-hall", "detail", neighborDoor, hallwayReturn),
   neighborRoom: frame("neighbor-room", "environment", water, wardrobe, neighborRoomExit),
-  neighborWater: frame("neighbor-room", "detail", water, neighborReturn),
+  neighborWater: frame("neighbor-room", "detail", object("water", "床头半杯水", ["drink-neighbor-water"], 49.5, 45, 24, 46), neighborReturn),
   neighborWaterAfterDrink: frame("neighbor-room", "detail", neighborReturn),
   wardrobe: frame("neighbor-room", "detail", wardrobe, neighborReturn),
   wardrobeUntangled: frame("neighbor-room", "detail", wardrobe, neighborReturn),
@@ -146,12 +146,12 @@ const definitions: Record<SceneId, PresentationDefinition> = {
   breakfastResult: frame("reception", "decision", exit("reception-return", "回到前台", ["back-reception"], 25, 48, 18, 20), groundRoute, outdoors),
   groundHall: frame("ground-hall", "environment", kitchenDoor, banquetDoor, basementDoor,
     exit("upstairs", "二楼走廊", ["back-hallway"], 64, 48, 12, 22),
-    exit("reception-return", "回到前台", ["back-reception"], 34, 88, 22, 13)),
+    exit("reception-return", "回到前台", ["back-reception"], 42, 89, 28, 13)),
   nightKitchen: frame("kitchen", "environment", kitchenPerson, kitchenSide, kitchenExitDoor),
   nightKitchenTalk: frame("kitchen", "dialogue", kitchenPerson, kitchenExitDoor),
   nightKitchenMeat: frame("kitchen", "dialogue", kitchenExitDoor),
   kitchenThreshold: frame("kitchen", "environment", kitchenSide, kitchenExitDoor),
-  banquetDoor: frame("ground-hall", "detail", banquetDoor, kitchenDoor, exit("ground-return", "退回一楼走廊", ["back-ground-hall"])),
+  banquetDoor: frame("ground-hall", "detail", banquetDoor, toward("left", exit("kitchen-door", "退回厨房", ["back-night-kitchen"])), exit("ground-return", "退回一楼走廊", ["back-ground-hall"])),
   banquetHall: frame("banquet", "environment",
     object("banquet-table", "杯印与椅脚拖痕", ["inspect-banquet-table"], 48, 57, 28, 20),
     object("banquet-listen", "空厅中的回声", ["listen-banquet"], 60, 38, 12, 14),
@@ -159,10 +159,10 @@ const definitions: Record<SceneId, PresentationDefinition> = {
   banquetTable: frame("banquet", "detail", banquetReturn),
   banquetEcho: frame("banquet", "dialogue", banquetReturn, banquetExit),
   basementDoor: frame("ground-hall", "detail", basementDoor, exit("ground-return", "回到一楼走廊", ["back-ground-hall"])),
-  basementStairs: frame("basement-entry", "environment", exit("descend", "台阶尽头", ["descend"], 24, 79, 22, 16), exit("upstairs", "地下室门前", ["back-basement-door"], 14, 12, 9, 16)),
+  basementStairs: frame("basement-entry", "environment", exit("descend", "台阶尽头", ["descend"], 34, 79, 28, 18), exit("upstairs", "地下室门前", ["back-basement-door"], 20, 14, 12, 18)),
   basementShore: frame("basement-entry", "environment", exit("passage", "积水通道", ["wade"], 60, 47, 14, 22), exit("upstairs", "沿台阶返回", ["back-basement-stairs"], 14, 46, 16, 38)),
   // The shared passage picture does not depict the drain opening: keep it a textual action.
-  floodedPassage: frame("basement-passage", "environment", object("drain-hole", "圆形孔洞", ["look-hole"]), followWall, exit("shore", "退回水边", ["back-shore"], 24, 79, 22, 16)),
+  floodedPassage: frame("basement-passage", "environment", object("drain-hole", "圆形孔洞", ["look-hole"]), exit("follow-wall", "沿墙继续寻找", ["follow-wall"], 58, 48, 16, 22), exit("shore", "退回水边", ["back-shore"], 46, 86, 28, 13)),
   drainHole: frame("basement-passage", "detail", decision("jump", "洞口前的决定", ["jump"]), followWall, toward("left", exit("passage-return", "退回水道", ["back-passage"]))),
   fleshCorridor: frame("basement-flesh", "environment",
     object("pillar", "倒塌的石柱", ["inspect-pillar"], 76, 70, 22, 16),
@@ -205,7 +205,7 @@ export function presentationForScene(state: GameState, scene: Scene, art: SceneA
     const current: SceneActionGroup = { ...display, ...(display.anchor ? { anchor: { ...display.anchor } } : {}),
       ...(display.area ? { area: { ...display.area } } : {}), choices };
     // A valid question may coexist with the empty-desk artwork. Do not put a person marker on air.
-    if (current.id === "front-desk" && art.src === "/scenes/reception.webp") {
+    if (current.id === "front-desk" && (art.src === "/scenes/reception.webp" || art.src === "/scenes/reception-morning.webp")) {
       delete current.anchor;
       delete current.area;
       current.label = "柜台前交谈";

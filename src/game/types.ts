@@ -47,6 +47,7 @@ export interface GameState {
     banquetTableSeen?: boolean;
     banquetEchoHeard?: boolean;
     basementVoiceHeard?: boolean;
+    breakfastEaten?: boolean;
   };
 }
 

@@ -1,0 +1,62 @@
+.game-shell[data-cabinet-stage] { --rc-anchor: 30% 75%; }
+.game-shell[data-drawer-stage] { --rc-anchor: 30% 63%; }
+.game-shell:is([data-cabinet-stage], [data-drawer-stage]) .scene-frame { overflow: hidden; }
+.game-shell:is([data-cabinet-stage], [data-drawer-stage]) :is(.scene-hotspots, .scene-text, .scene-edges, .scene-hud) { display: none !important; }
+.game-shell:is([data-cabinet-stage], [data-drawer-stage]) .scene-art-image { transform-origin: var(--rc-anchor); }
+.game-shell:is([data-cabinet-stage="entering"], [data-drawer-stage="entering"]) .scene-art-image { animation: rc-room-in 580ms cubic-bezier(.22, .61, .36, 1) forwards; }
+.game-shell:is([data-cabinet-stage="active"], [data-drawer-stage="active"]) .scene-art-image { transform: scale(1.9); filter: blur(1.4px) brightness(.9); }
+.game-shell:is([data-cabinet-stage="leaving"], [data-drawer-stage="leaving"]) .scene-art-image { animation: rc-room-out 380ms cubic-bezier(.22, .61, .36, 1) forwards; }
+.reception-stage { position: absolute; inset: 0; z-index: 5; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none; }
+.game-shell:is([data-cabinet-stage="entering"], [data-drawer-stage="entering"]) .reception-stage { animation: rc-stage-in 580ms cubic-bezier(.22, .61, .36, 1) both; }
+.game-shell:is([data-cabinet-stage="leaving"], [data-drawer-stage="leaving"]) .reception-stage { animation: rc-stage-out 380ms cubic-bezier(.22, .61, .36, 1) forwards; pointer-events: none; }
+.rc-contents, .rc-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rc-bg { object-fit: cover; pointer-events: none; }
+.rc-open-bg { opacity: 0; transition: opacity 480ms ease; }
+.rc-cabinet[data-lock="open"] .rc-open-bg { opacity: 1; }
+.reception-stage button[hidden] { display: none; }
+.rc-back { position: absolute; left: 2.5%; bottom: 3%; z-index: 5; }
+.rc-whisper { position: absolute; bottom: 2.5%; left: 15%; width: 70%; margin: 0; color: #dfcfb4; font: clamp(11px, 1.1vw, 16px)/1.8 var(--narration-font); letter-spacing: .12em; text-align: center; text-shadow: 0 1px 3px #000, 0 0 10px #000, 0 0 22px #000; pointer-events: none; z-index: 4; }
+.rc-lock { position: absolute; left: 50%; top: 50.3%; width: 14%; height: 24%; translate: -50% -50%; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; }
+.rc-lock:focus-visible { outline: 1px solid #b99b6a66; outline-offset: 3px; border-radius: 45%; }
+.rc-lock::before { content: ""; position: absolute; inset: 18%; opacity: 0; border-radius: 50%; background: radial-gradient(ellipse, #f1c77725, transparent 70%); }
+.rc-lock:hover::before, .rc-lock:focus-visible::before { opacity: 1; }
+.rc-key { position: absolute; left: 50%; bottom: 50%; height: 80%; width: auto; opacity: 0; translate: -50% 0; transform: translateY(16px) scale(1.12); transform-origin: 50% 100%; pointer-events: none; filter: brightness(.83) drop-shadow(4px 5px 4px #000b); transition: opacity 240ms ease, transform 360ms linear; }
+.rc-cabinet:is([data-lock="inserted"], [data-lock="turning"]) .rc-key { opacity: 1; transform: rotate(var(--key-turn, 0deg)); }
+.rc-object { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; }
+.rc-object img { display: block; width: 100%; height: auto; pointer-events: none; filter: brightness(.8) drop-shadow(3px 6px 5px #000b); transition: filter 240ms ease; }
+.rc-object:disabled { cursor: default; }
+.rc-object:focus-visible { outline: none; }
+.rc-object:not(:disabled):is(:hover, :focus-visible) img { filter: brightness(1.06) drop-shadow(0 0 8px #cba46475) drop-shadow(3px 6px 5px #000b); }
+.rc-photo { left: 31%; top: 53.5%; width: 13%; translate: -50% -50%; transform: rotate(-9deg); visibility: hidden; clip-path: inset(68% 0 0); transition: top 420ms ease, clip-path 420ms ease; }
+.rc-cabinet[data-lock="open"] .rc-photo { visibility: visible; }
+.rc-clothes { position: absolute; left: 30.5%; top: 47%; width: 26%; height: 18%; translate: -50% -50%; border: 0; padding: 0; background: url("/ui/cabinet-open.webp") 23.64865% 46.34146% / 384.61538% 555.55556%; cursor: pointer; transform-origin: 45% 15%; }
+.rc-clothes:focus-visible { outline: none; filter: brightness(1.12); }
+.rc-clothes:hover { filter: brightness(1.08); }
+.rc-cabinet.is-uncovered .rc-clothes { animation: rc-cloth-lift 560ms ease both; pointer-events: none; }
+.rc-cabinet.is-uncovered .rc-photo { top: 61%; clip-path: inset(0); }
+.rc-cabinet.is-rattling .rc-bg:not(.rc-open-bg) { animation: rc-rattle 240ms ease; }
+.rc-ledger { left: 49%; top: 52%; width: 30%; translate: -50% -50%; transform: rotate(-5deg); }
+.rc-paper { position: absolute; width: 25%; height: 40%; padding: 0; border: 0; border-radius: 1% 3% 2% 1%; background: radial-gradient(ellipse at 12% 80%, #75512e55, transparent 43%), repeating-linear-gradient(7deg, #77582c08 0 1px, transparent 1px 4px), linear-gradient(125deg, #c9b180, #b69c6c 52%, #d5bc8d); box-shadow: 4px 8px 9px #0009, inset 0 0 12px #73533066; cursor: grab; touch-action: none; transition: left 460ms cubic-bezier(.22, .61, .36, 1), top 460ms ease, transform 460ms ease; }
+.rc-paper::before { content: ""; position: absolute; inset: 16% 15%; opacity: .16; background: repeating-linear-gradient(176deg, transparent 0 14px, #554329 15px 16px, transparent 17px 22px); clip-path: polygon(0 0, 81% 0, 94% 20%, 73% 30%, 98% 48%, 67% 60%, 89% 82%, 55% 100%, 0 100%); }
+.rc-paper::after { content: ""; position: absolute; inset: 0; background: linear-gradient(83deg, transparent 48%, #5d442427 49%, #ead7ae35 50%, transparent 52%); pointer-events: none; }
+.rc-paper-left { left: 29%; top: 29%; transform: rotate(-12deg); }
+.rc-paper-right { left: 46%; top: 34%; transform: rotate(9deg); }
+.rc-paper:focus-visible { outline: 1px solid #dac195; outline-offset: 4px; }
+.rc-paper:active { cursor: grabbing; }
+.rc-paper-left.is-moved { left: 5%; top: 31%; transform: rotate(-27deg); }
+.rc-paper-right.is-moved { left: 74%; top: 27%; transform: rotate(24deg); }
+.rc-paper.is-moved { pointer-events: none; }
+@keyframes rc-room-in { from { transform: scale(1); filter: blur(0) brightness(1); } to { transform: scale(1.9); filter: blur(1.4px) brightness(.9); } }
+@keyframes rc-room-out { from { transform: scale(1.9); filter: blur(1.4px) brightness(.9); } to { transform: scale(1); filter: blur(0) brightness(1); } }
+@keyframes rc-stage-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+@keyframes rc-stage-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.94); } }
+@keyframes rc-rattle { 0%, 100% { transform: translateX(0); } 25%, 75% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
+@keyframes rc-cloth-lift { 0%, 100% { transform: rotate(0); } 45% { transform: translate(-2%, -5%) rotate(-3deg); } }
+@media (max-width: 700px) {
+  .rc-whisper { left: 18%; width: 78%; bottom: 2%; font-size: 11px; letter-spacing: .04em; line-height: 1.5; }
+  .rc-back { left: 2%; bottom: 2%; width: 36px; height: 36px; }
+  .rc-back .scene-edge-label { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reception-stage, .reception-stage *, .game-shell:is([data-cabinet-stage], [data-drawer-stage]) .scene-art-image { animation: none !important; transition: none !important; }
+}

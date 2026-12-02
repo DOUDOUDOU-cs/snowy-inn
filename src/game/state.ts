@@ -17,7 +17,7 @@ export function createGame(): GameState {
       checkoutHintSeen: false, checkedOut: false,
       neighborWaterSeen: false, neighborWaterDrank: false,
       nightKitchenSeen: false, nightKitchenSpoken: false,
-      banquetTableSeen: false, banquetEchoHeard: false, basementVoiceHeard: false,
+      banquetTableSeen: false, banquetEchoHeard: false, basementVoiceHeard: false, breakfastEaten: false,
     },
   };
 }
@@ -44,7 +44,7 @@ export function knownClues(state: GameState): string[] {
     : "隔壁空房床头有半杯水，杯沿干净，屋里始终没见到人。水是什么时候放在那里的，还不清楚。");
   if (state.flags.nightKitchenSeen) clues.push("第一夜，前台小姐在厨房处理半只野猪，案板和绞肉机旁都是要做香肠的肉。");
   if (state.flags.foodExamined) clues.push("早餐盘里是香肠，肉的颜色和气味有些陌生。");
-  if (state.flags.nightKitchenSeen && state.breakfast === "eaten") clues.push("早餐香肠的口感像鹿肉，与你昨夜在厨房看见的野猪对不上。");
+  if (state.flags.nightKitchenSeen && (state.breakfast === "eaten" || state.flags.breakfastEaten)) clues.push("早餐香肠的口感像鹿肉，与你昨夜在厨房看见的野猪对不上。");
   if (state.flags.banquetTableSeen) clues.push("旧宴会厅的长桌积着灰，通往门口的椅脚拖痕却较新；席间曾发生什么仍无法确定。");
   if (state.flags.banquetEchoHeard) clues.push("旧宴会厅里响过杯盏和断续说话声，转身后桌边仍空无一人。");
   if (hasItem(state, "oldLedger")) clues.push("旧账本记载，厨房曾为一场婚庆准备蛋糕、猪肉香肠和啤酒。");

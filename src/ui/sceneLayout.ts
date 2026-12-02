@@ -59,7 +59,7 @@ function coveredArea(spots: readonly Hotspot[], band: TextBand, slide: TextSlide
     const spotY1 = (spot.y + spot.h / 2) / 100;
     const w = Math.min(x1, spotX1) - Math.max(x0, spotX0);
     const h = Math.min(y.bottom, spotY1) - Math.max(y.top, spotY0);
-    if (w > 0 && h > 0) area += w * h;
+    if (w > 0 && h > 0) area += (w * h) / Math.max(1e-6, (spotX1 - spotX0) * (spotY1 - spotY0));
   }
   return area;
 }

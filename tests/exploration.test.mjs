@@ -203,11 +203,13 @@ test('直接办理入住也能发现登记簿异常，钥匙不会重复领取',
   assert.ok(getScene(state).paragraphs.some(text => text.includes('退房栏')));
   state = ['finish-check-in', 'back-reception', 'return-room'].reduce(choose, state);
   assert.equal(state.inventory.filter(item => item === 'roomKey').length, 1);
+  assert.equal(state.scene, 'hallway');
+  state = choose(state, 'back-room');
   assert.equal(state.scene, 'guestRoom');
 });
 
 test('第一夜调查隔壁再入睡，清晨可重访登记簿和旅馆外', () => {
-  let state = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'investigate', 'neighbor-door', 'enter-neighbor');
+  let state = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'neighbor-door', 'enter-neighbor');
   assert.equal(state.flags.neighborRoomSeen, true);
   assert.ok(knownClues(state).some(text => text.includes('隔壁房门')));
   state = ['back-hallway', 'back-room', 'lie-down', 'sleep'].reduce(choose, state);
@@ -222,7 +224,7 @@ test('第一夜调查隔壁再入睡，清晨可重访登记簿和旅馆外', ()
 });
 
 test('旅馆过夜也能让前一天投井的戒指在井绳处得到反馈', () => {
-  let state = ['approach', 'road-to-inn', 'well', 'drop-ring', 'leave-well', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'leave-room', 'go-reception', 'leave-inn', 'well'].reduce(choose, findRing());
+  let state = ['approach', 'road-to-inn', 'well', 'drop-ring', 'leave-well', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'sleep', 'leave-room', 'go-reception', 'leave-inn', 'well'].reduce(choose, findRing());
   assert.equal(state.flags.emilySawRing, false);
   assert.equal(state.day, 2);
   assert.ok(getScene(state).choices.some(choice => choice.id === 'pull-rope'));
@@ -231,13 +233,15 @@ test('旅馆过夜也能让前一天投井的戒指在井绳处得到反馈', ()
 });
 
 test('清晨抵达后经前台回客房，第一夜仍从当晚开始', () => {
-  const state = route('walk', 'walk', 'walk', 'wait-morning', 'approach', 'road-to-inn', 'enter', 'start-check-in', 'finish-check-in', 'back-reception', 'return-room');
+  let state = route('walk', 'walk', 'walk', 'wait-morning', 'approach', 'road-to-inn', 'enter', 'start-check-in', 'finish-check-in', 'back-reception', 'return-room');
   assert.equal(state.day, 2);
   assert.equal(state.time, 'night');
+  assert.equal(state.scene, 'hallway');
+  state = choose(state, 'back-room');
   assert.equal(state.scene, 'guestRoom');
 });
 
-const afterFirstNight = () => route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'leave-room', 'go-reception');
+const afterFirstNight = () => route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'sleep', 'leave-room', 'go-reception');
 function solveWardrobe(state) {
   const dials = normalizeWardrobeDials(state);
   const b = TARGET_WARDROBE_DIALS.map((target, i) => (target - dials[i] + SYMBOL_COUNT) % SYMBOL_COUNT);
@@ -262,6 +266,12 @@ test('吃早餐只增加一次内部融合值，之后仍能查看登记簿', ()
   state = choose(state, 'look-registry');
   assert.equal(state.flags.ownEntrySeen, true);
   assert.equal(state.fusion, 1);
+  // 再睡一晚进入第三天清晨后重新提供早饭，重复吃下不再重复叠加融合值。
+  state = ['back-reception', 'return-room', 'back-room', 'rest-another-night', 'leave-room', 'go-reception'].reduce(choose, state);
+  assert.equal(state.breakfast, 'unresolved');
+  assert.equal(getScene(state).choices.some(choice => choice.id === 'breakfast-offer'), true);
+  state = ['breakfast-offer', 'accept-breakfast', 'eat-breakfast'].reduce(choose, state);
+  assert.equal(state.fusion, 2);
 });
 
 test('婉拒或假装吃下早餐均不融合，柜台抽屉可取得一次旧账本', () => {
@@ -287,7 +297,7 @@ test('第一夜后的走廊和厨房门口可安全折返，探索不推进时�
 });
 
 test('隔壁衣柜白天才可搜寻，古铜色钥匙只取得一次', () => {
-  let night = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'investigate', 'neighbor-door', 'enter-neighbor');
+  let night = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'neighbor-door', 'enter-neighbor');
   assert.equal(getScene(night).choices.some(choice => choice.id === 'search-wardrobe'), false);
   night = ['back-hallway', 'back-room', 'lie-down', 'sleep', 'leave-room', 'neighbor-door', 'enter-neighbor', 'search-wardrobe'].reduce(choose, night);
   assert.deepEqual(night.inventory, ['roomKey']);
@@ -306,7 +316,7 @@ test('古铜色钥匙开前台锁柜，合影与画像的关联取决于已知�
   let state = afterFirstNight();
   state = ['breakfast-offer', 'decline-breakfast', 'back-reception', 'inspect-cabinet'].reduce(choose, state);
   assert.equal(getScene(state).choices.some(choice => choice.id === 'unlock-cabinet'), false);
-  state = ['back-reception', 'return-room', 'leave-room', 'neighbor-door', 'enter-neighbor', 'search-wardrobe'].reduce(choose, state);
+  state = ['back-reception', 'return-room', 'neighbor-door', 'enter-neighbor', 'search-wardrobe'].reduce(choose, state);
   state = solveWardrobe(state);
   state = ['untangle-wardrobe', 'take-bronze-key', 'back-neighbor', 'back-hallway', 'back-room', 'leave-room', 'go-reception', 'inspect-cabinet', 'unlock-cabinet'].reduce(choose, state);
   assert.equal(state.inventory.filter(item => item === 'adultPhoto').length, 1);
@@ -321,7 +331,7 @@ test('银白色钥匙可开启地下室并到达水边，无钥匙时只能折�
   let locked = ['ground-hall', 'basement-door'].reduce(choose, morning);
   assert.equal(getScene(locked).choices.some(choice => choice.id === 'unlock-basement'), false);
   assert.equal(choose(locked, 'unlock-basement'), locked);
-  let state = ['approach', 'road-to-inn', 'well', 'drop-ring', 'leave-well', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'leave-room', 'go-reception', 'ground-hall', 'basement-door'].reduce(choose, findRing());
+  let state = ['approach', 'road-to-inn', 'well', 'drop-ring', 'leave-well', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'sleep', 'leave-room', 'go-reception', 'ground-hall', 'basement-door'].reduce(choose, findRing());
   assert.equal(getScene(state).choices.some(choice => choice.id === 'unlock-basement'), false);
   state = ['back-ground-hall', 'back-reception', 'leave-inn', 'well', ...liftSilverKey, 'leave-well', 'enter', 'ground-hall', 'basement-door', 'unlock-basement', 'descend'].reduce(choose, state);
   assert.equal(state.scene, 'basementShore');
@@ -331,7 +341,7 @@ test('银白色钥匙可开启地下室并到达水边，无钥匙时只能折�
 });
 
 test('清晨投井可通过后续过夜等到银钥匙，安心睡眠只增加一次融合', () => {
-  let state = ['wait-morning', 'approach', 'road-to-inn', 'well', 'drop-ring', 'leave-well', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'leave-room', 'go-reception', 'breakfast-offer', 'decline-breakfast', 'back-reception', 'return-room'].reduce(choose, findRing());
+  let state = ['wait-morning', 'approach', 'road-to-inn', 'well', 'drop-ring', 'leave-well', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'sleep', 'leave-room', 'go-reception', 'breakfast-offer', 'decline-breakfast', 'back-reception', 'return-room', 'back-room'].reduce(choose, findRing());
   assert.equal(state.day, 3);
   assert.equal(state.ringDroppedOnDay, 2);
   state = choose(state, 'rest-another-night');
@@ -347,7 +357,7 @@ test('清晨投井可通过后续过夜等到银钥匙，安心睡眠只增加�
 function atBasementShore(emilySawRing) {
   let state = findRing();
   const beforeDrop = emilySawRing ? ['approach', 'road-to-inn', 'enter', 'leave-inn', 'well'] : ['approach', 'road-to-inn', 'well'];
-  state = [...beforeDrop, 'drop-ring', 'leave-well', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'sleep', 'leave-room', 'go-reception', 'leave-inn', 'well', ...liftSilverKey, 'leave-well', 'enter', 'ground-hall', 'basement-door', 'unlock-basement', 'descend'].reduce(choose, state);
+  state = [...beforeDrop, 'drop-ring', 'leave-well', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'sleep', 'leave-room', 'go-reception', 'leave-inn', 'well', ...liftSilverKey, 'leave-well', 'enter', 'ground-hall', 'basement-door', 'unlock-basement', 'descend'].reduce(choose, state);
   assert.equal(state.scene, 'basementShore');
   assert.equal(state.flags.emilySawRing, emilySawRing);
   assert.equal(state.inventory.includes('ring'), false);
@@ -390,6 +400,10 @@ test('前台曾见戒指即可在水下获救，即使戒指已投入井中', ()
   state = ['leave-room', 'go-reception'].reduce(choose, state);
   assert.ok(getScene(state).choices.some(choice => choice.id === 'ask-rescue'));
   assert.equal(getScene(state).paragraphs.some(text => text.includes('你手里的戒指')), false);
+  state = follow(state, 'return-room');
+  assert.equal(state.scene, 'hallway');
+  state = follow(state, 'back-room');
+  assert.equal(state.scene, 'recoveryRoom');
 });
 
 test('救援后的融合变化不超过上限，跳洞前可沿原路返回', () => {
@@ -450,7 +464,7 @@ test('融合程度较高时仍能退房，只改变文字感受', () => {
 
 function atDeepRecovery() {
   let state = atBasementShore(true);
-  state = follow(state, 'back-basement-stairs', 'back-basement-door', 'back-ground-hall', 'back-reception', 'breakfast-offer', 'accept-breakfast', 'eat-breakfast', 'back-reception', 'return-room', 'rest-another-night');
+  state = follow(state, 'back-basement-stairs', 'back-basement-door', 'back-ground-hall', 'back-reception', 'breakfast-offer', 'accept-breakfast', 'eat-breakfast', 'back-reception', 'return-room', 'back-room', 'rest-another-night');
   assert.equal(state.fusion, 2);
   state = follow(state, 'leave-room', 'go-reception', 'ground-hall', 'basement-door', 'enter-basement', 'descend', 'wade', 'look-hole', 'jump', 'seek-air', 'wake');
   assert.equal(state.scene, 'recoveryRoom');
@@ -519,7 +533,7 @@ test('见过多次外观变化后可一次决定继续赶路，不必反复点�
 });
 
 test('隔壁房间的水可观察并喝一次，水井与地下室保留感官呼应', () => {
-  let state = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'investigate', 'neighbor-door', 'enter-neighbor');
+  let state = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'neighbor-door', 'enter-neighbor');
   assert.ok(getScene(state).paragraphs.join('').includes('没有看见人'));
   state = follow(state, 'inspect-neighbor-water');
   assert.equal(state.flags.neighborWaterSeen, true);
@@ -534,7 +548,7 @@ test('隔壁房间的水可观察并喝一次，水井与地下室保留感官�
 });
 
 test('第一夜可循声进入原设计厨房，早餐与野猪形成矛盾', () => {
-  let state = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'investigate', 'follow-night-sound', 'kitchen-threshold');
+  let state = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'investigate', 'follow-night-sound', 'kitchen-threshold');
   assert.equal(state.scene, 'nightKitchen');
   assert.ok(getScene(state).paragraphs.join('').includes('半只剥了皮的野猪'));
   state = follow(state, 'greet-night-kitchen', 'ask-night-meat', 'leave-night-kitchen', 'back-hallway', 'back-room', 'lie-down', 'sleep', 'leave-room', 'go-reception', 'breakfast-offer', 'accept-breakfast', 'inspect-food', 'eat-breakfast');
@@ -546,7 +560,7 @@ test('第一夜可循声进入原设计厨房，早餐与野猪形成矛盾', ()
 });
 
 test('旧宴会厅位于厨房旁，夜间只能观察，白天可调查并提出矛盾', () => {
-  let state = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'lie-down', 'investigate', 'follow-night-sound', 'banquet-door');
+  let state = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'investigate', 'follow-night-sound', 'banquet-door');
   assert.equal(getScene(state).choices.some(choice => choice.id === 'enter-banquet'), false);
   state = follow(state, 'back-night-kitchen', 'peek-banquet-door');
   assert.equal(state.scene, 'banquetDoor');
