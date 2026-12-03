@@ -6,10 +6,35 @@ import { choose, getScene } from '../src/game/engine.ts';
 import { artForScene } from '../src/ui/sceneArt.ts';
 import { presentationForScene } from '../src/ui/scenePresentation.ts';
 import { solvedCordOrder } from '../src/game/cordPuzzle.ts';
-import { TARGET_WARDROBE_DIALS } from '../src/game/wardrobeMirror.ts';
+import { TARGET_WARDROBE_DIALS, MIRROR_WORLD_DIALS } from '../src/game/wardrobeMirror.ts';
 
 const present = state => presentationForScene(state, getScene(state), artForScene(state));
 const actionGroup = (state, id) => present(state).groups.find(group => group.choices.some(choice => choice.id === id));
+
+test('镜门、门楔与跨时便条解锁后仍有明确行动入口和返回路径', () => {
+  const base = createGame();
+  const profiles = [
+    { ...base, scene: 'wardrobe', inventory: ['bronzeKey'], wardrobeDials: [...MIRROR_WORLD_DIALS] },
+    { ...base, scene: 'mirrorLloydBox', lloydBoxDials: [0, 3, 1, 2] },
+    { ...base, scene: 'mirrorLobbyDoor', inventory: ['doorWedge'], flags: { ...base.flags, edwardReasonHeard: true } },
+    { ...base, scene: 'mirrorEdwardRoom', inventory: ['doorWedge'], flags: { ...base.flags, edwardMirrorMet: true } },
+    { ...base, scene: 'hallway', time: 'morning', flags: { ...base.flags, firstNightSlept: true, edwardNoteHidden: true } },
+    { ...base, scene: 'truthHub', inventory: ['samTally', 'edwardNote'] },
+  ];
+  for (const state of profiles) {
+    const groups = present(state).groups;
+    assert.deepEqual(groups.flatMap(group => group.choices.map(choice => choice.id)).sort(),
+      getScene(state).choices.map(choice => choice.id).sort(), state.scene);
+    assert.ok(!groups.some(group => group.id.startsWith('context-')), state.scene);
+  }
+  assert.equal(actionGroup(profiles[0], 'enter-mirror').id, 'wardrobe');
+  assert.equal(actionGroup(profiles[1], 'take-door-wedge').id, 'lloyd-box');
+  assert.equal(actionGroup(profiles[2], 'back-mirror-lobby').edge, 'left');
+  const note = actionGroup(profiles[4], 'take-hallway-note');
+  const neighbor = actionGroup(profiles[4], 'neighbor-door');
+  assert.ok(Math.abs(note.anchor.x - neighbor.anchor.x) > (note.area.w + neighbor.area.w) / 2,
+    '204 门缝和隔壁房门点击范围应分开');
+});
 function follow(state, ...ids) {
   return ids.reduce((current, id) => {
     assert.ok(actionGroup(current, id), `${current.scene}: ${id} 无呈现入口`);
@@ -134,7 +159,7 @@ test('衣柜暗镜解开前后与旧状态缺省字段不漏行动，也不提�
   delete legacySolved.wardrobeDials;
   assert.equal(actionGroup(legacySolved, 'untangle-wardrobe').id, 'wardrobe');
   const taken = { ...solved, inventory: ['bronzeKey'] };
-  assert.deepEqual(present(taken).groups.flatMap(group => group.choices.map(choice => choice.id)), ['back-neighbor']);
+  assert.deepEqual(present(taken).groups.flatMap(group => group.choices.map(choice => choice.id)), ['open-mirror-stage', 'back-neighbor']);
   const legacy = createGame();
   delete legacy.cordOrder;
   delete legacy.wardrobeDials;
@@ -225,4 +250,20 @@ test('全部环境探索使用各自物件或出口，特写与结局模式不�
     assert.equal(present({ ...base, scene }).mode, 'ending');
     assert.deepEqual(present({ ...base, scene }).groups, []);
   }
+});
+
+
+test('镜中大厅连通二楼、婚宴内厅和正门，宴会厅只通回大厅', () => {
+  const lobby = { ...createGame(), scene: 'mirrorLobby' };
+  for (const [choiceId, destination] of [
+    ['return-mirror-hallway', 'mirrorHallway'],
+    ['to-mirror-banquet', 'mirrorBanquet'],
+    ['inspect-lobby-door', 'mirrorLobbyDoor'],
+  ]) assert.equal(follow(lobby, choiceId).scene, destination);
+  const banquet = follow(lobby, 'to-mirror-banquet');
+  assert.deepEqual(present(banquet).groups.flatMap(group => group.choices.map(choice => choice.id)), ['return-mirror-lobby']);
+  assert.equal(follow(banquet, 'return-mirror-lobby').scene, 'mirrorLobby');
+  const door = follow(lobby, 'inspect-lobby-door');
+  assert.equal(actionGroup(door, 'wedge-and-escape'), undefined);
+  assert.equal(follow(door, 'back-mirror-lobby').scene, 'mirrorLobby');
 });

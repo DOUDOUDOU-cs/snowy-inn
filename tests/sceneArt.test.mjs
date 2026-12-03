@@ -245,6 +245,45 @@ function routeFrom(start, ...choices) {
   return follow(start, ...choices);
 }
 
+test('镜中邻房不随现实昼夜换图，离镜后恢复现实房间并保留清晨对质光照', () => {
+  for (const time of ['night', 'morning']) {
+    const base = createGame();
+    const mirror = { ...base, scene: 'mirrorNeighbor', time,
+      flags: { ...base.flags, firstNightSlept: time === 'morning' } };
+    assert.equal(artForScene(mirror).src, '/scenes/neighbor-room.webp');
+    const returned = follow(mirror, 'leave-mirror');
+    assert.equal(returned.time, time);
+    assert.equal(artForScene(returned).src, time === 'night' ? '/scenes/neighbor-room-night.webp' : '/scenes/neighbor-room.webp');
+    for (const scene of ['emilySamQuestion', 'emilyEdwardNightQuestion']) {
+      assert.equal(artForScene({ ...returned, scene }).src,
+        time === 'morning' ? '/scenes/reception-attended-morning.webp' : '/scenes/reception-attended.webp');
+    }
+  }
+});
+
+test('大厅正门仅二谈后近看时打开，退回大厅即恢复闭门且现实昼夜不改变镜中图源', () => {
+  for (const time of ['night', 'morning']) {
+    const base = { ...createGame(), scene: 'mirrorLobby', time };
+    for (const reason of [false, undefined]) {
+      const closed = { ...base, flags: { ...base.flags } };
+      if (reason === undefined) delete closed.flags.edwardReasonHeard;
+      else closed.flags.edwardReasonHeard = reason;
+      assert.equal(artForScene(closed).src, '/scenes/mirror-lobby.webp');
+      assert.equal(artForScene(follow(closed, 'inspect-lobby-door')).src, '/scenes/mirror-lobby.webp');
+    }
+    const briefed = { ...base, flags: { ...base.flags, edwardReasonHeard: true } };
+    assert.equal(artForScene(briefed).src, '/scenes/mirror-lobby.webp');
+    const opened = follow(briefed, 'inspect-lobby-door');
+    const openArt = artForScene(opened);
+    assert.equal(openArt.src, '/scenes/mirror-lobby-open.webp');
+    assert.ok(existsSync(join(process.cwd(), 'public', openArt.src.slice(1))));
+    const returned = follow(opened, 'back-mirror-lobby');
+    assert.equal(returned.flags.edwardReasonHeard, true);
+    assert.equal(artForScene(returned).src, '/scenes/mirror-lobby.webp');
+    assert.equal(artForScene(follow(returned, 'to-mirror-banquet')).src, '/scenes/mirror-banquet-night.webp');
+  }
+});
+
 test('图片读取无副作用，所有状态变体都只引用离线素材', () => {
   const start = createGame();
   for (const scene of Object.keys(openingScenes)) {

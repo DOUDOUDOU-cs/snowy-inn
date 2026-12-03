@@ -2,19 +2,22 @@ import { getScene } from "./game/engine";
 import { knownClues } from "./game/state";
 import type { GameState, ItemId } from "./game/types";
 import { items } from "./story/items";
-import { openRecordStore, startJourney, recordChoice, recordItemInspection, recordWardrobeDial, saveManualSlot, loadManualSlot, replayCheckpoint } from "./game/records";
+import { openRecordStore, startJourney, recordChoice, recordItemInspection, recordWardrobeDial, recordMirrorRecessClue, recordLloydBoxTurn, saveManualSlot, loadManualSlot, replayCheckpoint } from "./game/records";
 import type { GameRecords, JourneyRecord } from "./game/records";
 import { normalizeWardrobeDials } from "./game/wardrobeMirror";
+import { normalizeLloydBoxDials } from "./game/lloydBox";
 import { mountRuinsRingStage, type RuinPryHandle, type RuinPrySnapshot } from "./ui/ruinsBeamsPuzzle";
 import { openWardrobeMirror, type WardrobeStageHandle } from "./ui/wardrobeMirror";
+import { openLloydBoxStage, type LloydBoxStageHandle } from "./ui/lloydBox";
 import { openReceptionCabinet, openReceptionDrawer, type CabinetStageHandle, type DrawerStageHandle } from "./ui/receptionCabinet";
 import { openRegistryBook, type RegistryStageHandle } from "./ui/registryBook";
 import { BASEMENT_LANTERN_SCENES, mountBasementLantern, type BasementLanternHandle } from "./ui/basementLantern";
 import { mountSceneAtmosphere, type AtmosphereHandle } from "./ui/sceneAtmosphere";
+import { mountMirrorCrowdMotion, type CrowdMotionHandle } from "./ui/mirrorCrowdMotion";
 import { mountSceneSensory, type SensoryHandle } from "./ui/sceneSensory";
 import { mountBanquetTableLayer, type BanquetTableHandle } from "./ui/banquetTable";
 import { createAmbientAudio, type AudioZone } from "./ui/ambientAudio";
-import { artForScene, type SceneTone } from "./ui/sceneArt";
+import { artForScene, MIRROR_REALM_SCENES, type SceneTone } from "./ui/sceneArt";
 import { presentationForScene } from "./ui/scenePresentation";
 import { createSceneView, type SceneTransition } from "./ui/sceneView";
 import { itemArt } from "./ui/itemArt";
@@ -47,11 +50,13 @@ let readingMark: { key: string; page: number } | undefined;
 let activeRuinStage: RuinPryHandle | null = null;
 let activeWellStage: WellStageHandle | null = null;
 let activeWardrobeStage: WardrobeStageHandle | null = null;
+let activeLloydStage: LloydBoxStageHandle | null = null;
 let activeCabinetStage: CabinetStageHandle | null = null;
 let activeDrawerStage: DrawerStageHandle | null = null;
 let activeRegistryStage: RegistryStageHandle | null = null;
 let activeBasementLantern: BasementLanternHandle | null = null;
 let activeAtmosphere: AtmosphereHandle | null = null;
+let activeCrowdMotion: CrowdMotionHandle | null = null;
 let activeSensory: SensoryHandle | null = null;
 let activeBanquetTable: BanquetTableHandle | null = null;
 let ruinPryMemory: { journeyId: string; snapshot: RuinPrySnapshot } | null = null;
@@ -95,6 +100,8 @@ function beginView(view: "story" | "system" | "title"): number {
   activeWellStage = null;
   activeWardrobeStage?.destroy();
   activeWardrobeStage = null;
+  activeLloydStage?.destroy();
+  activeLloydStage = null;
   activeCabinetStage?.destroy();
   activeCabinetStage = null;
   activeDrawerStage?.destroy();
@@ -105,6 +112,8 @@ function beginView(view: "story" | "system" | "title"): number {
   activeBasementLantern = null;
   activeAtmosphere?.destroy();
   activeAtmosphere = null;
+  activeCrowdMotion?.destroy();
+  activeCrowdMotion = null;
   activeSensory?.destroy();
   activeSensory = null;
   activeBanquetTable?.destroy();
@@ -138,6 +147,7 @@ function updateScenery(state: GameState | null): void {
   const art = artForScene(state);
   scenery!.dataset.age = state?.scene === "escape" ? "gone" : String(art.age);
   shell.dataset.tone = art.tone;
+  shell.dataset.realm = state && MIRROR_REALM_SCENES.has(state.scene) ? "mirror" : "real";
   // Story views swap the picture themselves once it has loaded.
   if (shell.dataset.view !== "story") stage.setStill(art);
 }
@@ -145,6 +155,7 @@ function updateScenery(state: GameState | null): void {
 function audioZoneFor(state: GameState, tone: SceneTone): AudioZone {
   if (["underwater", "underwaterRescue", "drownedEnding"].includes(state.scene)) return "underwater";
   if (BASEMENT_LANTERN_SCENES.has(state.scene)) return "basement";
+  if (MIRROR_REALM_SCENES.has(state.scene)) return "mirror";
   if (tone === "frost") return "wind";
   if (tone === "ember") return "kitchen";
   if (tone === "stone") return "corridor";
@@ -308,8 +319,12 @@ function renderStory(): void {
       </header>
       <img class="held-item-cursor" alt="" hidden />
     </section>`;
-  app.querySelector<HTMLElement>(".scene-hud-time")!.textContent = snapshot.day === 1 && snapshot.time === "night"
-    ? "雪夜" : `第 ${snapshot.day} 天 · ${snapshot.time === "night" ? "夜" : "晨"}`;
+  app.querySelector<HTMLElement>(".scene-hud-time")!.textContent = snapshot.scene === "mirrorEscapeEnding"
+    ? "1682 年 · 冬"
+    : MIRROR_REALM_SCENES.has(snapshot.scene)
+      ? "镜中 · 婚宴雪夜"
+      : snapshot.day === 1 && snapshot.time === "night"
+        ? "雪夜" : `第 ${snapshot.day} 天 · ${snapshot.time === "night" ? "夜" : "晨"}`;
   app.querySelector<HTMLElement>(".scene-hud-location")!.textContent = scene.location;
   app.querySelector<HTMLElement>("h1")!.textContent = scene.title;
   const hudActions: ReadonlyArray<{ id: string; label: string; aria: string; art: string; title?: string }> = [
@@ -503,7 +518,7 @@ function renderStory(): void {
   }, { signal: trayEvents.signal });
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || heldItem === null || document.querySelector("dialog[open], .scene-menu")
-      || activeRuinStage || activeWellStage || activeWardrobeStage || activeCabinetStage || activeDrawerStage || activeRegistryStage) return;
+      || activeRuinStage || activeWellStage || activeWardrobeStage || activeLloydStage || activeCabinetStage || activeDrawerStage || activeRegistryStage) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     putDown();
@@ -545,7 +560,7 @@ function renderStory(): void {
 
   let acted = false;
   let puzzleOpen = false;
-  const onChoose = (choiceId: string, button: HTMLButtonElement): void => {
+  const onChoose = (choiceId: string, button: HTMLButtonElement, followupChoice?: string): void => {
       const choice = scene.choices.find(candidate => candidate.id === choiceId);
       // 校验视图和当前规则产物；视觉回调永不补写选择。
       if (!choice || acted || puzzleOpen || epoch !== viewEpoch || game !== snapshot) return;
@@ -658,9 +673,10 @@ function renderStory(): void {
       if (choice.id === "leave-ring") {
         ruinPryMemory = null;
       }
-      if (choice.id === "inspect-ropes" || choice.id === "untangle-wardrobe") {
+      if (["inspect-ropes", "untangle-wardrobe", "open-mirror-stage"].includes(choice.id)) {
         puzzleOpen = true;
         const journeyId = records.current?.id;
+        const hasBronzeKey = snapshot.inventory.includes("bronzeKey");
         activeWardrobeStage = openWardrobeMirror(shell, frame!, normalizeWardrobeDials(snapshot), (dialIndex, delta) => {
           commitRecords(recordWardrobeDial(records, dialIndex, delta));
           return { dials: normalizeWardrobeDials(game!), warning: recordStore.message || undefined };
@@ -679,12 +695,62 @@ function renderStory(): void {
             puzzleOpen = false;
             renderStory();
           }
+        }, {
+          hasBronzeKey,
+          isMuted: ambientAudio.isMuted,
+          recessClueSeen: !!snapshot.flags.mirrorRecessClueSeen,
+          startRaised: choice.id === "open-mirror-stage",
+          onInspectRecessClue: () => {
+            if (epoch !== viewEpoch || records.current?.id !== journeyId || !game) return;
+            commitRecords(recordMirrorRecessClue(records));
+          },
+          onEnterMirror: () => {
+            if (epoch !== viewEpoch || records.current?.id !== journeyId || game?.scene !== "wardrobe" || acted) return;
+            if (!getScene(game).choices.some(candidate => candidate.id === "enter-mirror")) return;
+            acted = true;
+            activeWardrobeStage = null;
+            puzzleOpen = false;
+            commitRecords(recordChoice(records, "enter-mirror"));
+            renderStory();
+          },
+        });
+        return;
+      }
+      if (choice.id === "adjust-lloyd-box" || choice.id === "take-door-wedge") {
+        puzzleOpen = true;
+        const journeyId = records.current?.id;
+        activeLloydStage = openLloydBoxStage(shell, frame!, {
+          initialDials: normalizeLloydBoxDials(snapshot),
+          alreadyHasWedge: snapshot.inventory.includes("doorWedge"),
+          mapSeen: !!snapshot.flags.lloydMapSeen,
+          isMuted: ambientAudio.isMuted,
+          onTurn: (slotIndex, delta) => {
+            commitRecords(recordLloydBoxTurn(records, slotIndex, delta));
+            return { dials: normalizeLloydBoxDials(game!), warning: recordStore.message || undefined };
+          },
+          onTakeWedge: () => {
+            if (epoch !== viewEpoch || records.current?.id !== journeyId || game?.scene !== "mirrorLloydBox" || acted) return;
+            acted = true;
+            activeLloydStage = null;
+            puzzleOpen = false;
+            commitRecords(recordChoice(records, "take-door-wedge"));
+            feedback = "已收好：锻铁门楔";
+            renderStory();
+          },
+          onClose: () => {
+            if (epoch === viewEpoch) {
+              activeLloydStage = null;
+              puzzleOpen = false;
+              renderStory();
+            }
+          },
         });
         return;
       }
       acted = true;
       button.disabled = true;
-      commitRecords(recordChoice(records, choice.id));
+      const chosen = recordChoice(records, choice.id);
+      commitRecords(followupChoice ? recordChoice(chosen, followupChoice) : chosen);
       const added = game!.inventory.filter(item => !snapshot.inventory.includes(item));
       feedback = added.length ? "已收好：" + added.map(item => items[item].name).join("、")
         : hasLostRing(snapshot, game!) ? "戒指已留在井里。" : "";
@@ -693,9 +759,12 @@ function renderStory(): void {
 
   const readingKey = JSON.stringify([records.current?.id, snapshot.scene, scene.paragraphs]);
   const speaker = snapshot.scene === "wallVoice" || snapshot.scene === "wallVoiceReply" ? "wall"
-    : snapshot.scene === "newGuest" ? "guest" : "emily";
+    : snapshot.scene === "newGuest" ? "guest"
+    : ["mirrorEdwardRoom", "mirrorEdwardTalk", "mirrorEdwardWhy", "mirrorLobbyDoor"].includes(snapshot.scene) ? "edward"
+    : ["mirrorBanquet", "mirrorLobby"].includes(snapshot.scene) ? "mond" : "emily";
   void stage.present({
     art, mode: presentation.mode, groups: presentation.groups, transition,
+    realm: MIRROR_REALM_SCENES.has(snapshot.scene) ? "mirror" : "real",
     title: scene.title, paragraphs: scene.paragraphs, lead, tail, onChoose,
     speaker,
     onSpeak: (who, pitchShift) => ambientAudio.playSpeechBlip(who, pitchShift),
@@ -716,14 +785,27 @@ function renderStory(): void {
         else if (snapshot.scene === "groundHall" && hasChoice("basement-door")) choiceId = "basement-door";
       } else if (heldItem === "roomKey" && (group.id === "own-room" || groupHas("back-room"))) {
         if (hasChoice("back-room")) { choiceId = "back-room"; release = true; }
+      } else if (heldItem === "doorWedge" && (group.id === "mirror-lobby-door" || groupHas("wedge-and-escape", "inspect-lobby-door"))) {
+        if (hasChoice("wedge-and-escape")) { choiceId = "wedge-and-escape"; release = true; }
+        else if (hasChoice("inspect-lobby-door")) choiceId = "inspect-lobby-door";
+      } else if (heldItem === "doorWedge" && (group.id === "mirror-edward" || groupHas("ask-edward-why", "talk-mirror-edward"))) {
+        if (hasChoice("ask-edward-why")) choiceId = "ask-edward-why";
+        else if (hasChoice("talk-mirror-edward")) choiceId = "talk-mirror-edward";
+      } else if (heldItem === "samTally" && (group.id === "front-desk" || snapshot.scene === "truthHub")) {
+        choiceId = ["ask-sam-tally", "meet-mirror-evidence", "confront-basement"].find(hasChoice);
+      } else if (heldItem === "edwardNote" && (group.id === "front-desk" || snapshot.scene === "truthHub")) {
+        choiceId = ["ask-edward-night", "meet-mirror-evidence", "confront-basement"].find(hasChoice);
       } else if ((group.id === "front-desk" || snapshot.scene === "truthHub")
         && (heldItem === "adultPhoto" || heldItem === "portrait" || heldItem === "oldLedger" || heldItem === "ring")) {
         const evidenceChoice = { adultPhoto: "show-photo", portrait: "show-portrait", oldLedger: "show-ledger", ring: "show-ring" }[heldItem];
         choiceId = [evidenceChoice, "confront-basement", "ask-rescue"].find(hasChoice);
       }
       if (choiceId) {
+        const followupChoice = choiceId === "meet-mirror-evidence"
+          ? heldItem === "samTally" ? "ask-sam-tally" : "ask-edward-night"
+          : undefined;
         if (release) putDown();
-        onChoose(choiceId, trigger);
+        onChoose(choiceId, trigger, followupChoice);
       } else {
         window.clearTimeout(toastTimer);
         toast.textContent = `“${items[heldItem].name}”在这里用不上。`;
@@ -744,7 +826,11 @@ function renderStory(): void {
       if (BASEMENT_LANTERN_SCENES.has(snapshot.scene)) {
         activeBasementLantern = mountBasementLantern(shell, frame!, snapshot.scene);
       } else {
-        activeAtmosphere = mountSceneAtmosphere(shell, frame!, { scene: snapshot.scene, tone: art.tone, time: snapshot.time });
+        activeAtmosphere = mountSceneAtmosphere(shell, frame!, { scene: snapshot.scene, tone: art.tone, time: snapshot.time, edwardDoorOpen: !!snapshot.flags.edwardReasonHeard });
+      }
+      if (snapshot.scene === "mirrorBanquet" || snapshot.scene === "mirrorLobby"
+        || (snapshot.scene === "mirrorLobbyDoor" && !snapshot.flags.edwardReasonHeard)) {
+        activeCrowdMotion = mountMirrorCrowdMotion(shell, frame!, snapshot.scene);
       }
       activeSensory = mountSceneSensory(shell, frame!, snapshot);
       if (snapshot.scene === "banquetTable") {
@@ -1096,17 +1182,20 @@ function renderSaveShelf(back: () => void, notice = ""): void {
   app.innerHTML = `
     <section class="story-screen screen folio-seals" aria-labelledby="save-title">
       <header class="artifact-bar">
-        <button class="ink-back-btn" type="button">‹ 返回</button>
-        <span class="artifact-whisper">行踪自动保存</span>
+        <button class="ink-back-btn" type="button">‹ 离开书案</button>
+        <span class="artifact-whisper">行踪自动落笔 · 三封火漆书简</span>
       </header>
-      <div class="seals-board">
-        <div class="seals-header">
-          <p class="wing-kicker">火漆书简</p>
-          <h1 id="save-title" tabindex="-1">封缄与回溯</h1>
-          <p class="seals-sub">每一步抉择皆会自动落笔。另备三封火漆书简留存不同时刻；启封旧信前，眼下的旅程会先收进手札。</p>
+      <div class="seals-desk-stage">
+        <img class="desk-surface-bg" src="/ui/desk-surface.webp" alt="" aria-hidden="true" draggable="false" />
+        <div class="seals-desk-overlay">
+          <div class="seals-header">
+            <p class="wing-kicker">火漆封缄</p>
+            <h1 id="save-title" tabindex="-1">封缄与回溯</h1>
+            <p class="seals-sub">每一步抉择皆自动留痕；三封羊皮书简可封存不同时刻，启封旧信前，眼下的旅程会先收进手札。</p>
+          </div>
+          <div class="seal-triptych"></div>
+          <div class="trail-host"></div>
         </div>
-        <div class="seal-triptych"></div>
-        <div class="trail-host"></div>
       </div>
     </section>`;
   app.querySelector<HTMLButtonElement>(".ink-back-btn")!.addEventListener("click", back);
@@ -1118,34 +1207,75 @@ function renderSaveShelf(back: () => void, notice = ""): void {
     app.querySelector<HTMLElement>(".seals-header")!.append(status);
   }
   const triptych = app.querySelector<HTMLElement>(".seal-triptych")!;
+  const tiltDeg = [-1.7, 0.5, 1.9];
   for (let slot = 1; slot <= 3; slot++) {
     const saved = records.saves?.find(item => item.slot === slot);
     const card = document.createElement("article");
     card.className = `seal-envelope ${saved ? "is-sealed" : "is-blank"}`;
+    card.style.setProperty("--seal-tilt", `${tiltDeg[slot - 1]}deg`);
 
-    const top = document.createElement("div");
+    const paperBg = document.createElement("img");
+    paperBg.className = "seal-paper-bg";
+    paperBg.src = "/ui/desk-paper-back.webp";
+    paperBg.alt = "";
+    paperBg.setAttribute("aria-hidden", "true");
+    paperBg.draggable = false;
+
+    const inner = document.createElement("div");
+    inner.className = "seal-inner";
+
+    const head = document.createElement("div");
+    head.className = "seal-head";
     const num = document.createElement("p");
     num.className = "seal-numeral";
-    num.textContent = `封缄 · ${SEAL_NUMERALS[slot - 1]}`;
-
+    num.textContent = `书简 · ${SEAL_NUMERALS[slot - 1]}`;
     const seal = document.createElement("div");
     seal.className = `wax-medallion ${saved ? "is-crimson" : "is-hollow"}`;
     seal.setAttribute("aria-hidden", "true");
     seal.textContent = saved ? SEAL_NUMERALS[slot - 1]! : "空";
+    head.append(num, seal);
+
+    const body = document.createElement("div");
+    body.className = "seal-body";
+    if (saved) {
+      const snapState = saved.snapshot.state;
+      const thumbWrap = document.createElement("figure");
+      thumbWrap.className = "seal-thumb";
+      const thumbImg = document.createElement("img");
+      thumbImg.src = artForScene(snapState).src;
+      thumbImg.alt = "";
+      thumbImg.draggable = false;
+      thumbImg.decoding = "async";
+      const thumbMeta = document.createElement("figcaption");
+      const timeLabel = snapState.scene === "mirrorEscapeEnding"
+        ? "1682 年 · 冬"
+        : MIRROR_REALM_SCENES.has(snapState.scene)
+          ? "镜中 · 婚宴夜"
+          : `第 ${snapState.day} 天 · ${snapState.time === "night" ? "夜" : "晨"}`;
+      thumbMeta.textContent = `${timeLabel} · 随身 ${snapState.inventory.length} 件`;
+      thumbWrap.append(thumbImg, thumbMeta);
+      body.append(thumbWrap);
+    } else {
+      const blankOrnament = document.createElement("p");
+      blankOrnament.className = "seal-blank-mark";
+      blankOrnament.setAttribute("aria-hidden", "true");
+      blankOrnament.textContent = "— ◇ —";
+      body.append(blankOrnament);
+    }
 
     const chapter = document.createElement("h2");
     chapter.className = "seal-chapter";
-    chapter.textContent = saved ? `「${saved.title}」` : "尚无落印";
+    chapter.textContent = saved ? `「${saved.title}」` : "空白信笺";
 
     const time = document.createElement("p");
     time.className = "seal-time";
-    time.textContent = saved ? new Date(saved.savedAt).toLocaleString("zh-CN") : "可封存此刻风雪";
-    top.append(num, seal, chapter, time);
+    time.textContent = saved ? new Date(saved.savedAt).toLocaleString("zh-CN") : "尚未落印，可封存此刻风雪";
+    body.append(chapter, time);
 
     const actions = document.createElement("div");
     actions.className = "seal-actions";
     if (saved) {
-      actions.append(textButton("启封续行", () => renderSaveConfirm(slot, "load", back), "seal-ink-btn"));
+      actions.append(textButton("启封续行", () => renderSaveConfirm(slot, "load", back), "seal-ink-btn seal-ink-btn--primary"));
     }
     if (game) {
       actions.append(
@@ -1154,13 +1284,14 @@ function renderSaveShelf(back: () => void, notice = ""): void {
           () => {
             if (saved) return renderSaveConfirm(slot, "overwrite", back);
             commitRecords(saveManualSlot(records, slot));
-            renderSaveShelf(back, recordStore.message ? "" : `已落印封存于「封缄 · ${SEAL_NUMERALS[slot - 1]}」`);
+            renderSaveShelf(back, recordStore.message ? "" : `已落印封存于「书简 · ${SEAL_NUMERALS[slot - 1]}」`);
           },
-          saved ? "seal-ink-btn seal-ink-btn--muted" : "seal-ink-btn",
+          saved ? "seal-ink-btn seal-ink-btn--muted" : "seal-ink-btn seal-ink-btn--primary",
         ),
       );
     }
-    card.append(top, actions);
+    inner.append(head, body, actions);
+    card.append(paperBg, inner);
     triptych.append(card);
   }
 
@@ -1172,7 +1303,7 @@ function renderSaveShelf(back: () => void, notice = ""): void {
     sec.innerHTML = `
       <div class="trail-header">
         <h2 id="inline-trail-title">沿途分岔足迹</h2>
-        <span>回到走过的路口重新抉择，手动火漆书简不会受影响</span>
+        <span>回到走过的路口重新抉择，火漆书简不受影响</span>
       </div>
       <div class="lantern-trail" role="group" aria-label="选择关键节点"></div>`;
     const trail = sec.querySelector<HTMLElement>(".lantern-trail")!;
@@ -1229,13 +1360,18 @@ function renderCheckpointShelf(back: () => void): void {
         <button class="ink-back-btn" type="button">‹ 返回</button>
         <span class="artifact-whisper">从另一刻再走</span>
       </header>
-      <div class="seals-board">
-        <div class="seals-header">
-          <p class="wing-kicker">风雪足迹</p>
-          <h1 id="checkpoint-title" tabindex="-1">关键分岔</h1>
-          <p class="seals-sub">择一处曾驻足的分岔口重新抉择。当前旅程会留在往昔手札中，火漆书简不会改变。</p>
+      <div class="seals-desk-stage">
+        <img class="desk-surface-bg" src="/ui/desk-surface.webp" alt="" aria-hidden="true" draggable="false" />
+        <div class="seals-desk-overlay">
+          <div class="seals-header">
+            <p class="wing-kicker">风雪足迹</p>
+            <h1 id="checkpoint-title" tabindex="-1">关键分岔</h1>
+            <p class="seals-sub">择一处曾驻足的分岔口重新抉择。当前旅程会留在往昔手札中，火漆书简不会改变。</p>
+          </div>
+          <div class="trail-section trail-section--solo">
+            <div class="lantern-trail" role="group" aria-label="选择关键节点"></div>
+          </div>
         </div>
-        <div class="lantern-trail" role="group" aria-label="选择关键节点" style="justify-content:center;margin-top:20px;"></div>
       </div>
     </section>`;
   app.querySelector<HTMLButtonElement>(".ink-back-btn")!.addEventListener("click", back);

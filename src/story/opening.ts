@@ -1,5 +1,6 @@
 import { addItem, hasItem } from "../game/state.ts";
-import { isWardrobeMirrorSolved, normalizeWardrobeDials } from "../game/wardrobeMirror.ts";
+import { isMirrorWorldTuned, isWardrobeMirrorSolved, normalizeWardrobeDials } from "../game/wardrobeMirror.ts";
+import { isLloydBoxSolved, normalizeLloydBoxDials } from "../game/lloydBox.ts";
 import type { Choice, GameState, Scene, SceneId } from "../game/types.ts";
 
 // 这里只放剧情、选项和发生效果的时机；字号与背景在样式和页面入口中维护。
@@ -220,6 +221,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     choices: state.flags.checkedIn ? [
       { id: "approach-empty-desk", text: "不知不觉走到柜台后", next: "emptyDesk", available: current => current.fusion >= 5 && current.flags.choseToStay },
       { id: "confront-basement", text: state.flags.emilyAdmittedHouse ? "继续追问地下室与旧村庄" : "问她地下室里究竟有什么", next: state.flags.emilyAdmittedHouse ? "truthHub" : "confrontationOpening", available: current => current.flags.basementTruthSeen },
+      { id: "meet-mirror-evidence", text: hasItem(state, "edwardNote") ? "叫住前台小姐，给她看 204 门缝的便条" : state.flags.samTallyRead || hasItem(state, "samTally") ? "叫住前台小姐，问山姆账条上的事" : "叫住前台小姐，问爱德华那一夜的事", next: "truthHub", available: current => hasItem(current, "samTally") || !!current.flags.samTallyRead || !!current.flags.edwardReasonHeard || hasItem(current, "edwardNote") },
       { id: "ask-rescue", text: "问她是谁把你从水里救上来", next: "rescueQuestion", available: current => current.flags.rescuedFromBasement && !current.flags.basementTruthSeen },
       { id: "breakfast-offer", text: "回应早餐邀请", next: "breakfastOffer", available: current => current.flags.firstNightSlept && current.breakfast === "unresolved" && !(current.flags.choseToStay && current.fusion >= 5) },
       { id: "look-registry", text: "翻看登记簿", next: "registry", apply: current => ({ ...current, flags: { ...current.flags, registrySeen: true, ownEntrySeen: true } }) },
@@ -313,10 +315,11 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
   hallway: state => ({
     location: "二楼 · 房外走廊", title: state.flags.firstNightSlept ? "白天的长廊" : "一排紧闭的门",
     paragraphs: state.flags.firstNightSlept
-      ? ["白天再看，走廊似乎比昨夜更长。大部分房门仍紧闭着。", "隔壁那扇门依旧虚掩，门缝里露出一线灯光。"]
+      ? ["白天再看，走廊似乎比昨夜更长。大部分房门仍紧闭着。", "隔壁那扇门依旧虚掩，门缝里露出一线灯光。", ...(state.time === "morning" && state.flags.edwardNoteHidden && !hasItem(state, "edwardNote") ? ["紧闭的 204 门框缝隙里多了一角旧纸，黄得近乎褐色。你记得爱德华把便条塞进这里时，纸还是新的。"] : [])]
       : ["走廊比想象中长。门一扇接着一扇，大多紧闭，墙上挂着保养得很好的肖像画。", "远处安静下来，只有隔壁的一扇门没有完全合拢。"],
     choices: [
       { id: "neighbor-door", text: "走近虚掩的房门", next: "neighborDoor" },
+      { id: "take-hallway-note", text: "从 204 门框缝隙抽出泛黄的旧纸", next: "hallwayNoteFind", available: current => current.time === "morning" && !!current.flags.edwardNoteHidden && !hasItem(current, "edwardNote"), apply: current => ({ ...addItem(current, "edwardNote"), flags: { ...current.flags, edwardNoteFound: true } }) },
       { id: "follow-night-sound", text: "沿楼梯寻找楼下的响动", next: "groundHall", available: current => current.time === "night" },
       { id: "go-reception", text: "沿楼梯下楼回前台", next: "reception", available: current => current.time === "morning" },
       { id: "back-room", text: "回自己的房间", next: state.flags.rescuedFromBasement ? "recoveryRoom" : state.flags.firstNightSlept ? "morningRoom" : "guestRoom" },
@@ -339,7 +342,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
       : ["屋里只有一张铺好的床、靠墙的衣柜和床边半杯水。你没有看见人，也找不到家具被拖动的痕迹。", "你屏住呼吸，木板下面传来一声短促的摩擦，然后又归于安静。"],
     choices: [
       { id: "inspect-neighbor-water", text: "观察床边的水", next: "neighborWater", apply: current => ({ ...current, flags: { ...current.flags, neighborWaterSeen: true } }) },
-      { id: "search-wardrobe", text: "打开虚掩的衣柜", next: "wardrobe", available: current => current.flags.firstNightSlept && !hasItem(current, "bronzeKey") },
+      { id: "search-wardrobe", text: hasItem(state, "bronzeKey") ? "再看衣柜里的老银镜" : "打开虚掩的衣柜", next: "wardrobe", available: current => current.flags.firstNightSlept },
       { id: "back-hallway", text: "回到走廊", next: "hallway" },
     ],
   }),
@@ -369,15 +372,24 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     ],
   }),
   wardrobe: state => ({
-    location: "二楼 · 隔壁", title: hasItem(state, "bronzeKey") ? "沉下的老银镜" : isWardrobeMirrorSolved(normalizeWardrobeDials(state)) ? "银镜后的暗槽" : "衣柜里的老银镜",
+    location: "二楼 · 隔壁", title: hasItem(state, "bronzeKey") ? isMirrorWorldTuned(normalizeWardrobeDials(state)) ? "镜面里的暖光" : "衣柜里的老银镜" : isWardrobeMirrorSolved(normalizeWardrobeDials(state)) ? "银镜后的暗槽" : "衣柜里的老银镜",
     paragraphs: hasItem(state, "bronzeKey")
-      ? ["衣柜里的空衣架仍在轻轻晃动。老银镜沉在木背板下方，墙内的暗槽已经空了；古铜色钥匙在你手里。"]
+      ? [
+          "古铜色钥匙已经收好。老银镜后的胡桃木暗槽里，几道极浅的旧刀痕融在木纹中。镜框旁的铜栓仍能沿槽上下移动，底部四枚黄铜刻轮也没有锁死。",
+          ...(state.flags.mirrorRecessClueSeen ? [
+            "胡桃木背板上留着四道很浅的旧刀痕，由上至下，像有人匆匆记下的几幕旧事。不细看，它们几乎就融在木纹里。",
+            "有些转折似乎在旅馆别处见过，另一些被深浅不一的木纹截断了。你还不能把这些片段连成一句完整的话。",
+          ] : []),
+          ...(isMirrorWorldTuned(normalizeWardrobeDials(state)) ? ["四枚刻轮传来一声低低的共鸣。老银镜没有沉下去，反而荡开一圈暖琥珀色的涟漪：镜里的屋子挑高得惊人，远处门外的灯火像排到了雾里。"] : []),
+        ]
       : isWardrobeMirrorSolved(normalizeWardrobeDials(state))
         ? ["四枚黄铜刻轮已经停稳。老银镜沿着背板缓缓沉降，露出墙内一道暗槽，古铜色钥匙就躺在里面。"]
         : ["旧大衣旁的空衣架轻轻相碰。衣柜背板里嵌着一面蒙灰的老银镜，镜框下横排着四枚黄铜刻轮。", "你拭去一点镜面浮灰，镜里却没有自己的倒影。雪枝、席间的鹿影、床边的半杯水和窗前一道背影，像旅馆过去那一夜留下的错位片段。", "刻轮边缘露出彼此咬合的齿轮。你试着轻拨其中一枚，旁边的刻轮也跟着动了一下。"],
     choices: [
       { id: "inspect-ropes", text: "擦去镜面浮灰，查看黄铜刻轮", next: "wardrobe", available: current => !hasItem(current, "bronzeKey") && !isWardrobeMirrorSolved(normalizeWardrobeDials(current)) },
       { id: "untangle-wardrobe", text: "查看银镜后露出的暗槽", next: "wardrobeUntangled", available: current => !hasItem(current, "bronzeKey") && isWardrobeMirrorSolved(normalizeWardrobeDials(current)) },
+      { id: "open-mirror-stage", text: "查看衣柜里的老银镜", next: "wardrobe", available: current => hasItem(current, "bronzeKey") },
+      { id: "enter-mirror", text: "踏入荡开涟漪的银镜", next: "mirrorNeighbor", available: current => hasItem(current, "bronzeKey") && isMirrorWorldTuned(normalizeWardrobeDials(current)), apply: current => ({ ...current, flags: { ...current.flags, mirrorEntered: true } }) },
       { id: "back-neighbor", text: "退出衣柜", next: "neighborRoom" },
     ],
   }),
@@ -388,6 +400,224 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
       { id: "take-bronze-key", text: "从暗槽里取出古铜色钥匙", next: "wardrobe", apply: current => addItem(current, "bronzeKey") },
       { id: "back-neighbor", text: "先退出衣柜", next: "neighborRoom" },
     ],
+  }),
+  mirrorNeighbor: () => ({
+    location: "镜中 · 隔壁客房", title: "水杯还冒着热气",
+    paragraphs: [
+      "你穿过冰凉的银面，脚下却落在温热木板上。同一张床和衣柜相隔得远了许多，石墙高高升起，梁上的烛影几乎没进雾里。",
+      "床头水杯盛得满满的，杯口还浮着一丝微汽。楼下杯盏碰响，有人笑着接话；尾音绕过过分宽阔的房间，像从很远的厅堂折回来。",
+      "你的手能抵住门板，指缝里却透过一点烛光。身后的穿衣镜沿泛着水银微光，镜里仍是狭窄、安静的那间现实客房。",
+    ],
+    choices: [
+      { id: "to-mirror-hallway", text: "推门走进镜中的长廊", next: "mirrorHallway" },
+      { id: "leave-mirror", text: "穿过银镜，回到原来的隔壁房", next: "neighborRoom" },
+    ],
+  }),
+  mirrorHallway: () => ({
+    location: "镜中 · 二楼长廊", title: "几乎数不尽的房门",
+    paragraphs: [
+      "门外的石拱顶高得让你停住脚步。现实里勉强容两人擦肩的走廊，在这里宽得像一条街，上面竟还悬着一层回廊。",
+      "两排壁灯穿入烛火薄雾，照出一扇又一扇房门。你试着数，远处却又显出新的门框，长廊仿佛始终没有尽头。",
+      "204 门边靠着一位拿麦酒杯的醉客，头一点一点地打着盹。长廊深处，一个背影步履微晃地经过灯下；更高一层的回廊栏杆边，还有人俯身望着楼下的热闹。零星的笑声散在这么宽大的地方，反而显得很远。",
+      "近处 201、202、204 三扇门虚掩着，暖光落在宽阔石地上。右侧一道宽阶通向楼下，杯盏声正从那里传来；回头还能认出有银镜的那间房。",
+    ],
+    choices: [
+      { id: "to-mirror-sam", text: "推开 201 的房门", next: "mirrorSamRoom" },
+      { id: "to-mirror-lloyd", text: "推开 202 的房门", next: "mirrorLloydRoom" },
+      { id: "to-mirror-edward", text: "推开 204 的房门", next: "mirrorEdwardRoom" },
+      { id: "to-mirror-lobby", text: "沿宽阔石阶下楼，走进一楼大厅", next: "mirrorLobby" },
+      { id: "return-mirror-neighbor", text: "回到有银镜的隔壁房", next: "mirrorNeighbor" },
+    ],
+  }),
+  mirrorEdwardRoom: state => ({
+    location: "镜中 · 204 新房", title: state.flags.edwardReasonHeard ? "窗前已经无人" : "高窗前的男人",
+    paragraphs: [
+      "204 里是一间宽敞得近乎小礼堂的新婚石室。高大的哥特雪窗一直伸到梁下，鲜润冬青婚束插在窗台，烛光从远处才照到桌上的半封信与刻戒工具。",
+      ...(state.flags.edwardReasonHeard
+        ? ["爱德华已经下楼。你记得他把折页塞进门框内侧木缝的动作，缝口现在只剩一道细影。敞开的房门外，无数灯盏向长廊深处延伸。"]
+        : ["一个男人背对门站在窗前。你走近时，玻璃映出他清楚的肩膀，也映出你模糊、半透明的轮廓。", state.flags.edwardMirrorMet ? "爱德华从反光里看见你，目光落向你的手。" : "他慢慢转过一点身，先看了看你的倒影，才看向门口。"]),
+    ],
+    choices: [
+      { id: "talk-mirror-edward", text: state.flags.edwardMirrorMet ? "再问他托付的事" : "低声向窗前的男人开口", next: "mirrorEdwardTalk", available: current => !current.flags.edwardReasonHeard, apply: current => ({ ...current, flags: { ...current.flags, edwardMirrorMet: true, edwardPlanHeard: true } }) },
+      { id: "ask-edward-why", text: "拿出铁门楔，追问他找它的缘由", next: "mirrorEdwardWhy", available: current => hasItem(current, "doorWedge") && !!current.flags.edwardMirrorMet && !current.flags.edwardReasonHeard, apply: current => ({ ...current, flags: { ...current.flags, edwardReasonHeard: true, edwardNoteHidden: true } }) },
+      { id: "return-mirror-hallway", text: "退出新房，回到长廊", next: "mirrorHallway" },
+    ],
+  }),
+  mirrorEdwardTalk: state => ({
+    location: "镜中 · 204 新房", title: "他托你找一件东西",
+    paragraphs: [
+      "“你不是村里的人。”男人压低声音，“我叫爱德华。窗子里……你的影子不太对。”他的声音被挑高石室吞去一截，走廊远处的欢笑却不断折回来。",
+      "他紧绷着神色，听了听门外，才继续说：“请先帮我找一件东西。202 房，劳埃德的核桃木暗匣里，有一枚锻铁门楔，尾部带铁环。”",
+      "你问他要做什么。他摇头，目光仍停在门边：“先把它带回 204 来见我。到时我把缘由告诉你。别在走廊上提这件事。”",
+      hasItem(state, "doorWedge") ? "你把那枚沉甸甸的铁楔露出一角。他看见了，终于从门口收回目光，示意你走近。" : "他没有再说。敞开的门外，202 的暖光几乎与宽廊尽头层层叠叠的灯火重合。",
+    ],
+    choices: [
+      { id: "ask-edward-why", text: "拿出铁门楔，问他究竟在怕什么", next: "mirrorEdwardWhy", available: current => hasItem(current, "doorWedge") && !!current.flags.edwardMirrorMet && !current.flags.edwardReasonHeard, apply: current => ({ ...current, flags: { ...current.flags, edwardReasonHeard: true, edwardNoteHidden: true } }) },
+      { id: "back-mirror-edward", text: "暂时收住话，看看这间新房", next: "mirrorEdwardRoom" },
+      { id: "return-mirror-hallway", text: "回长廊寻找 202 房", next: "mirrorHallway" },
+    ],
+  }),
+  mirrorEdwardWhy: state => ({
+    location: "镜中 · 204 新房", title: "门框里的折页",
+    paragraphs: [
+      "你带着铁门楔重新站到他面前。爱德华确认了尾部的铁环，才终于说：“我怕的不是雪。外面的路在闭合。前天还能看清村口，今天只剩一道越来越窄的雪缝。”",
+      "“我们旧屋门前有根石柱，前几天不见了。邻家的墙也少了一段。可旅馆里越来越宽，拐过一处就多出一排房间……那些石头去了哪里？”高窗上的烛影被拉得很长，宽大的新房显得更空了。",
+      "“雪封山后，没有猎人进村，地窖却总有新的肉。纹理深，带甜腥味，吃掉多少又多出多少。”他停了停，“去 201，看看山姆的账条。连他都不敢再进厨房了。”",
+      ...(state.flags.samTallyRead ? ["你说自己已经读到那句‘未见猎人’。爱德华闭了一下眼：“他也写下来了。”"] : []),
+      "“我想带艾米莉走。可我们才成婚，她还在楼下跟大家笑着跳舞，舍不得这场热闹。”他低头看着铁楔，“大厅正门总会自己合上。你带着它，才能挡住门缝。”",
+      "他匆匆折好桌边的一页纸，塞进 204 门框内侧的木缝。“总得留点东西。我现在就去一楼大厅，把正门推开。”说完便朝楼下走去，身影穿过宽廊一重重烛火，消失在石阶转角。",
+    ],
+    choices: [{ id: "return-mirror-hallway", text: "记住藏纸的位置，回到长廊", next: "mirrorHallway" }],
+  }),
+  mirrorLloydRoom: state => ({
+    location: "镜中 · 202 劳埃德的房间", title: "酒渍与暗匣",
+    paragraphs: [
+      "202 的墙比现实客房退得远得多，挑高的木梁在薄雾里横过头顶。一盏小油灯只照亮宽大房间的一角，椅背上的旧毛呢外套垂着深褐色酒渍袖口。",
+      ...(state.flags.weddingStoryHeard ? ["艾米莉提过，劳埃德把酒洒在桌布上。外套袖口残留着同样浓重的麦酒味。"] : []),
+      "写字台摊着一张旧村手绘草图，旁边是核桃木暗匣。匣盖嵌着四枚方位铜滑扣，每枚下面都刻着不同的地标。门外几乎数不尽的房间，隔着烛雾安静排列。",
+      ...(hasItem(state, "doorWedge") ? ["暗匣已经空了，铁楔的重量还压在你的随身物里。"] : []),
+    ],
+    choices: [
+      { id: "inspect-lloyd-map", text: "查看写字台上的旧村草图", next: "mirrorLloydMap", apply: current => ({ ...current, flags: { ...current.flags, lloydMapSeen: true } }) },
+      { id: "open-lloyd-box", text: hasItem(state, "doorWedge") ? "再看空暗匣" : "查看四枚方位滑扣的暗匣", next: "mirrorLloydBox" },
+      { id: "return-mirror-hallway", text: "退出 202，回到长廊", next: "mirrorHallway" },
+    ],
+  }),
+  mirrorLloydMap: () => ({
+    location: "镜中 · 202 写字台", title: "按旧村的方位归位",
+    paragraphs: [
+      "纸上画的是紧凑的旧村，屋与屋挨得很近。你抬头看了眼房间：镜中这间客房宽得几乎能放下图上的几栋屋子，门外的回廊更看不到尽头。",
+      "羊皮纸左上角画着一枚罗盘，细针指向图缘。几处建筑只有寥寥炭线，却各自留下醒目的特征：歪斜路牌、野猪招牌、缺了一根石柱的石屋，还有一片洇开的酒杯渍。",
+      "‘莫顺着旅馆转，按旧村原位归扣。’草图旁的短注提醒着你。先认清罗盘，再把图中的旧村地标与铜扣上的图样对照，或许能找回它们原先的位置。",
+    ],
+    choices: [
+      { id: "open-lloyd-box", text: "依照旧村方位查看暗匣", next: "mirrorLloydBox" },
+      { id: "back-mirror-lloyd", text: "放下草图，看看房间", next: "mirrorLloydRoom" },
+    ],
+  }),
+  mirrorLloydBox: state => ({
+    location: "镜中 · 202 暗匣", title: hasItem(state, "doorWedge") ? "空下来的核桃木匣" : isLloydBoxSolved(normalizeLloydBoxDials(state)) ? "扣舌退开了" : "四枚方位铜滑扣",
+    paragraphs: [
+      "你俯身靠近写字台。核桃木匣只有双掌宽，背后那片异常宽阔的石室却一直暗到远处，梁下的声音像走过另一条长廊才回来。",
+      ...(hasItem(state, "doorWedge") ? ["四枚铜滑扣留在原位。掀起的匣盖下只剩一道铁楔压出的深痕。"]
+        : isLloydBoxSolved(normalizeLloydBoxDials(state)) ? ["四处地标回到了旧村的方位，匣内扣舌轻响着退开。盖下躺着一枚厚重锻铁门楔，尾部带着铁环。"]
+        : ["村口石路、山姆肉铺、爱德华与艾米丽之家、劳埃德的陋室，各占一个固定槽位。上面的铜滑扣可以转向北、东、南、西。", state.flags.lloydMapSeen ? "草图旁的短注提醒你：不要拿这座旅馆里会改变的方向来对照。" : "写字台旁的旧村草图，或许能说明这些地标原先的位置。"]),
+    ],
+    choices: [
+      { id: "adjust-lloyd-box", text: "拨动暗匣上的方位铜滑扣", next: "mirrorLloydBox", available: current => !hasItem(current, "doorWedge") && !isLloydBoxSolved(normalizeLloydBoxDials(current)) },
+      { id: "take-door-wedge", text: "从暗匣中取出锻铁门楔", next: "mirrorLloydBox", available: current => !hasItem(current, "doorWedge") && isLloydBoxSolved(normalizeLloydBoxDials(current)), apply: current => ({ ...addItem(current, "doorWedge"), flags: { ...current.flags, lloydBoxSolved: true } }) },
+      { id: "inspect-lloyd-map", text: "再看旧村草图", next: "mirrorLloydMap", apply: current => ({ ...current, flags: { ...current.flags, lloydMapSeen: true } }) },
+      { id: "back-mirror-lloyd", text: "离开写字台", next: "mirrorLloydRoom" },
+    ],
+  }),
+  mirrorSamRoom: state => ({
+    location: "镜中 · 201 山姆的房间", title: "油灯下的账条",
+    paragraphs: [
+      "201 的天花板高得像旧村仓房，床和桌子却仍是寻常大小，孤零零摆在宽大石室里。门外数不清的房门向烛雾深处排去，这里始终没有脚步回应。",
+      hasItem(state, "samTally") ? "桌上的油灯烧得很低，一只熏肉布包仍被麻绳捆紧，旁边留下账条原先压着的位置。" : "桌上的油灯烧得很低，一只熏肉布包被麻绳捆紧，旁边压着沾油的羊皮纸账条。页角写着‘山姆’，几道记号深深划进纸面。",
+      ...(state.flags.edwardReasonHeard ? ["爱德华说，连山姆都不敢再进厨房。你在门口等了片刻，没有看见账条的主人。"] : []),
+      ...(hasItem(state, "samTally") ? ["账条已经收在你身上。桌面那块被纸压过的位置，比周围干净些。"] : []),
+    ],
+    choices: [
+      { id: "take-sam-tally", text: "翻看并收起沾油的肉铺账条", next: "mirrorSamTally", available: current => !hasItem(current, "samTally"), apply: current => ({ ...addItem(current, "samTally"), flags: { ...current.flags, samTallyRead: true } }) },
+      { id: "inspect-sam-tally", text: "再读山姆的账条", next: "mirrorSamTally", available: current => hasItem(current, "samTally") },
+      { id: "return-mirror-hallway", text: "退出 201，回到长廊", next: "mirrorHallway" },
+    ],
+  }),
+  mirrorSamTally: state => ({
+    location: "镜中 · 201 灯下", title: "未见猎人",
+    paragraphs: [
+      "油灯只能照亮掌中一小片羊皮纸，远处宽大的石室沉在暗里。门外的杯盏声穿过层层高拱，听起来比这间房本身还要远。",
+      "账条最前面写得很清楚：婚宴当晚，旧村只带来半扇野猪。后面却换成另一列：雪封后，地窖又有鹿肉，纹理深暗，闻着发甜。",
+      "一次领完，下面便又记了一次；划痕挤成密密麻麻的一团，数量远远超过最初那半扇野猪。最后四个字用暗红墨水重重写着：‘未见猎人。’",
+      ...(state.flags.edwardReasonHeard ? ["这与爱德华说的相同：路已被雪封住，肉却越吃越多。他的害怕有了另一份记录。"] : []),
+      ...(state.flags.nightKitchenSeen ? [state.flags.breakfastEaten || state.breakfast === "eaten" ? "现实里的夜厨摆着半只野猪，早餐吃起来却像鹿肉。这张旧账条把同一处矛盾写在了百年前。" : state.flags.foodExamined ? "你想起现实厨房里的野猪，以及拨开早餐香肠时那截深色的肉。如今账条里也出现了同样的错位。" : "现实厨房里那半只野猪，恰好也是账条最初记下的数目。"] : []),
+    ],
+    choices: [{ id: "back-mirror-sam", text: "收好账条，离开灯下", next: "mirrorSamRoom" }],
+  }),
+  mirrorLobby: () => ({
+    location: "镜中 · 一楼大厅", title: "喧闹灯火中的大厅",
+    paragraphs: [
+      "你走下左侧弯曲的宽梯。现实中狭窄安静的接待处，在这里张开成一座宏阔大厅，挑高木梁远在烛雾之上，十几位旧村宾客散在柜台和壁炉之间，宽敞得足够容下几场宴席。",
+      "锡杯在柜台边碰得叮当响，有人仰头畅饮，有人拍着同伴大笑；几对男女挽着手在宽阔橡木地板上旋转，舞步与欢笑一圈圈穿过人群。蒙德端着麦酒招呼刚下楼的人，劝大家再留两夜。",
+      "大厅后方正中发光的双开拱门通向婚宴厅，门内还有更多人影举杯起舞。最右侧是一扇带沉重铁铰链的橡木正门，门槛下渗进细细寒气，外面才是风雪。左侧宽梯仍通回二楼那条几乎没有尽头的长廊。",
+    ],
+    choices: [
+      { id: "return-mirror-hallway", text: "沿左侧宽梯上楼，回镜中长廊", next: "mirrorHallway" },
+      { id: "to-mirror-banquet", text: "穿过发光拱门，走入婚宴厅", next: "mirrorBanquet", apply: current => ({ ...current, flags: { ...current.flags, mirrorBanquetSeen: true } }) },
+      { id: "inspect-lobby-door", text: "挤过人群，走近右侧旅馆正门", next: "mirrorLobbyDoor" },
+    ],
+  }),
+  mirrorBanquet: state => ({
+    location: "镜中 · 旧宴会厅", title: "婚宴仍在欢舞",
+    paragraphs: [
+      "穿过双开拱门，宏阔得像教堂的婚宴厅又在眼前展开，远比现实宴会厅更宽、更高。三盏铁轮吊灯悬在极高木梁下，丰盛长桌与两旁的门一同延伸进烛火薄雾，几乎望不见尽头。",
+      "二十余位旧村人围着长桌举杯，烤肉、蛋糕与麦酒挤满桌面。成对的男女在席间旋转，笑声盖过椅脚擦地的轻响；蒙德端着麦酒在人群间穿行，笑着劝道：“别顶着暴雪折腾。这里暖和，再多住两夜就是了。”",
+      "艾米莉在灯火与舞影中笑着，冬青婚束上的红果随着裙摆轻晃。前景餐桌旁有一把微微推斜的餐椅，两道浅浅的擦痕从椅脚下伸出。",
+      state.flags.edwardReasonHeard ? "爱德华刚才正是从这里猛推椅子起身，喊着“先把门打开”，穿过左侧雕花双开门奔向大厅正门。这里的举杯与舞步仍没有停。" : "椅背斜离桌沿，像有人在热闹中匆匆起身。杯盏重新碰响，转过来的裙摆又遮住那两道浅痕。",
+      "这里四面都是温热的内墙，没有通向雪地的门。左侧发光的雕花双开门通回大厅，外面的笑声与厅里的欢呼混在一起。",
+    ],
+    choices: [{ id: "return-mirror-lobby", text: "穿过左侧双开门，回到一楼大厅", next: "mirrorLobby" }],
+  }),
+  mirrorLobbyDoor: state => ({
+    location: "镜中 · 大厅正门", title: state.flags.edwardReasonHeard && hasItem(state, "doorWedge") ? "先把门打开" : "门后是风雪",
+    paragraphs: state.flags.edwardReasonHeard && hasItem(state, "doorWedge") ? [
+      "爱德华挤过大厅里举杯起舞的人群，冲到厚重正门前。他用肩重重撞上橡木门板：“……先把门打开！”喊声在过分高阔的大厅里一层层荡开。",
+      "暴雪猛地灌进大厅。近处的舞步停了一拍，锡杯里溅出麦酒；门外露出亮着暖窗的旧村雪路。木梁却发出低鸣，沉重门扇正被整座旅馆往回吸合。",
+      "爱德华死死撑着正门框。身后人群的欢笑仍在继续，壁炉与柜台之间的暖光深得像没有尽头。",
+      "尾部带环的锻铁门楔压在你的掌心。趁门缝尚未合拢，可以把它卡进去。",
+    ] : [
+      "你挤过大厅里喝酒起舞的人群，来到最右侧带铁铰链的橡木正门前。身后的笑声在宏阔大厅里回旋，门槛缝隙却透进凛冽寒风。",
+      "你抵住门板向外推。厚重门扇只颤了一下，像被整座旅馆死死往回吸住；凭你一人，根本推不开。",
+      hasItem(state, "doorWedge") ? "铁楔能卡住门缝，却不能替你推开这扇门。爱德华还在 204 等你带它回去。" : "门缝太窄，连一只手也插不进去。你只得松开门板，退回喧闹灯火里。",
+    ],
+    choices: [
+      { id: "wedge-and-escape", text: "用锻铁门楔卡住大厅正门，冲进风雪", next: "mirrorEscapeEnding", available: current => !!current.flags.edwardReasonHeard && hasItem(current, "doorWedge") },
+      { id: "back-mirror-lobby", text: "暂不离开，退回大厅", next: "mirrorLobby" },
+    ],
+  }),
+  mirrorEscapeEnding: () => ({
+    location: "1682 年 · 旧村雪路", title: "他松开了扶门的手",
+    paragraphs: [
+      "你俯身将锻铁门楔狠狠卡进大厅正门的门缝。铁与木咬住的一声闷响，截住了旅馆回吸的力量。你侧身挤过爱德华，顺着暴雪冲出旅馆。",
+      "雪路没有绕回去。1682 年的旧村仍然完整，石屋窗里亮着暖光，烟囱吐出细烟，路牌旁的石路通向一户又一户尚未坍塌的家。",
+      "你回头看。爱德华扶着正门框站在风雪涌入的门口，静静目送你跑远。门后的大厅大得像要把整座村庄装进去，极高木梁下的灯火一层层退进烛雾。",
+      "风吹起他的衣角。他望了一眼远处的自由，又回头看向温暖人群。厅里的舞步与举杯声渐缓，艾米莉穿着新婚的裙子，从人群中转身望向他。",
+      "他松开了扶门的手。为了妻子，他最终反身退回喧闹灯火中的旅馆。铁楔在木梁低鸣中擦着地板移开，厚重的正门一点点合拢，将两个人留在暖光里。",
+      "你攥紧衣领，沿没有消失的旧村雪路继续向前。",
+    ],
+    choices: [], ending: "结局 · 镜中出走",
+  }),
+  hallwayNoteFind: () => ({
+    location: "二楼 · 204 门前", title: "纸在这里等了百年",
+    paragraphs: [
+      "折页从木缝里抽出时，边缘几乎要碎掉。镜中宽得像街道的走廊已经收回这条窄廊，204 仍紧闭着，藏纸的位置却完全相同。",
+      "你刚看着爱德华折起的新纸，现在泛着百年后的黄。上面的字迹急促：‘门会自己合拢，唯有铁楔可挡。她还笑着，舍不得走。若后人拾此，切莫久留。——爱德华。’",
+      "你把便条小心展平。镜里的那一页，确实在这里留下了东西。",
+    ],
+    choices: [{ id: "back-hallway", text: "收好便条，回到长廊", next: "hallway" }],
+  }),
+  emilySamQuestion: state => ({
+    location: "旅馆前台", title: "地窖里的肉没有断过",
+    paragraphs: [
+      hasItem(state, "samTally") ? "你把山姆的沾油账条放在柜台上，指给艾米莉看半扇野猪、后来一次次多出的鹿肉，以及末尾的‘未见猎人’。" : "你向艾米莉复述山姆账条上的记录：婚宴只带来半扇野猪，雪封后却不断添出鹿肉，末尾写着‘未见猎人’。",
+      "她的目光停住了。“他连这个都记下来了。”过了一会儿，她才接着说：“雪封住路以后，地窖里的肉从来没断过。”",
+      "“从哪儿来的？”你问。她拢了拢手指：“开始有人问。后来……连山姆自己都不再追问了。”",
+      "账条写的是无人带来，她说的是人人仍在吃。两种说法贴在一起，中间留下的空白比那一柜地窖还冷。",
+    ],
+    choices: [{ id: "back-dialogue", text: "记下她的承认，继续问", next: "truthHub" }],
+  }),
+  emilyEdwardNightQuestion: state => ({
+    location: "旅馆前台", title: "外面风太大了",
+    paragraphs: [
+      state.flags.edwardReasonHeard ? "你提起 204 新房里爱德华的低语：消失的石柱、没有来处的肉，以及他悄悄准备的铁门楔。艾米莉垂下眼睛。" : "你提起 204 门框里留下的字迹，问艾米莉是否知道爱德华曾准备离开。",
+      ...(state.flags.mirrorBanquetSeen ? ["你还说起自己看见的那次推椅和撞门：他喊的是‘先把门打开’。"] : ["“那一夜，他有没有走到过大门口？”你问。"]),
+      ...(hasItem(state, "edwardNote") ? ["你展开百年泛黄的折页。艾米莉的指尖碰到‘她还笑着，舍不得走’，微微颤了一下。"] : []),
+      "“原来他那晚真的走到过门口……”她低声说，“可他回头时，只对我说外面风太大了。”",
+      "“我还想着婚宴没有散，叫他回来坐。他看了我很久，最后还是走了回来。”她望着自己空着的手，“我那时以为，他也舍不得。”",
+      hasItem(state, "edwardNote") ? "你没有见到那个选择的全部经过。可便条里的离意，与她记得的回头，终于拼出一种让人难以开口的可能。" : "你没有见到那个选择的全部经过。可你在 204 听到的离意，与她记得的回头，终于拼出一种让人难以开口的可能。",
+    ],
+    choices: [{ id: "back-dialogue", text: "把这段话记下，继续谈", next: "truthHub" }],
   }),
   cabinet: state => ({
     location: "旅馆前台 · 锁柜", title: hasItem(state, "adultPhoto") ? "已经打开的柜门" : "下层锁柜",
@@ -622,7 +852,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
   truthHub: state => ({
     location: "旅馆前台", title: "她终于没有回避",
     paragraphs: [
-      "前台小姐把手从登记簿上移开。她没有请你坐下，也没有催你回房。",
+      state.flags.emilyAdmittedHouse ? "前台小姐把手从登记簿上移开。她没有请你坐下，也没有催你回房。" : state.flags.samTallyRead || hasItem(state, "samTally") || state.flags.edwardReasonHeard || hasItem(state, "edwardNote") ? "你朝柜台与厨房之间唤了一声，提起刚带回来的旧事。前台小姐停下手里的活，走到柜台前听你说完。" : "前台小姐把手从登记簿上移开，等着你开口。",
       state.flags.weddingStoryHeard ? "婚礼当夜的雪，似乎还在窗外落着。" : "“你可以问。”她说，“我不一定都记得。”",
       ...(state.fusion >= 4 ? ["柜台后的地方莫名让你觉得熟悉，像是已经在这里站过许多年。"] : []),
     ],
@@ -632,6 +862,8 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
       { id: "ask-identity", text: "问她还记得自己是谁吗", next: "identityAnswer" },
       { id: "ask-kitchen", text: "问昨夜野猪和早餐为何对不上", next: "kitchenQuestion", available: current => !!current.flags.nightKitchenSeen && (current.breakfast === "eaten" || !!current.flags.breakfastEaten || current.flags.foodExamined) },
       { id: "ask-banquet", text: "问宴会厅里通向门口的拖痕", next: "banquetQuestion", available: current => !!current.flags.banquetTableSeen },
+      { id: "ask-sam-tally", text: "问山姆账条上没有猎人的鹿肉", next: "emilySamQuestion", available: current => hasItem(current, "samTally") || !!current.flags.samTallyRead },
+      { id: "ask-edward-night", text: hasItem(state, "edwardNote") ? "给她看爱德华留在 204 门缝的便条" : "问爱德华那一夜为什么想走", next: "emilyEdwardNightQuestion", available: current => !!current.flags.edwardReasonHeard || hasItem(current, "edwardNote") },
       { id: "ask-inn", text: "问旅馆究竟是什么", next: "innNature", available: current => current.flags.weddingStoryHeard, apply: current => ({ ...current, flags: { ...current.flags, innNatureHeard: true } }) },
       { id: "ask-leave", text: "问自己怎样才能离开", next: "checkoutHint", available: current => current.flags.innNatureHeard, apply: current => ({ ...current, flags: { ...current.flags, checkoutHintSeen: true } }) },
       { id: "back-reception", text: "暂时结束谈话", next: "reception" },

@@ -26,6 +26,7 @@ export function keyIntent(key: string, state: {
 
 export interface ScenePresentOptions {
   art: SceneArt;
+  realm?: "mirror" | "real";
   mode: SceneMode;
   groups: SceneActionGroup[];
   transition: SceneTransition;
@@ -40,8 +41,8 @@ export interface ScenePresentOptions {
   tail?: HTMLElement[];
   onChoose: (choiceId: string, trigger: HTMLButtonElement) => void;
   onUseItemOnGroup?: (group: SceneActionGroup, trigger: HTMLButtonElement) => boolean;
-  speaker?: "emily" | "wall" | "guest";
-  onSpeak?: (speaker: "emily" | "wall" | "guest" | "narrator", pitchShift?: number) => void;
+  speaker?: "emily" | "wall" | "guest" | "edward" | "mond";
+  onSpeak?: (speaker: "emily" | "wall" | "guest" | "edward" | "mond" | "narrator", pitchShift?: number) => void;
   onReady: () => void;
 }
 
@@ -152,6 +153,8 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
   }
 
   function setStill(art: Pick<SceneArt, "src" | "alt">): void {
+    delete frame.dataset.realm;
+    delete shell.dataset.realm;
     if (image.getAttribute("src") !== art.src) image.src = art.src;
     image.alt = art.alt;
     image.hidden = false;
@@ -540,6 +543,13 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
       buffer.hidden = true;
       buffer.classList.remove("is-visible");
       veil.classList.remove("is-dimmed");
+    }
+    if (options.realm) {
+      frame.dataset.realm = options.realm;
+      shell.dataset.realm = options.realm;
+    } else {
+      delete frame.dataset.realm;
+      delete shell.dataset.realm;
     }
     image.alt = options.art.alt;
     image.hidden = !prepared;

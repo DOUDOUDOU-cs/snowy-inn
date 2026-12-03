@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { choose, getScene } from '../src/game/engine.ts';
 import { createGame } from '../src/game/state.ts';
-import { emptyRecords, startJourney, recordChoice, recordItemInspection, recordWardrobeDial, saveManualSlot, loadManualSlot, replayCheckpoint, parseRecords, openRecordStore, SAVE_KEY } from '../src/game/records.ts';
-import { SYMBOL_COUNT, INITIAL_WARDROBE_DIALS, TARGET_WARDROBE_DIALS, isWardrobeMirrorSolved, normalizeWardrobeDials } from '../src/game/wardrobeMirror.ts';
+import { emptyRecords, startJourney, recordChoice, recordItemInspection, recordWardrobeDial, recordLloydBoxTurn, saveManualSlot, loadManualSlot, replayCheckpoint, parseRecords, openRecordStore, SAVE_KEY } from '../src/game/records.ts';
+import { SYMBOL_COUNT, INITIAL_WARDROBE_DIALS, TARGET_WARDROBE_DIALS, MIRROR_WORLD_DIALS, isWardrobeMirrorSolved, normalizeWardrobeDials } from '../src/game/wardrobeMirror.ts';
 
 function travel(records, ...ids) {
   for (const id of ids) {
@@ -220,6 +220,57 @@ test('旧版存档缺少绳阵顺序时仍可读取', () => {
   assert.deepEqual(parseRecords(JSON.stringify(previousPuzzle)), previousPuzzle);
 });
 
+test('暗匣半途手动读档保留滑扣进度，镜中出走回溯恢复门楔和选择前日记', () => {
+  let records = startJourney(emptyRecords());
+  records.current.state = { ...records.current.state, scene: 'mirrorLloydBox', inventory: ['bronzeKey'] };
+  records = recordLloydBoxTurn(records, 0, -1);
+  const partial = structuredClone(records.current.state);
+  records = saveManualSlot(records, 1);
+  records = recordLloydBoxTurn(records, 1, 1);
+  records = loadManualSlot(parseRecords(JSON.stringify(records)), 1);
+  assert.deepEqual(records.current.state, partial);
+  assert.equal(getScene(records.current.state).choices.some(choice => choice.id === 'take-door-wedge'), false);
+  for (const [slot, delta] of [[1, 1], [2, 1], [3, -1]]) records = recordLloydBoxTurn(records, slot, delta);
+  records = travel(records, 'take-door-wedge', 'back-mirror-lloyd', 'return-mirror-hallway', 'to-mirror-edward', 'talk-mirror-edward', 'ask-edward-why', 'return-mirror-hallway', 'to-mirror-lobby', 'inspect-lobby-door');
+  const beforeEscape = structuredClone(records.current);
+  records = travel(records, 'wedge-and-escape');
+  assert.equal(records.current.entries.at(-1).ending, '结局 · 镜中出走');
+  records = replayCheckpoint(parseRecords(JSON.stringify(records)), 'before-mirror-escape');
+  assert.deepEqual(records.current.state, beforeEscape.state);
+  assert.deepEqual(records.current.entries, beforeEscape.entries);
+  assert.ok(records.current.state.inventory.includes('doorWedge'));
+  assert.ok(getScene(records.current.state).choices.some(choice => choice.id === 'wedge-and-escape'));
+});
+
+test('踏镜回溯恢复已调频但尚未进入的状态，旧档缺省字段在手动档与回溯中仍兼容', () => {
+  let records = startJourney(emptyRecords());
+  records.current.state = {
+    ...records.current.state, scene: 'wardrobe', inventory: ['bronzeKey'], wardrobeDials: [...MIRROR_WORLD_DIALS],
+  };
+  const beforeMirror = structuredClone(records.current);
+  records = travel(records, 'enter-mirror', 'to-mirror-hallway');
+  records = replayCheckpoint(parseRecords(JSON.stringify(records)), 'before-mirror');
+  assert.deepEqual(records.current.state, beforeMirror.state);
+  assert.deepEqual(records.current.entries, beforeMirror.entries);
+  assert.equal(records.current.state.flags.mirrorEntered, false);
+  assert.ok(getScene(records.current.state).choices.some(choice => choice.id === 'enter-mirror'));
+
+  let legacy = travel(startJourney(emptyRecords()), 'approach', 'enter');
+  legacy = saveManualSlot(legacy, 1);
+  const states = [legacy.current.state, legacy.current.checkpoints[0].state,
+    legacy.saves[0].snapshot.state, legacy.saves[0].snapshot.checkpoints[0].state];
+  for (const state of states) {
+    delete state.lloydBoxDials;
+    for (const key of ['mirrorEntered', 'mirrorRecessClueSeen', 'edwardMirrorMet', 'edwardPlanHeard',
+      'lloydMapSeen', 'lloydBoxSolved', 'edwardReasonHeard', 'samTallyRead', 'edwardNoteHidden', 'edwardNoteFound', 'mirrorBanquetSeen']) delete state.flags[key];
+  }
+  const loaded = loadManualSlot(parseRecords(JSON.stringify(legacy)), 1);
+  assert.deepEqual(loaded.current.state, legacy.saves[0].snapshot.state);
+  const rewound = replayCheckpoint(loaded, 'before-enter');
+  assert.deepEqual(rewound.current.state, legacy.saves[0].snapshot.checkpoints[0].state);
+  assert.equal(travel(rewound, 'enter').current.state.scene, 'reception');
+});
+
 test('1.0 存档缺少新增场景标记时仍可读取并继续调查', () => {
   const saved = startJourney(emptyRecords());
   for (const key of ['neighborWaterSeen', 'neighborWaterDrank', 'nightKitchenSeen', 'nightKitchenSpoken', 'banquetTableSeen', 'banquetEchoHeard', 'basementVoiceHeard']) {
@@ -250,6 +301,8 @@ test('坏档、未知版本和不完整状态不崩溃，也不被新旅程覆�
     data => { data.current.state.inventory = ['unknown-item']; },
     data => { data.current.state.cordOrder = Array(20).fill(0); },
     data => { data.current.state.wardrobeDials = [0, 1, 2, 6]; },
+    data => { data.current.state.lloydBoxDials = [0, 3, 1, 4]; },
+    data => { data.current.state.flags.mirrorEntered = 'true'; },
     data => { delete data.current.state.flags.choseToStay; },
     data => { data.current.entries = []; },
     data => { data.current.entries[0].text = 17; },

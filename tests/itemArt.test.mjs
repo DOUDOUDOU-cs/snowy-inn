@@ -6,7 +6,7 @@ import { itemArt } from '../src/ui/itemArt.ts';
 import { items } from '../src/story/items.ts';
 
 const MODES = ['zoom', 'open', 'flip'];
-const ITEM_IMAGE = /^\/items\/[a-z0-9-]+\.webp$/;
+const ITEM_IMAGE = /^\/(?:items|ui)\/[a-z0-9-]+\.webp$/;
 
 function assertOfflineWebp(src, label) {
   assert.match(src, ITEM_IMAGE, `${label} 应指向本地物品素材：${src}`);
@@ -17,9 +17,9 @@ function assertOfflineWebp(src, label) {
   assert.equal(head.subarray(8, 12).toString('ascii'), 'WEBP', `${label} 不是 WebP：${src}`);
 }
 
-test('七件随身物品都有可用的实物图映射，翻面/翻开类还带背面图与背面文字', () => {
+test('十件随身物品都有可用的实物图映射，翻面/翻开类还带背面图与背面文字', () => {
   const ids = Object.keys(items);
-  assert.equal(ids.length, 7, '物品清单应覆盖七件物品');
+  assert.equal(ids.length, 10, '物品清单应覆盖十件物品');
   assert.deepEqual(Object.keys(itemArt).sort(), ids.sort(), '物品图映射与物品清单必须一一对应');
 
   for (const id of ids) {
@@ -28,6 +28,7 @@ test('七件随身物品都有可用的实物图映射，翻面/翻开类还带�
     assert.ok(MODES.includes(art.mode), `${label} 的呈现方式不合法：${art.mode}`);
     assert.ok(art.alt.trim().length > 8, `${label} 缺少可读的替代文本`);
     assertOfflineWebp(art.front, `${label} 正面图`);
+    assertOfflineWebp(art.deskFront, `${label} 木案透明图`);
 
     // 翻开账本和翻面照片必须同时具备背面图与背面文字，否则检视页会翻出空白。
     if (art.mode === 'flip' || art.mode === 'open') {

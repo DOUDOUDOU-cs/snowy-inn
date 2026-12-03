@@ -81,4 +81,25 @@ export const itemArt: Record<ItemId, ItemArtDefinition> = {
     backAlt: "照片背面的旧纸与模糊墨迹。",
     backText: ["他终于向我表白了，还送我一枚亲手做的戒指。"],
   },
+  doorWedge: {
+    mode: "zoom",
+    front: "/ui/desk-door-wedge.webp",
+    deskFront: "/ui/desk-door-wedge.webp",
+    deskPos: { x: 65, y: 78, w: 14, rot: -11 },
+    alt: "一枚沉重的锻铁门楔，斜面锻有防滑横槽，尾部带着一只旧铁环。",
+  },
+  samTally: {
+    mode: "zoom",
+    front: "/ui/desk-sam-tally.webp",
+    deskFront: "/ui/desk-sam-tally.webp",
+    deskPos: { x: 81, y: 74, w: 10.6, rot: 4.5 },
+    alt: "一张沾着油渍与暗红墨迹的山姆肉铺账条，末尾写着“未见猎人”。",
+  },
+  edwardNote: {
+    mode: "zoom",
+    front: "/ui/desk-edward-note.webp",
+    deskFront: "/ui/desk-edward-note.webp",
+    deskPos: { x: 56, y: 60, w: 9, rot: -4 },
+    alt: "一张历经百年泛黄的折页便条，角落沾着碎火漆，字迹急促。",
+  },
 };

@@ -9,7 +9,18 @@
 .sa-layer * { pointer-events: none; }
 .sa-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
 .sa-snow[data-time="morning"] .sa-canvas { filter: blur(.3px); }
-.sa-warm-glow, .sa-stone-glow, .sa-water-caustic { position: absolute; inset: 0; }
+.sa-warm-glow, .sa-stone-glow, .sa-water-caustic, .sa-mirror-glow { position: absolute; inset: 0; }
+.sa-mirror::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 48%, transparent 58%, rgba(16, 22, 24, .34) 100%);
+}
+.sa-mirror-glow {
+  background: radial-gradient(ellipse at 48% 42%, rgba(235, 180, 102, .72), transparent 56%), radial-gradient(ellipse at 82% 52%, rgba(182, 134, 78, .5), transparent 52%);
+  mix-blend-mode: screen;
+  animation: sa-hearth-breathe 4.8s ease-in-out infinite;
+}
 .sa-warm-glow {
   background: radial-gradient(ellipse at 23% 60%, #e6a853, transparent 56%), radial-gradient(ellipse at 78% 46%, #b67536, transparent 52%);
   mix-blend-mode: screen;
@@ -35,8 +46,8 @@
   mix-blend-mode: screen;
   animation: sa-water-drift 6.2s ease-in-out infinite;
 }
-.game-shell:is([data-well-stage], [data-wardrobe-stage], [data-cabinet-stage], [data-drawer-stage], [data-registry-stage], [data-ruin-pry]) .sa-layer { opacity: 0; }
-.game-shell:is([data-well-stage], [data-wardrobe-stage], [data-cabinet-stage], [data-drawer-stage], [data-registry-stage], [data-ruin-pry]) .sa-layer * { animation-play-state: paused; }
+.game-shell:is([data-well-stage], [data-wardrobe-stage], [data-cabinet-stage], [data-drawer-stage], [data-registry-stage], [data-ruin-pry], [data-lloyd-stage]) .sa-layer { opacity: 0; }
+.game-shell:is([data-well-stage], [data-wardrobe-stage], [data-cabinet-stage], [data-drawer-stage], [data-registry-stage], [data-ruin-pry], [data-lloyd-stage]) .sa-layer * { animation-play-state: paused; }
 @keyframes sa-hearth-breathe { 0%, 100% { opacity: .16; } 34% { opacity: .31; } 61% { opacity: .21; } 82% { opacity: .34; } }
 @keyframes sa-stone-breathe { 0%, 100% { opacity: .09; } 38% { opacity: .22; } 71% { opacity: .13; } }
 @keyframes sa-water-drift {
@@ -45,5 +56,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .sa-layer { display: none; transition: none; }
+  .sa-mirror { display: block; }
+  .sa-mirror-glow { opacity: .18; }
   .sa-layer * { animation: none; }
 }

@@ -41,7 +41,7 @@ const forestRuinsRoad = exit("ruins-road", "村庄遗迹", ["ruins"], 18, 74, 18
 const entranceRuinsRoad = exit("ruins-road", "村庄遗迹", ["ruins"], 12, 81, 18, 16);
 const ruinsReturn = toward("left", exit("ruins-return", "回到遗迹旁", ["ruins", "leave-ring"]));
 const receptionReturn = toward("left", exit("reception-return", "回到柜台前", ["back-reception"]));
-const frontDesk = group("front-desk", "前台小姐", "person", ["start-check-in", "confront-basement", "ask-rescue", "breakfast-offer"], 23, 39, 11, 20);
+const frontDesk = group("front-desk", "前台小姐", "person", ["start-check-in", "confront-basement", "meet-mirror-evidence", "ask-rescue", "breakfast-offer"], 23, 39, 11, 20);
 const ledger = object("registry", "登记簿", ["look-registry", "open-registry"], 23, 53, 15, 6);
 const portrait = object("hall-portrait", "柜台后的肖像", ["look-hall-portrait"], 16, 15, 13, 24);
 const stairs = exit("stairs", "楼梯 · 二楼走廊", ["return-room", "go-room"], 59, 52, 14, 28);
@@ -59,7 +59,7 @@ const neighborRoomExit = exit("hallway-return", "房门 · 二楼走廊", ["back
 // The day/night hallway and neighbor-room pictures preserve the same composition.
 const neighborDoor = exit("neighbor-door", "虚掩的房门", ["neighbor-door", "enter-neighbor"], 18, 48, 15, 62);
 const water = object("water", "床边水杯", ["inspect-neighbor-water", "drink-neighbor-water"], 26, 52, 7, 10);
-const wardrobe = object("wardrobe", "虚掩的衣柜", ["search-wardrobe", "inspect-ropes", "untangle-wardrobe", "take-bronze-key"], 84, 42, 15, 50);
+const wardrobe = object("wardrobe", "虚掩的衣柜", ["search-wardrobe", "inspect-ropes", "untangle-wardrobe", "take-bronze-key", "open-mirror-stage", "enter-mirror"], 84, 42, 15, 50);
 const kitchenDoor = exit("kitchen-door", "厨房门", ["kitchen-threshold", "back-night-kitchen"], 19, 44, 13, 52);
 const banquetDoor = exit("banquet-door", "旧双开门", ["banquet-door", "enter-banquet"], 42, 40, 15, 50);
 const basementDoor = exit("basement-door", "地下室门", ["basement-door", "unlock-basement", "enter-basement"], 85, 65, 14, 22);
@@ -132,14 +132,60 @@ const definitions: Record<SceneId, PresentationDefinition> = {
   recoveryRoom: frame("guest-room", "environment", bed, roomDoor),
   lingeringNight: frame("guest-room", "decision", roomDoor),
   hallway: frame("upstairs-hall", "environment",
-    neighborDoor, exit("stairs", "楼梯 · 下楼", ["follow-night-sound", "go-reception"], 82, 56, 11, 16),
+    neighborDoor,
+    object("door-204-note", "204 门框缝隙里的旧纸", ["take-hallway-note"], 66, 52, 10, 26),
+    exit("stairs", "楼梯 · 下楼", ["follow-night-sound", "go-reception"], 82, 56, 11, 16),
     exit("own-room", "你的客房", ["back-room"], 48, 49, 10, 44)),
+  hallwayNoteFind: frame("upstairs-hall", "detail", hallwayReturn),
   neighborDoor: frame("upstairs-hall", "detail", neighborDoor, hallwayReturn),
   neighborRoom: frame("neighbor-room", "environment", water, wardrobe, neighborRoomExit),
   neighborWater: frame("neighbor-room", "detail", object("water", "床头半杯水", ["drink-neighbor-water"], 49.5, 45, 24, 46), neighborReturn),
   neighborWaterAfterDrink: frame("neighbor-room", "detail", neighborReturn),
   wardrobe: frame("neighbor-room", "detail", wardrobe, neighborReturn),
   wardrobeUntangled: frame("neighbor-room", "detail", wardrobe, neighborReturn),
+  mirrorNeighbor: frame("mirror-neighbor", "environment",
+    exit("mirror-portal-return", "穿衣银镜 · 回到现实", ["leave-mirror"], 84, 48, 15, 50),
+    exit("mirror-room-door", "房门 · 镜中二楼长廊", ["to-mirror-hallway"], 7, 55, 11, 52)),
+  mirrorHallway: frame("mirror-hallway", "environment",
+    exit("mirror-sam-door", "201 房门", ["to-mirror-sam"], 16, 63, 15, 55),
+    exit("mirror-edward-door", "204 房门", ["to-mirror-edward"], 38, 60, 10, 26),
+    exit("mirror-lloyd-door", "202 房门", ["to-mirror-lloyd"], 68, 61, 10, 27),
+    exit("mirror-lobby-stairs", "宽阔石阶 · 一楼大厅", ["to-mirror-lobby"], 89, 64, 18, 56),
+    toward("left", exit("mirror-neighbor-return", "回有银镜的隔壁房", ["return-mirror-neighbor"]))),
+  mirrorSamRoom: frame("mirror-sam", "environment",
+    object("sam-tally-desk", "油灯下的肉铺账条", ["take-sam-tally", "inspect-sam-tally"], 24, 78, 30, 25),
+    toward("right", exit("mirror-hallway-return", "退出 201 · 镜中长廊", ["return-mirror-hallway"]))),
+  mirrorSamTally: frame("mirror-sam", "detail",
+    toward("left", exit("sam-room-return", "收好账条", ["back-mirror-sam"]))),
+  mirrorLloydRoom: frame("mirror-lloyd", "environment",
+    object("lloyd-map", "旧村手绘草图", ["inspect-lloyd-map"], 37, 62, 28, 18),
+    object("lloyd-box", "核桃木方位暗匣", ["open-lloyd-box"], 58, 56, 18, 17),
+    toward("left", exit("mirror-hallway-return", "退出 202 · 镜中长廊", ["return-mirror-hallway"]))),
+  mirrorLloydMap: frame("mirror-lloyd", "detail",
+    object("lloyd-box", "核桃木方位暗匣", ["open-lloyd-box"], 58, 56, 18, 17),
+    toward("left", exit("lloyd-room-return", "放下草图", ["back-mirror-lloyd"]))),
+  mirrorLloydBox: frame("mirror-lloyd", "detail",
+    object("lloyd-box", "核桃木方位暗匣", ["adjust-lloyd-box", "take-door-wedge"], 58, 56, 20, 19),
+    object("lloyd-map", "旧村手绘草图", ["inspect-lloyd-map"], 37, 62, 26, 18),
+    toward("left", exit("lloyd-room-return", "离开写字台", ["back-mirror-lloyd"]))),
+  mirrorEdwardRoom: frame("mirror-edward", "environment",
+    group("mirror-edward", "高窗前的爱德华", "person", ["talk-mirror-edward", "ask-edward-why"], 61, 56, 17, 47),
+    toward("left", exit("mirror-hallway-return", "退出 204 · 镜中长廊", ["return-mirror-hallway"]))),
+  mirrorEdwardTalk: frame("mirror-edward", "dialogue",
+    group("mirror-edward", "继续问爱德华", "person", ["ask-edward-why", "back-mirror-edward"], 61, 56, 17, 47),
+    toward("left", exit("mirror-hallway-return", "回长廊寻找 202 房", ["return-mirror-hallway"]))),
+  mirrorEdwardWhy: frame("mirror-edward", "dialogue",
+    toward("left", exit("mirror-hallway-return", "记住藏纸的位置 · 回长廊", ["return-mirror-hallway"]))),
+  mirrorLobby: frame("mirror-lobby", "environment",
+    exit("mirror-hallway-stairs", "左弯宽梯 · 回到二楼长廊", ["return-mirror-hallway"], 11, 58, 20, 66),
+    exit("mirror-banquet-door", "发光双开拱门 · 婚宴厅", ["to-mirror-banquet"], 41, 52, 16, 32),
+    object("mirror-lobby-door", "旅馆正门", ["inspect-lobby-door"], 89, 55, 19, 68)),
+  mirrorLobbyDoor: frame("mirror-lobby", "decision",
+    exit("mirror-lobby-door", "用铁门楔卡住正门 · 冲进风雪", ["wedge-and-escape"], 91, 55, 18, 68),
+    toward("left", exit("mirror-lobby-return", "暂不逃走 · 退回大厅", ["back-mirror-lobby"]))),
+  mirrorBanquet: frame("mirror-banquet", "environment",
+    exit("mirror-lobby-return", "左侧雕花双开门 · 回到大厅", ["return-mirror-lobby"], 11, 55, 18, 52)),
+  mirrorEscapeEnding: frame("mirror-escape", "ending"),
   breakfastOffer: dialogue(decision("breakfast", "早餐邀请", ["accept-breakfast", "decline-breakfast"]), receptionReturn),
   breakfastPlate: frame("reception", "detail", object("breakfast-plate", "盘里的香肠", ["inspect-food"], 52, 70, 42, 22), decision("breakfast", "桌边的决定", ["eat-breakfast", "pretend-breakfast"])),
   breakfastInspect: frame("reception", "detail", object("breakfast-plate", "再看早餐盘", ["back-plate"], 52, 70, 42, 22), decision("breakfast", "桌边的决定", ["eat-breakfast", "pretend-breakfast"])),
@@ -177,9 +223,11 @@ const definitions: Record<SceneId, PresentationDefinition> = {
   drownedEnding: frame("underwater", "ending"),
   confrontationOpening: dialogue(talk(["press-emily"]), receptionReturn),
   emilyAnswer: dialogue(talk(["continue-truth"]), receptionReturn),
-  truthHub: dialogue(talk(["ask-wedding", "ask-edward", "ask-identity", "ask-kitchen", "ask-banquet", "ask-inn", "ask-leave"]), receptionReturn),
+  truthHub: dialogue(talk(["ask-wedding", "ask-edward", "ask-identity", "ask-kitchen", "ask-banquet", "ask-sam-tally", "ask-edward-night", "ask-inn", "ask-leave"]), receptionReturn),
   kitchenQuestion: dialogue(talk(["back-dialogue"])),
   banquetQuestion: dialogue(talk(["back-dialogue"])),
+  emilySamQuestion: dialogue(talk(["back-dialogue"])),
+  emilyEdwardNightQuestion: dialogue(talk(["back-dialogue"])),
   weddingMemory: dialogue(talk(["what-after-wedding", "back-dialogue"])),
   snowNight: dialogue(talk(["ask-why-stay", "back-dialogue"])),
   whyTheyStayed: dialogue(talk(["back-dialogue"]), receptionReturn),

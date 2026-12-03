@@ -1,6 +1,7 @@
-import { choose, getScene, inspectItem, turnWardrobeMirrorDial } from "./engine.ts";
+import { choose, getScene, inspectItem, turnWardrobeMirrorDial, turnLloydBoxDial, markMirrorRecessClue } from "./engine.ts";
 import { isStoredCordOrder } from "./cordPuzzle.ts";
 import { isWardrobeDials } from "./wardrobeMirror.ts";
+import { isLloydBoxDials } from "./lloydBox.ts";
 import { createGame } from "./state.ts";
 import { openingScenes } from "../story/opening.ts";
 import { items } from "../story/items.ts";
@@ -51,6 +52,8 @@ const checkpointTitles: Record<string, { key: string; title: string }> = {
   "stay-one-more-night": { key: "before-stay", title: "决定再住一晚之前" },
   "write-checkout": { key: "before-checkout", title: "填写退房日期之前" },
   "sit-behind-desk": { key: "before-desk", title: "坐到前台之前" },
+  "enter-mirror": { key: "before-mirror", title: "踏入镜中世界之前" },
+  "wedge-and-escape": { key: "before-mirror-escape", title: "楔住大厅正门之前" },
 };
 
 function archiveCurrent(records: GameRecords): JourneyRecord[] {
@@ -138,6 +141,20 @@ export function recordWardrobeDial(records: GameRecords, dialIndex: number, delt
   return { ...records, current: { ...records.current, state, updatedAt: now } };
 }
 
+export function recordMirrorRecessClue(records: GameRecords, now = new Date().toISOString()): GameRecords {
+  if (!records.current) return records;
+  const state = markMirrorRecessClue(records.current.state);
+  if (state === records.current.state) return records;
+  return { ...records, current: { ...records.current, state, updatedAt: now } };
+}
+
+export function recordLloydBoxTurn(records: GameRecords, slotIndex: number, delta: 1 | -1, now = new Date().toISOString()): GameRecords {
+  if (!records.current) return records;
+  const state = turnLloydBoxDial(records.current.state, slotIndex, delta);
+  if (state === records.current.state) return records;
+  return { ...records, current: { ...records.current, state, updatedAt: now } };
+}
+
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isDay = (value: unknown): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= 1;
 const isTime = (value: unknown) => value === "night" || value === "morning";
@@ -152,10 +169,13 @@ function isState(value: unknown): value is GameState {
   // 保留旧绳阵字段校验；暗镜规则读取时沿用旧机关的已解开状态。
   if (value.cordOrder !== undefined && !isStoredCordOrder(value.cordOrder)) return false;
   if (value.wardrobeDials !== undefined && !isWardrobeDials(value.wardrobeDials)) return false;
+  if (value.lloydBoxDials !== undefined && !isLloydBoxDials(value.lloydBoxDials)) return false;
   if (value.ringDroppedOnDay !== null && (!isDay(value.ringDroppedOnDay) || value.ringDroppedOnDay > value.day)) return false;
   if (!["unresolved", "eaten", "pretended", "declined"].includes(value.breakfast as string)) return false;
   const flags = value.flags;
-  const addedFlags = new Set(["neighborWaterSeen", "neighborWaterDrank", "nightKitchenSeen", "nightKitchenSpoken", "banquetTableSeen", "banquetEchoHeard", "basementVoiceHeard", "breakfastEaten"]);
+  const addedFlags = new Set(["neighborWaterSeen", "neighborWaterDrank", "nightKitchenSeen", "nightKitchenSpoken", "banquetTableSeen", "banquetEchoHeard", "basementVoiceHeard", "breakfastEaten",
+    "mirrorEntered", "mirrorRecessClueSeen", "edwardMirrorMet", "edwardPlanHeard", "lloydMapSeen", "lloydBoxSolved",
+    "edwardReasonHeard", "samTallyRead", "edwardNoteHidden", "edwardNoteFound", "mirrorBanquetSeen"]);
   return isObject(flags) && Object.keys(createGame().flags).every(key =>
     typeof flags[key] === "boolean" || (addedFlags.has(key) && flags[key] === undefined));
 }
@@ -203,10 +223,48 @@ function isJourney(value: unknown, legacy: boolean): value is JourneyRecord {
     && (value.checkpoints === undefined || isCheckpoints(value.checkpoints));
 }
 
+const RENAMED_SCENES: Record<string, SceneId> = {
+  mirrorBanquetPush: "mirrorLobbyDoor",
+};
+
+function migrateStateScene(state: unknown): void {
+  if (!isObject(state) || typeof state.scene !== "string") return;
+  const renamed = RENAMED_SCENES[state.scene];
+  if (renamed) state.scene = renamed;
+}
+
+function migrateCheckpoints(checkpoints: unknown): void {
+  if (!Array.isArray(checkpoints)) return;
+  for (const point of checkpoints) {
+    if (isObject(point)) migrateStateScene(point.state);
+  }
+}
+
+function migrateRenamedScenes(data: Record<string, unknown>): void {
+  if (isObject(data.current)) {
+    migrateStateScene(data.current.state);
+    migrateCheckpoints(data.current.checkpoints);
+  }
+  if (Array.isArray(data.archives)) {
+    for (const archive of data.archives) {
+      if (isObject(archive)) migrateCheckpoints(archive.checkpoints);
+    }
+  }
+  if (Array.isArray(data.saves)) {
+    for (const save of data.saves) {
+      if (isObject(save) && isObject(save.snapshot)) {
+        migrateStateScene(save.snapshot.state);
+        migrateCheckpoints(save.snapshot.checkpoints);
+      }
+    }
+  }
+}
+
 export function parseRecords(raw: string): GameRecords | null {
   try {
     const data: unknown = JSON.parse(raw);
     if (!isObject(data) || (data.version !== 1 && data.version !== 2) || !Array.isArray(data.archives)) return null;
+    migrateRenamedScenes(data);
     const legacy = data.version === 1;
     if (!legacy && data.saves !== undefined && (!Array.isArray(data.saves) || data.saves.length > 3
       || !data.saves.every(isManualSave) || new Set(data.saves.map(save => save.slot)).size !== data.saves.length)) return null;

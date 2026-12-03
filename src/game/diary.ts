@@ -31,6 +31,15 @@ function draftForStep(choice: string, scene: SceneId, ownNameSeen = false): Diar
   if (scene === "drownedEnding") return { key: "drowned", title: "水下", text: "我跳进水道深处。黑暗和冷水一点点盖过声音，最后没有人再把我拉起来。", ending: "结局 · 水下的寂静" };
   if (scene === "checkoutEnding") return { key: "checkout", title: "写下退房日期", text: "我在登记簿上写下今天的退房日期。前台小姐让开了路；这次推门走出去，路没有再绕回来。", ending: "结局 · 退房" };
   if (scene === "innkeeperEnding") return { key: "innkeeper", title: "新旅人", text: "我坐在柜台后。一个浑身是雪的旅人问还有没有空房，我抬起头，听见自己回答：“……当然。”", ending: "结局 · 前台" };
+  if (scene === "mirrorEscapeEnding") return { key: "mirror-escape", title: "镜中出走", text: "我把锻铁门楔卡进宏阔大厅的正门，冲上了 1682 年仍亮着暖窗的旧村雪路。回头时，爱德华扶着正门框目送我。厅里的舞步与举杯声渐缓，艾米莉从温暖人群中望向他。为了妻子，他松开手，退回喧闹灯火里，正门在风雪中缓缓合拢。", ending: "结局 · 镜中出走" };
+  if (choice === "enter-mirror") return { key: "mirror-entered", title: "银镜的另一侧", text: "我穿过泛起涟漪的老银镜。同一间客房忽然宽阔高大，床头满杯的水还冒着微汽；楼下杯盏声隔着木板传来，远得不像来自这座旅馆。镜沿的银光仍留着回去的路。" };
+  if (scene === "mirrorEdwardTalk") return { key: "edward-mirror", title: "雪窗前的爱德华", text: "在镜中高阔的 204 新房，爱德华从窗玻璃里察觉了我。他神色紧绷，只托我去 202 劳埃德的暗匣里找一枚尾部带铁环的锻铁门楔，带回 204 再见他。他把缘由留到了那时。" };
+  if (choice === "take-door-wedge") return { key: "lloyd-wedge", title: "暗匣里的铁楔", text: "镜中长廊的房门几乎数不尽。我在 202 房拨正四枚方位铜滑扣，从打开的暗匣中取出带铁环的沉重门楔。它的楔尖足以卡进厚木门下。" };
+  if (choice === "ask-edward-why") return { key: "edward-reason", title: "他为什么想走", text: "我带着铁门楔回到高阔的 204 新房。爱德华这才说外面的路在闭合、旧村石柱在消失，而旅馆越来越大，雪封后地窖的甜腥肉食反而越来越多，让我去 201 核对山姆的账条。艾米莉还舍不得楼下的新婚热闹。他把折页便条塞进门框木缝，说现在就去一楼大厅推开正门。" };
+  if (choice === "take-sam-tally") return { key: "sam-tally", title: "未见猎人", text: "我在镜中宽大的 201 房收起山姆的油渍账条。纸上写着婚宴只带来半扇野猪，雪封后却不断多出带甜味的鹿肉。末尾只有四个暗红的字：“未见猎人。”他记下了肉食的增加，却没能记下来源。" };
+  if (choice === "take-hallway-note") return { key: "edward-note", title: "木缝里的百年", text: "回到现实，长廊又窄又低。我从紧闭的 204 门框里抽出爱德华藏下的便条，纸已百年泛黄。他写着门会自己合拢、唯有铁楔可挡，又劝后来拾到它的人切莫久留。" };
+  if (choice === "ask-sam-tally") return { key: "emily-sam", title: "从来没断过", text: "我向艾米莉追问山姆账条里的鹿肉。她失神片刻，承认雪封之后地窖的肉从来没断过，后来连山姆也不再问来源。她仍没有说那些肉究竟是什么。" };
+  if (choice === "ask-edward-night") return { key: "emily-edward-night", title: "他说风太大", text: "我向艾米莉提起爱德华那晚想走的事。她说他回到身边时，只告诉她外面风太大了。我终于听到了那句“先把门打开”之后，她记得的另一半。" };
   if (choice === "walk" && scene === "ruins") return { key: "ruins", title: "林中的遗迹", text: "我一次次绕过那盏灯，最后在雪下撞见墓碑与坍塌的村屋。这里曾有人生活过。" };
   if (choice === "take-ring") return { key: "ring", title: "碎木里的戒指", text: "我在碎木屑里找到一枚戒指，把它收了起来。不知是谁把它留在这片遗迹中。" };
   if (choice === "house") return { key: "portrait", title: "旧画像", text: "我从半塌的小屋里带走一幅全家福画像。背面写着艾米莉，以及 1682 年。" };

@@ -1,5 +1,6 @@
-export type SceneId = "arrival" | "forest" | "forestRoad" | "ruins" | "tiredSearch" | "ringFind" | "ringUncovered" | "portrait" | "doorplates" | "entrance" | "well" | "ropeSlips" | "ropeOnWindlass" | "ropeWrapped" | "ropeWoundOnce" | "ropeWoundTwice" | "ringDropped" | "silverKey" | "reception" | "emptyDesk" | "newGuest" | "innkeeperEnding" | "hallPortrait" | "registry" | "checkIn" | "keyHandover" | "guestRoom" | "nightNoise" | "hallway" | "neighborDoor" | "neighborRoom" | "neighborWater" | "neighborWaterAfterDrink" | "morningRoom" | "wardrobe" | "wardrobeUntangled" | "cabinet" | "photoFind" | "basementDoor" | "basementStairs" | "basementShore" | "floodedPassage" | "drainHole" | "fleshCorridor" | "brokenPillar" | "wallTap" | "wallVoice" | "wallVoiceReply" | "underwater" | "underwaterRescue" | "recoveryRoom" | "lingeringNight" | "drownedEnding" | "confrontationOpening" | "emilyAnswer" | "truthHub" | "kitchenQuestion" | "banquetQuestion" | "weddingMemory" | "snowNight" | "whyTheyStayed" | "edwardAnswer" | "identityAnswer" | "identityDoubt" | "innNature" | "checkoutHint" | "checkoutEnding" | "rescueQuestion" | "breakfastOffer" | "breakfastPlate" | "breakfastInspect" | "breakfastResult" | "groundHall" | "nightKitchen" | "nightKitchenTalk" | "nightKitchenMeat" | "kitchenThreshold" | "banquetDoor" | "banquetHall" | "banquetTable" | "banquetEcho" | "deskDrawer" | "escape";
-export type ItemId = "ring" | "portrait" | "silverKey" | "roomKey" | "oldLedger" | "bronzeKey" | "adultPhoto";
+export type SceneId = "mirrorNeighbor" | "mirrorHallway" | "mirrorSamRoom" | "mirrorSamTally" | "mirrorLloydRoom" | "mirrorLloydMap" | "mirrorLloydBox" | "mirrorEdwardRoom" | "mirrorEdwardTalk" | "mirrorEdwardWhy" | "mirrorBanquet" | "mirrorLobby" | "mirrorLobbyDoor" | "mirrorEscapeEnding" | "hallwayNoteFind" | "emilySamQuestion" | "emilyEdwardNightQuestion"
+  | "arrival" | "forest" | "forestRoad" | "ruins" | "tiredSearch" | "ringFind" | "ringUncovered" | "portrait" | "doorplates" | "entrance" | "well" | "ropeSlips" | "ropeOnWindlass" | "ropeWrapped" | "ropeWoundOnce" | "ropeWoundTwice" | "ringDropped" | "silverKey" | "reception" | "emptyDesk" | "newGuest" | "innkeeperEnding" | "hallPortrait" | "registry" | "checkIn" | "keyHandover" | "guestRoom" | "nightNoise" | "hallway" | "neighborDoor" | "neighborRoom" | "neighborWater" | "neighborWaterAfterDrink" | "morningRoom" | "wardrobe" | "wardrobeUntangled" | "cabinet" | "photoFind" | "basementDoor" | "basementStairs" | "basementShore" | "floodedPassage" | "drainHole" | "fleshCorridor" | "brokenPillar" | "wallTap" | "wallVoice" | "wallVoiceReply" | "underwater" | "underwaterRescue" | "recoveryRoom" | "lingeringNight" | "drownedEnding" | "confrontationOpening" | "emilyAnswer" | "truthHub" | "kitchenQuestion" | "banquetQuestion" | "weddingMemory" | "snowNight" | "whyTheyStayed" | "edwardAnswer" | "identityAnswer" | "identityDoubt" | "innNature" | "checkoutHint" | "checkoutEnding" | "rescueQuestion" | "breakfastOffer" | "breakfastPlate" | "breakfastInspect" | "breakfastResult" | "groundHall" | "nightKitchen" | "nightKitchenTalk" | "nightKitchenMeat" | "kitchenThreshold" | "banquetDoor" | "banquetHall" | "banquetTable" | "banquetEcho" | "deskDrawer" | "escape";
+export type ItemId = "ring" | "portrait" | "silverKey" | "roomKey" | "oldLedger" | "bronzeKey" | "adultPhoto" | "doorWedge" | "samTally" | "edwardNote";
 
 export interface GameState {
   scene: SceneId;
@@ -9,6 +10,7 @@ export interface GameState {
   inventory: ItemId[];
   cordOrder?: number[];
   wardrobeDials?: number[];
+  lloydBoxDials?: number[];
   ringDroppedOnDay: number | null;
   fusion: number;
   breakfast: "unresolved" | "eaten" | "pretended" | "declined";
@@ -48,6 +50,17 @@ export interface GameState {
     banquetEchoHeard?: boolean;
     basementVoiceHeard?: boolean;
     breakfastEaten?: boolean;
+    mirrorEntered?: boolean;
+    mirrorRecessClueSeen?: boolean;
+    edwardMirrorMet?: boolean;
+    edwardPlanHeard?: boolean;
+    lloydMapSeen?: boolean;
+    lloydBoxSolved?: boolean;
+    edwardReasonHeard?: boolean;
+    samTallyRead?: boolean;
+    edwardNoteHidden?: boolean;
+    edwardNoteFound?: boolean;
+    mirrorBanquetSeen?: boolean;
   };
 }
 

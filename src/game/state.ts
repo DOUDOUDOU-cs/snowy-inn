@@ -1,10 +1,11 @@
 import type { GameState, ItemId } from "./types.ts";
 import { INITIAL_WARDROBE_DIALS } from "./wardrobeMirror.ts";
+import { LLOYD_BOX_INITIAL } from "./lloydBox.ts";
 
 export function createGame(): GameState {
   return {
     scene: "arrival", day: 1, time: "night", forestSteps: 0,
-    inventory: [], wardrobeDials: [...INITIAL_WARDROBE_DIALS], ringDroppedOnDay: null, fusion: 0, breakfast: "unresolved",
+    inventory: [], wardrobeDials: [...INITIAL_WARDROBE_DIALS], lloydBoxDials: [...LLOYD_BOX_INITIAL], ringDroppedOnDay: null, fusion: 0, breakfast: "unresolved",
     flags: {
       ringFound: false, portraitSeen: false, doorplatesSeen: false,
       ruinsSeen: false, enteredInn: false, emilySawRing: false, ringInscriptionRead: false,
@@ -18,6 +19,9 @@ export function createGame(): GameState {
       neighborWaterSeen: false, neighborWaterDrank: false,
       nightKitchenSeen: false, nightKitchenSpoken: false,
       banquetTableSeen: false, banquetEchoHeard: false, basementVoiceHeard: false, breakfastEaten: false,
+      mirrorEntered: false, mirrorRecessClueSeen: false, edwardMirrorMet: false, edwardPlanHeard: false,
+      lloydMapSeen: false, lloydBoxSolved: false, edwardReasonHeard: false, samTallyRead: false,
+      edwardNoteHidden: false, edwardNoteFound: false, mirrorBanquetSeen: false,
     },
   };
 }
@@ -64,5 +68,15 @@ export function knownClues(state: GameState): string[] {
   if (state.flags.weddingStoryHeard) clues.push("前台小姐说婚礼当夜风雪加重，宾客们留在旅馆；后来有人不再想走。");
   if (state.flags.innNatureHeard) clues.push("前台小姐说旅馆先出现在村庄旁，后来渐渐吞下旧房子；她也分不清是谁需要谁。");
   if (state.flags.checkoutHintSeen) clues.push("问到离开的办法时，前台小姐看向了登记簿空白的退房日期。");
+  if (state.flags.mirrorRecessClueSeen) clues.push("银镜暗槽背板上有几幅融进胡桃木纹的浅刀痕，由上至下像几幕匆匆记下的旧事，仍需对照旅馆见闻辨认。");
+  if (state.flags.mirrorEntered) clues.push("银镜另一侧的旅馆宽阔得不可思议，挑高回廊与几乎数不清的房门伸入烛火薄雾；银镜仍可通回现实。");
+  if (state.flags.edwardPlanHeard) clues.push("镜中的爱德华托我去 202 房劳埃德的暗匣找尾部带铁环的锻铁门楔，带回 204 再告诉我缘由。");
+  if (state.flags.lloydMapSeen) clues.push("劳埃德的无字草图画着罗盘、歪斜路牌、野猪招牌、缺柱石屋和沾酒渍的陋室；暗匣要按旧村原位归扣，不能顺着旅馆转。");
+  if (hasItem(state, "doorWedge")) clues.push("劳埃德的暗匣中藏着一枚带铁环的厚重锻铁门楔，可以卡住门缝。");
+  if (state.flags.edwardReasonHeard) clues.push("爱德华说外路在闭合、旧村石柱逐渐消失，旅馆却越来越大，雪封后地窖的甜腥肉食越来越多；他让我去 201 核对账条，并说妻子舍不得婚宴热闹，自己现在去大厅推开正门。");
+  if (state.flags.samTallyRead || hasItem(state, "samTally")) clues.push("山姆的账条记着婚宴只带来半扇野猪，雪封后地窖却不断多出深暗带甜味的鹿肉，末尾写着“未见猎人”；肉从哪里来仍没有直接证据。");
+  if (state.flags.edwardNoteHidden) clues.push("我亲眼见爱德华把折好的便条塞进镜中 204 门框内侧的木缝。");
+  if (state.flags.edwardNoteFound || hasItem(state, "edwardNote")) clues.push("现实 204 门缝里出现了百年泛黄的爱德华便条，写着门会自己合拢、唯有铁楔可挡，以及他对妻子的牵挂。");
+  if (state.flags.mirrorBanquetSeen) clues.push("镜中的宴会厅纯是温热内景，二十余位旧村人举杯欢舞；前景推斜的餐椅留下两道浅痕，左侧双开门通回宏阔大厅。");
   return clues;
 }

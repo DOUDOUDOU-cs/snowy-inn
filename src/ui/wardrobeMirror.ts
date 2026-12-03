@@ -1,11 +1,20 @@
 import {
-  DIAL_COUPLINGS, SYMBOL_COUNT, TARGET_WARDROBE_DIALS, WARDROBE_SYMBOLS,
-  isWardrobeMirrorSolved, type WardrobeDials, type WardrobeSymbolId,
+  DIAL_COUPLINGS, MIRROR_WORLD_DIALS, SYMBOL_COUNT, TARGET_WARDROBE_DIALS, WARDROBE_SYMBOLS,
+  isMirrorWorldTuned, isWardrobeMirrorSolved, type WardrobeDials, type WardrobeSymbolId,
 } from "../game/wardrobeMirror.ts";
 import "./wardrobeMirror.css";
 
 export interface WardrobeStageHandle {
   destroy: () => void;
+}
+
+export interface WardrobeMirrorOptions {
+  hasBronzeKey: boolean;
+  recessClueSeen: boolean;
+  startRaised?: boolean;
+  isMuted: () => boolean;
+  onInspectRecessClue?: () => void;
+  onEnterMirror?: () => void;
 }
 
 const MIRROR_X = 920;
@@ -24,37 +33,6 @@ const SYMBOL_CROPS: Record<WardrobeSymbolId, { cx: number; cy: number; s: number
   door: { cx: 786, cy: 738, s: 380 },
   chair: { cx: 1236, cy: 738, s: 370 },
 };
-
-// 铜版线刻，坐标均为 64 × 64；与残片上的环境素描共用物件轮廓。
-const SYMBOL_PATHS: Record<WardrobeSymbolId, string> = {
-  crow: "M9 49L24 42Q15 29 29 23Q32 9 43 17L54 20L44 25Q47 38 35 43L30 51M17 51H46M34 43L38 51M24 38Q28 29 39 27M37 19H38M12 45L7 49",
-  deer: "M26 35L20 27L16 18L9 14M20 27L9 26L6 20M16 18L18 8M38 35L44 27L48 18L55 14M44 27L55 26L58 20M48 18L46 8M25 33L17 31L22 40L27 43M39 33L47 31L42 40L37 43M26 35Q32 30 38 35L37 47L32 55L27 47ZM28 41H29M35 41H36M30 50H34",
-  glass: "M18 11H46L42 53Q32 57 22 53ZM20 32Q32 35 44 32M23 36L25 49M23 15L25 27M24 53Q32 51 40 53",
-  ring: "M43 28A19 19 0 1 1 22 15M43 28A14 14 0 1 1 22 20M22 15L30 7L40 10L45 19L43 28L32 25ZM22 15L34 17L40 10M34 17L43 28M30 7L34 17L32 25",
-  door: "M14 55V10H50V55M19 55V15H45V55M12 55H52M26 20V48M37 20V48M40 34H41M19 16L14 10M45 16L50 10M21 50L43 20",
-  chair: "M17 11V34H47V11M20 12H44V27H20ZM20 34L13 42H51L44 34M16 42L14 55M48 42L50 55M22 42V52M42 42V52M26 16V24M38 16V24",
-};
-
-const POCKET_SKETCH = `<svg viewBox="0 0 720 218" role="img" aria-label="四幅无字旧画：雪窗枝头的渡鸦、烛台与鹿角影、灯下半杯水、贴窗手指上的圆环">
-  <defs><pattern id="wm-sketch-diamonds" width="32" height="44" patternUnits="userSpaceOnUse"><path d="M16 0L32 22L16 44L0 22Z" fill="none" stroke="currentColor" stroke-width=".8"/></pattern></defs>
-  <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <path opacity=".45" d="M181 18L177 196M360 12L363 200M542 20L538 196"/>
-    <path d="M24 175V30H153V176M30 171V36H147V172M89 36V172"/>
-    <path fill="url(#wm-sketch-diamonds)" opacity=".45" d="M30 36H147V171H30Z"/>
-    <path d="M36 137Q96 111 151 112M52 132L41 116M102 116L121 92M43 125L67 119M112 103L135 96"/>
-    <g transform="translate(64 62) scale(.85)"><path d="${SYMBOL_PATHS.crow}"/></g>
-    <path opacity=".6" d="M43 57L48 54M118 65L122 62M134 133L139 130M60 150L65 147"/>
-    <path d="M199 159L336 168M211 171L331 180M225 145V109H235V145M218 150H242M224 105Q216 96 230 83Q240 96 232 105M269 158Q292 145 322 158Q299 173 269 158Z"/>
-    <g opacity=".48" transform="translate(264 36) scale(.8)"><path d="${SYMBOL_PATHS.deer}"/></g>
-    <path opacity=".25" d="M204 62H251M249 119H329M214 36H262"/>
-    <path d="M380 146L518 149L506 184L390 177ZM395 155L392 185M502 157V188M401 173L493 178M409 66Q391 91 413 107H432Q451 91 434 66ZM410 61H434M417 110V132M406 136H440M420 97Q414 90 423 83Q432 91 425 97"/>
-    <g transform="translate(461 99) scale(.8)"><path d="${SYMBOL_PATHS.glass}"/></g>
-    <path d="M558 30H700V185H557M565 38H692V176H565ZM633 38V176M565 91H692M583 176L596 143L589 114Q588 108 592 106L611 129L602 84Q602 78 607 81L624 119L619 68Q619 62 624 65L635 115L638 75Q639 69 643 74L646 122L653 101Q657 94 661 100L656 139L647 165L643 180"/>
-    <ellipse cx="631" cy="119" rx="9" ry="4" transform="rotate(74 631 119)"/>
-    <path d="M618 112L613 108M635 105L637 99M643 122L650 124"/>
-    <path opacity=".25" d="M26 193L81 190M108 196L154 193M203 191L258 193M391 199L431 198M603 194L686 191"/>
-  </g>
-</svg>`;
 
 function drawGear(
   ctx: CanvasRenderingContext2D,
@@ -140,27 +118,39 @@ export function openWardrobeMirror(
   onTurn: (dialIndex: number, delta: 1 | -1) => { dials: WardrobeDials; warning?: string },
   onSolved: () => void,
   onClose: () => void,
+  options: WardrobeMirrorOptions,
 ): WardrobeStageHandle {
+  const hasBronzeKey = options.hasBronzeKey;
+  const startRaised = hasBronzeKey && !!options.startRaised;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   shell.dataset.wardrobeStage = reducedMotion ? "active" : "entering";
   const previousFocus = document.activeElement;
+  const background = Array.from(shell.querySelectorAll<HTMLElement>("#app, .scene-hotspots, .scene-text, .scene-edges"))
+    .map(element => ({ element, inert: element.inert }));
+  background.forEach(({ element }) => { element.inert = true; });
   const stage = document.createElement("section");
   stage.className = "wm-stage";
+  stage.setAttribute("role", "dialog");
+  stage.setAttribute("aria-modal", "true");
+  stage.tabIndex = -1;
   stage.setAttribute("aria-label", "衣柜里的老银镜与黄铜机关");
   stage.innerHTML = `
     <img class="wm-stage-bg" src="/ui/wardrobe-mirror-stage.webp" alt="敞开的陈旧深胡桃木高衣柜，左隔挂着厚旧大衣，右隔嵌着竖椭圆旧铜镜与镜底暗铜机关槽" draggable="false" />
     <svg class="wm-clip-defs" width="0" height="0" aria-hidden="true"><defs><clipPath id="wm-mirror-arch" clipPathUnits="objectBoundingBox"><ellipse cx=".5" cy=".5" rx=".5" ry=".5"/></clipPath></defs></svg>
     <div class="wm-mirror-opening">
       <div class="wm-recess">
-        <button class="wm-bronze-key" type="button" disabled aria-label="取下暗槽里的古铜色钥匙"><img src="/ui/desk-key-bronze.webp" alt="" draggable="false" /></button>
+        <button class="wm-bronze-key" type="button" ${hasBronzeKey ? "hidden" : ""} disabled aria-label="取下暗槽里的古铜色钥匙"><img src="/ui/desk-key-bronze.webp" alt="" draggable="false" /></button>
+        <button class="wm-recess-clue" type="button" hidden aria-label="细看背板刻痕"><span>细看背板刻痕</span></button>
       </div>
       <div class="wm-mirror-pane">
         <canvas class="wm-memory-canvas" width="304" height="588" aria-hidden="true"></canvas>
         <canvas class="wm-dust-canvas" width="304" height="588" aria-hidden="true"></canvas>
         <button class="wm-wipe" type="button" aria-label="擦去老银镜浮灰；按住拖擦，或轻点、按回车拭净"></button>
+        <button class="wm-portal-enter" type="button" hidden aria-label="踏入荡开涟漪的银镜"><span>踏入镜中</span></button>
       </div>
     </div>
     <canvas class="wm-brass-canvas" width="1536" height="1024" aria-hidden="true"></canvas>
+    <button class="wm-mirror-toggle" type="button" ${hasBronzeKey ? "" : "hidden"}><span>拉下铜栓 · 露出暗槽</span></button>
     <div class="wm-dial-controls" role="group" aria-label="四枚级联黄铜刻轮：上拨减一，下拨加一；也可拖动、滚轮或使用上下方向键">
       ${DIAL_X.map((x, i) => `<button class="wm-dial-zone" type="button" role="spinbutton" data-dial="${i}" style="left:${(x - 25) / 1536 * 100}%" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${initialDials[i]}" aria-describedby="wm-controls-help"></button>`).join("")}
     </div>
@@ -180,7 +170,7 @@ export function openWardrobeMirror(
       </svg><span class="scene-edge-label" aria-hidden="true">收起衣柜</span>
     </button>
     <dialog class="wm-pocket-note" aria-label="旧大衣衣兜里的无字手绘残片">
-      <article class="wm-note-paper"><button class="wm-note-close" type="button" aria-label="收起残片">收起残片</button>${POCKET_SKETCH}</article>
+      <article class="wm-note-paper"><button class="wm-note-close" type="button" aria-label="收起残片">收起残片</button><img class="wm-pocket-sketch-img" src="/ui/wardrobe-pocket-sketch.webp" alt="旧大衣衣兜里折皱发黄的无字炭笔残片" draggable="false" /></article>
     </dialog>`;
 
   const memory = stage.querySelector<HTMLCanvasElement>(".wm-memory-canvas")!;
@@ -191,6 +181,10 @@ export function openWardrobeMirror(
   const pane = stage.querySelector<HTMLElement>(".wm-mirror-pane")!;
   const wipe = stage.querySelector<HTMLButtonElement>(".wm-wipe")!;
   const key = stage.querySelector<HTMLButtonElement>(".wm-bronze-key")!;
+  const recess = stage.querySelector<HTMLElement>(".wm-recess")!;
+  const recessClue = stage.querySelector<HTMLButtonElement>(".wm-recess-clue")!;
+  const mirrorToggle = stage.querySelector<HTMLButtonElement>(".wm-mirror-toggle")!;
+  const portalEnter = stage.querySelector<HTMLButtonElement>(".wm-portal-enter")!;
   const pocket = stage.querySelector<HTMLButtonElement>(".wm-coat-pocket")!;
   const note = stage.querySelector<HTMLDialogElement>(".wm-pocket-note")!;
   const noteClose = stage.querySelector<HTMLButtonElement>(".wm-note-close")!;
@@ -204,18 +198,30 @@ export function openWardrobeMirror(
   const positions = [...initialDials];
   const targets = [...initialDials];
   const velocities = [0, 0, 0, 0];
-  let mirrorClarity = isWardrobeMirrorSolved(initialDials) ? 1 : 0;
-  let latchProgress = isWardrobeMirrorSolved(initialDials) ? 1 : 0;
+  let mirrorClarity = !hasBronzeKey && isWardrobeMirrorSolved(initialDials) ? 1 : 0;
+  let portalClarity = hasBronzeKey && isMirrorWorldTuned(initialDials) ? 1 : 0;
+  let latchProgress = !hasBronzeKey && isWardrobeMirrorSolved(initialDials) ? 1 : portalClarity;
   const litGears = [0, 0, 0, 0];
   let closed = false;
   let releasing = false;
   let leaving = false;
+  let mirrorRaised = !hasBronzeKey || startRaised || !isWardrobeMirrorSolved(initialDials);
+  let recessClueSeen = options.recessClueSeen;
+  recess.inert = true;
   let dustCleared = false;
+  let portalReady = hasBronzeKey && isMirrorWorldTuned(initialDials);
   let raf = 0;
   let enterTimer = 0;
   let leaveTimer = 0;
   let pauseTimer = 0;
-  let slideTimer = 0;
+  let mirrorSlide = mirrorRaised ? 0 : 1;
+  let mirrorSlideTarget = mirrorSlide;
+  let mirrorMoving = false;
+  let unlockUntil = 0;
+  let impactAt = 0;
+  let lastTooth = Math.floor(mirrorSlide * 8);
+  let toggleGlow = 0;
+  const toggleLabel = mirrorToggle.querySelector("span")!;
   let lastFrame = performance.now();
   let lastScratch = 0;
   let audio: AudioContext | null = null;
@@ -227,6 +233,10 @@ export function openWardrobeMirror(
   const veiledMemory = document.createElement("canvas");
   veiledMemory.width = MIRROR_W;
   veiledMemory.height = MIRROR_H;
+  const portalMemory = document.createElement("canvas");
+  portalMemory.width = MIRROR_W;
+  portalMemory.height = MIRROR_H;
+  let hasPortalMemory = false;
   const agedSymbols = document.createElement("canvas");
   agedSymbols.width = 1536;
   agedSymbols.height = 1024;
@@ -324,8 +334,8 @@ export function openWardrobeMirror(
   stageImage.src = "/ui/wardrobe-mirror-stage.webp";
 
   // 首次手势才创建音频；浏览器限制声音时只跳过声音，不改变机关进度。
-  function sound(kind: "dust" | "gear" | "latch" | "slide"): void {
-    if (audioBlocked) return;
+  function sound(kind: "dust" | "gear" | "latch" | "slide" | "portal" | "ratchet" | "impact"): void {
+    if (audioBlocked || options.isMuted() || document.hidden) return;
     try {
       if (!audio) {
         audio = new AudioContext();
@@ -336,27 +346,40 @@ export function openWardrobeMirror(
       if (audio.state === "suspended") void audio.resume().catch(() => { audioBlocked = true; });
       if (audio.state !== "running") return;
       const now = audio.currentTime;
-      const duration = kind === "slide" ? 1.1 : kind === "dust" ? 0.09 : 0.13;
+      const duration = kind === "portal" ? 1.5 : kind === "slide" ? 1.35 : kind === "impact" ? .2 : kind === "ratchet" ? .055 : kind === "dust" ? 0.09 : 0.13;
       const gain = audio.createGain();
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(kind === "slide" ? 0.045 : 0.025, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(kind === "portal" ? 0.065 : kind === "impact" ? .075 : kind === "ratchet" ? .038 : kind === "slide" ? .03 : 0.025, now + (kind === "portal" ? 0.04 : 0.012));
       gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
       gain.connect(audio.destination);
-      if (kind === "dust" || kind === "slide") {
+      if (kind === "portal") {
+        for (const [freq, ratio] of [[196, 1], [294, 0.52], [392, 0.28]] as const) {
+          const osc = audio.createOscillator();
+          const subGain = audio.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.985, now + duration);
+          subGain.gain.value = ratio;
+          osc.connect(subGain).connect(gain);
+          osc.start(now);
+          osc.stop(now + duration);
+        }
+      } else if (kind === "dust" || kind === "ratchet" || kind === "slide") {
         const source = audio.createBufferSource();
         source.buffer = noise;
+        source.loop = kind === "slide";
         const filter = audio.createBiquadFilter();
         filter.type = "bandpass";
-        filter.frequency.value = kind === "dust" ? 1800 : 170;
+        filter.frequency.value = kind === "dust" ? 1800 : kind === "slide" ? 170 : 210;
         filter.Q.value = 0.7;
         source.connect(filter).connect(gain);
         source.start(now);
         source.stop(now + duration);
       } else {
         const source = audio.createOscillator();
-        source.type = "triangle";
-        source.frequency.setValueAtTime(kind === "latch" ? 1250 : 520, now);
-        source.frequency.exponentialRampToValueAtTime(160, now + duration);
+        source.type = kind === "impact" ? "sine" : "triangle";
+        source.frequency.setValueAtTime(kind === "impact" ? 95 : kind === "latch" ? 1250 : 520, now);
+        source.frequency.exponentialRampToValueAtTime(kind === "impact" ? 38 : 160, now + duration);
         source.connect(gain);
         source.start(now);
         source.stop(now + duration);
@@ -364,6 +387,16 @@ export function openWardrobeMirror(
     } catch {
       audioBlocked = true;
     }
+  }
+
+  const portalImage = new Image();
+  if (hasBronzeKey) {
+    portalImage.onload = () => {
+      const pctx = portalMemory.getContext("2d")!;
+      drawCover(pctx, portalImage, MIRROR_W, MIRROR_H);
+      hasPortalMemory = true;
+    };
+    portalImage.src = "/scenes/mirror-hallway.webp";
   }
 
   const memoryImage = new Image();
@@ -478,26 +511,107 @@ export function openWardrobeMirror(
     });
   }
 
+  function finishMirrorTravel(): void {
+    mirrorMoving = false;
+    mirrorToggle.disabled = false;
+    pane.inert = !mirrorRaised;
+    recess.inert = mirrorRaised;
+    recessClue.hidden = !hasBronzeKey || mirrorRaised;
+    stage.classList.toggle("wm-recess-revealed", !mirrorRaised);
+    dialButtons.forEach(button => { button.disabled = !mirrorRaised || releasing; });
+    toggleLabel.textContent = mirrorRaised ? "拉下铜栓 · 露出暗槽" : "推上铜栓 · 升起银镜";
+    mirrorToggle.setAttribute("aria-label", toggleLabel.textContent);
+    syncPortalState(false);
+    if (!mirrorRaised && !hasBronzeKey) {
+      key.disabled = false;
+      status.textContent = "暗槽里悬着一把古铜色钥匙。";
+      if (!note.open) key.focus({ preventScroll: true });
+    } else {
+      status.textContent = mirrorRaised ? "银镜在上端卡位落稳，铜轮仍能转动。" : "银镜降下，胡桃木背板上的旧刀痕露了出来。";
+      if (!note.open) mirrorToggle.focus({ preventScroll: true });
+    }
+  }
+
+  function moveMirror(target: 0 | 1): void {
+    mirrorRaised = target === 0;
+    mirrorSlideTarget = target;
+    mirrorMoving = true;
+    unlockUntil = performance.now() + 50;
+    impactAt = 0;
+    lastTooth = Math.floor(mirrorSlide * 8);
+    mirrorToggle.disabled = true;
+    if (!note.open) back.focus({ preventScroll: true });
+    dialButtons.forEach(button => { button.disabled = true; });
+    pane.inert = true;
+    recess.inert = true;
+    recessClue.hidden = true;
+    key.disabled = true;
+    syncPortalState(false);
+    sound("ratchet");
+    if (!reducedMotion) sound("slide");
+    if (reducedMotion) {
+      mirrorSlide = target;
+      sound("impact");
+      pane.style.transform = `translate3d(0, ${mirrorSlide * 102}%, 0)`;
+      finishMirrorTravel();
+    }
+  }
+
   function lowerMirror(): void {
     releasing = true;
     clearDust();
     dialButtons.forEach(button => { button.disabled = true; });
     if (!note.open) back.focus({ preventScroll: true });
     status.textContent = "四枚卡舌同时落稳，旧夜浮现。";
-    pauseTimer = window.setTimeout(() => {
-      pane.classList.add("wm-pane-lowered");
-      if (audio) sound("slide");
-      slideTimer = window.setTimeout(() => {
-        key.disabled = false;
-        stage.classList.add("wm-recess-revealed");
-        status.textContent = "暗槽里悬着一把古铜色钥匙。";
-        if (!note.open) key.focus({ preventScroll: true });
-      }, reducedMotion ? 0 : 1100);
-    }, reducedMotion ? 150 : 1400);
+    pauseTimer = window.setTimeout(() => moveMirror(1), reducedMotion ? 0 : 650);
+  }
+
+  function raiseMirror(): void {
+    if (mirrorRaised || mirrorMoving) return;
+    clearDust();
+    moveMirror(0);
+  }
+
+  function updateMirrorTravel(now: number, dt: number): void {
+    let rattleX = 0;
+    let slideY = mirrorSlide * 102;
+    if (mirrorMoving) {
+      if (now < unlockUntil) {
+        rattleX = Math.sin(now * .16) * .6;
+      } else if (!impactAt) {
+        const direction = mirrorSlideTarget === 1 ? 1 : -1;
+        const speed = .38 + .62 * Math.pow(Math.abs(Math.sin(mirrorSlide * Math.PI * 8)), .7);
+        const next = mirrorSlide + direction * dt * speed * 1.15;
+        mirrorSlide = direction > 0 ? Math.min(1, next) : Math.max(0, next);
+        const tooth = Math.floor(mirrorSlide * 8);
+        if (tooth !== lastTooth) { sound("ratchet"); lastTooth = tooth; }
+        rattleX = Math.sin(now * .12) * .6;
+        slideY = mirrorSlide * 102;
+        if (mirrorSlide === mirrorSlideTarget) { impactAt = now; sound("impact"); }
+      } else {
+        const t = (now - impactAt) / 1000;
+        const direction = mirrorSlideTarget === 1 ? 1 : -1;
+        slideY += direction * Math.sin(t * 48) * Math.exp(-t * 20) * 2.3;
+        rattleX = Math.sin(t * 70) * Math.exp(-t * 24) * .6;
+        if (t >= .18) finishMirrorTravel();
+      }
+    }
+    pane.style.transform = `translate3d(${rattleX.toFixed(3)}px, ${slideY.toFixed(3)}%, 0)`;
+  }
+
+  function syncPortalState(triggeredNow: boolean): void {
+    const tuned = hasBronzeKey && mirrorRaised && !mirrorMoving && isMirrorWorldTuned(dials);
+    portalReady = tuned;
+    portalEnter.hidden = !tuned;
+    stage.classList.toggle("wm-portal-ready", tuned);
+    if (tuned && triggeredNow) {
+      sound("portal");
+      status.textContent = "黄铜低鸣，银镜里荡开暖琥珀色涟漪——镜面已通向那一夜。";
+    }
   }
 
   function turn(index: number, delta: 1 | -1): void {
-    if (releasing) return;
+    if (releasing || mirrorMoving || !mirrorRaised) return;
     clearDust();
     const before = dials;
     const result = onTurn(index, delta);
@@ -512,6 +626,18 @@ export function openWardrobeMirror(
     updateDialLabels();
     warning.hidden = !result.warning;
     warning.textContent = result.warning || "";
+    if (hasBronzeKey) {
+      const matchedPortal = dials.filter((value, i) => value === MIRROR_WORLD_DIALS[i]).length;
+      if (matchedPortal === 4) {
+        syncPortalState(true);
+      } else {
+        syncPortalState(false);
+        status.textContent = matchedPortal === 3
+          ? "银镜微微发热，镜面深处仿佛有烛火与远厅的回声将要浮现。"
+          : "铜齿咬合轻响，相邻刻轮随之一同转动。";
+      }
+      return;
+    }
     const matched = dials.filter((value, i) => value === TARGET_WARDROBE_DIALS[i]).length;
     status.textContent = matched === 4 ? "四枚卡舌同时落稳，旧夜浮现。"
       : matched === 3 ? "镜面深处微微一震，似乎只差最后一点契合。"
@@ -740,6 +866,68 @@ export function openWardrobeMirror(
       brass.restore();
     });
     brass.restore();
+    if (hasBronzeKey) {
+      brass.save();
+      brass.translate(1266, 408);
+      brass.shadowColor = "#070503e8";
+      brass.shadowBlur = 5;
+      brass.shadowOffsetY = 3;
+      brass.fillStyle = bronzePattern ?? "#42331e";
+      brass.beginPath();
+      brass.roundRect(-20, 0, 40, 128, 7);
+      brass.fill();
+      const rim = brass.createLinearGradient(-20, 0, 20, 0);
+      rim.addColorStop(0, "#1b140d");
+      rim.addColorStop(.2, "#92784b");
+      rim.addColorStop(.5, "#302418");
+      rim.addColorStop(.85, "#6b5635");
+      rim.addColorStop(1, "#160f09");
+      brass.fillStyle = rim;
+      brass.globalAlpha = .63;
+      brass.fill();
+      brass.globalAlpha = 1;
+      brass.shadowBlur = 0;
+      brass.shadowOffsetY = 0;
+      brass.lineWidth = 1;
+      brass.strokeStyle = "#9e81514a";
+      brass.stroke();
+      brass.fillStyle = "#0c0906";
+      brass.fillRect(-5, 15, 10, 98);
+      brass.strokeStyle = "#6c5530";
+      for (let y = 18; y <= 111; y += 12) {
+        brass.beginPath();
+        brass.moveTo(-5, y); brass.lineTo(-9, y + 3);
+        brass.moveTo(5, y); brass.lineTo(9, y + 3);
+        brass.stroke();
+      }
+      for (const x of [-13, 13]) for (const y of [8, 120]) {
+        brass.beginPath(); brass.arc(x, y, 2.4, 0, Math.PI * 2);
+        brass.fillStyle = "#21190f"; brass.fill();
+        brass.strokeStyle = "#70593688"; brass.stroke();
+        brass.strokeStyle = "#0e0a06";
+        brass.beginPath(); brass.moveTo(x - 1.3, y + .5); brass.lineTo(x + 1.3, y - .5); brass.stroke();
+      }
+      const handleY = 23 + mirrorSlide * 82;
+      brass.shadowBlur = 7 + toggleGlow * 5;
+      brass.shadowOffsetY = 3;
+      brass.shadowColor = toggleGlow ? "#b28b4259" : "#050302e8";
+      brass.fillStyle = bronzePattern ?? "#66502d";
+      brass.beginPath(); brass.arc(0, handleY, 15, 0, Math.PI * 2); brass.fill();
+      const handle = brass.createRadialGradient(-5, handleY - 6, 1, 0, handleY, 16);
+      handle.addColorStop(0, `rgba(184, 151, 92, ${.48 + toggleGlow * .2})`);
+      handle.addColorStop(.53, "#5a452965");
+      handle.addColorStop(.8, "#23190fc9");
+      handle.addColorStop(1, "#0c0805");
+      brass.fillStyle = handle; brass.fill();
+      brass.shadowBlur = 0; brass.shadowOffsetY = 0;
+      brass.strokeStyle = toggleGlow ? "#b89a62b0" : "#87704788";
+      brass.lineWidth = 1.3; brass.stroke();
+      brass.beginPath(); brass.arc(0, handleY, 10, 0, Math.PI * 2);
+      brass.strokeStyle = "#a68a555c"; brass.stroke();
+      brass.beginPath(); brass.arc(-3, handleY - 3, 6, Math.PI * 1.08, Math.PI * 1.75);
+      brass.strokeStyle = "#d5bd8052"; brass.stroke();
+      brass.restore();
+    }
   }
 
   function glow(x: number, y: number, radius: number, color: string, strength: number): void {
@@ -752,14 +940,47 @@ export function openWardrobeMirror(
   }
 
   function drawMemory(time: number): void {
-    memoryCtx.clearRect(0, 0, MIRROR_W, MIRROR_H);
+    memoryCtx.globalAlpha = 1;
+    memoryCtx.globalCompositeOperation = "source-over";
+    memoryCtx.fillStyle = "#121817";
+    memoryCtx.fillRect(0, 0, MIRROR_W, MIRROR_H);
     memoryCtx.save();
     memoryCtx.globalCompositeOperation = "lighter";
-    memoryCtx.globalAlpha = 1 - mirrorClarity;
+    memoryCtx.globalAlpha = (1 - mirrorClarity) * (1 - portalClarity * 0.85);
     memoryCtx.drawImage(veiledMemory, 0, 0);
-    memoryCtx.globalAlpha = mirrorClarity;
+    memoryCtx.globalAlpha = mirrorClarity * (1 - portalClarity);
     memoryCtx.drawImage(sharpMemory, 0, 0);
     memoryCtx.restore();
+
+    if (portalClarity > 0.01) {
+      memoryCtx.save();
+      if (hasPortalMemory) {
+        memoryCtx.globalAlpha = portalClarity;
+        memoryCtx.drawImage(portalMemory, 0, 0);
+      }
+      const portalTint = memoryCtx.createRadialGradient(
+        MIRROR_W * 0.5, MIRROR_H * 0.52, MIRROR_W * 0.08,
+        MIRROR_W * 0.5, MIRROR_H * 0.52, MIRROR_H * 0.56,
+      );
+      portalTint.addColorStop(0, `rgba(244, 198, 126, ${0.26 * portalClarity})`);
+      portalTint.addColorStop(0.6, `rgba(180, 126, 62, ${0.14 * portalClarity})`);
+      portalTint.addColorStop(1, `rgba(18, 24, 24, ${0.42 * portalClarity})`);
+      memoryCtx.fillStyle = portalTint;
+      memoryCtx.fillRect(0, 0, MIRROR_W, MIRROR_H);
+      if (!reducedMotion) {
+        for (let ring = 0; ring < 3; ring++) {
+          const phase = ((time * 0.38 + ring / 3) % 1);
+          const rx = (0.14 + phase * 0.44) * MIRROR_W;
+          const ry = (0.14 + phase * 0.44) * MIRROR_H;
+          memoryCtx.strokeStyle = `rgba(242, 214, 162, ${(1 - phase) * 0.42 * portalClarity})`;
+          memoryCtx.lineWidth = 1.4;
+          memoryCtx.beginPath();
+          memoryCtx.ellipse(MIRROR_W * 0.5, MIRROR_H * 0.52, rx, ry, 0, 0, Math.PI * 2);
+          memoryCtx.stroke();
+        }
+      }
+      memoryCtx.restore();
+    }
 
     // Subtle painted antique mercury glass haze over still-defocused clues
     if (hasPaintedGlass) {
@@ -813,6 +1034,8 @@ export function openWardrobeMirror(
   function animate(now: number): void {
     const dt = Math.min(64, now - lastFrame) / 1000;
     lastFrame = now;
+    if (document.hidden) { raf = requestAnimationFrame(animate); return; }
+    updateMirrorTravel(now, dt);
     for (let i = 0; i < 4; i++) {
       if (reducedMotion) positions[i] = targets[i]!;
       else {
@@ -823,10 +1046,13 @@ export function openWardrobeMirror(
       litGears[i]! *= Math.exp(-dt * 3);
     }
     const matchedCount = dials.filter((value, i) => value === TARGET_WARDROBE_DIALS[i]).length;
-    const clarityTarget = matchedCount === 4 ? 1 : matchedCount === 3 ? 0.26 : 0;
-    const latchTarget = matchedCount === 4 ? 1 : 0;
+    const portalCount = hasBronzeKey ? dials.filter((value, i) => value === MIRROR_WORLD_DIALS[i]).length : 0;
+    const clarityTarget = hasBronzeKey ? (portalCount === 3 ? 0.28 : 0.14) : matchedCount === 4 ? 1 : matchedCount === 3 ? 0.26 : 0;
+    const portalTarget = hasBronzeKey && mirrorRaised ? (portalCount === 4 ? 1 : portalCount === 3 ? 0.22 : 0) : 0;
+    const latchTarget = hasBronzeKey ? (portalCount === 4 ? 1 : 0) : matchedCount === 4 ? 1 : 0;
     const blend = reducedMotion ? 1 : 1 - Math.exp(-dt * 7);
     mirrorClarity += (clarityTarget - mirrorClarity) * blend;
+    portalClarity += (portalTarget - portalClarity) * blend;
     latchProgress += (latchTarget - latchProgress) * blend;
     drawBrass();
     drawMemory(now / 1000);
@@ -853,6 +1079,26 @@ export function openWardrobeMirror(
     destroy();
     onSolved();
   });
+  recessClue.addEventListener("click", () => {
+    if (!recessClueSeen) options.onInspectRecessClue?.();
+    recessClueSeen = true;
+
+    status.textContent = "胡桃木背板上留着四道很浅的旧刀痕，由上至下像匆匆记下的几幕旧事，几乎融在木纹里。";
+  });
+  mirrorToggle.addEventListener("pointerenter", () => { toggleGlow = 1; });
+  mirrorToggle.addEventListener("pointerleave", () => { toggleGlow = 0; });
+  mirrorToggle.addEventListener("focus", () => { toggleGlow = 1; });
+  mirrorToggle.addEventListener("blur", () => { toggleGlow = 0; });
+  mirrorToggle.addEventListener("click", () => {
+    if (mirrorMoving) return;
+    if (mirrorRaised) moveMirror(1); else raiseMirror();
+  });
+  portalEnter.addEventListener("click", () => {
+    if (!portalReady) return;
+    portalEnter.disabled = true;
+    destroy();
+    options.onEnterMirror?.();
+  });
 
   function destroy(): void {
     if (closed) return;
@@ -861,15 +1107,16 @@ export function openWardrobeMirror(
     window.clearTimeout(enterTimer);
     window.clearTimeout(leaveTimer);
     window.clearTimeout(pauseTimer);
-    window.clearTimeout(slideTimer);
     document.removeEventListener("keydown", onKeyDown, true);
     memoryImage.onload = null;
+    portalImage.onload = null;
     stageImage.onload = null;
     symbolsImage.onload = null;
     if (note.open) note.close();
     if (audio) void audio.close().catch(() => {});
     delete shell.dataset.wardrobeStage;
     stage.remove();
+    background.forEach(({ element, inert }) => { element.inert = inert; });
   }
 
   function finishClose(): void {
@@ -881,6 +1128,7 @@ export function openWardrobeMirror(
       return;
     }
     leaving = true;
+    stage.inert = true;
     window.clearTimeout(enterTimer);
     shell.dataset.wardrobeStage = "leaving";
     leaveTimer = window.setTimeout(() => {
@@ -891,11 +1139,28 @@ export function openWardrobeMirror(
   }
 
   function onKeyDown(event: KeyboardEvent): void {
+    if (leaving) { event.preventDefault(); event.stopImmediatePropagation(); return; }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopImmediatePropagation();
       if (note.open) closeNote(); else finishClose();
+      return;
+    }
+    if (note.open) return;
+    if (event.key === "Tab") {
+      const buttons = Array.from(stage.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"))
+        .filter(button => !button.closest("[hidden], [inert], dialog:not([open])"));
+      const first = buttons[0]!;
+      const last = buttons[buttons.length - 1]!;
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === stage)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+      event.stopImmediatePropagation();
       return;
     }
     // 拦截原场景的翻页、数字选项与 H 键；舞台按钮保留原生 Tab / 空格激活。
@@ -922,9 +1187,33 @@ export function openWardrobeMirror(
     }, 620);
   }
   updateDialLabels();
-  status.textContent = "老银镜蒙灰，左面旧大衣衣兜微微鼓起。";
-  wipe.focus({ preventScroll: true });
+  if (hasBronzeKey) {
+    recessClue.hidden = mirrorRaised;
+    toggleLabel.textContent = mirrorRaised ? "拉下铜栓 · 露出暗槽" : "推上铜栓 · 升起银镜";
+    mirrorToggle.setAttribute("aria-label", toggleLabel.textContent);
+    help.textContent = "暗槽四格浅刻留下了另一夜的线索。重新升起老银镜后，可拖动、滚轮或用 ↑ / ↓ 拨动四枚相邻咬合的黄铜刻轮。暖光贯穿银镜时，点击镜面踏入。";
+
+    clearDust();
+    if (!mirrorRaised) {
+      pane.style.transform = "translate3d(0, 102%, 0)";
+      pane.inert = true;
+      recess.inert = false;
+      stage.classList.add("wm-recess-revealed");
+      dialButtons.forEach(button => { button.disabled = true; });
+      status.textContent = recessClueSeen ? "暗槽已空，四格浅刻仍在。重新升起老银镜，试着寻找另一夜。" : "暗槽已空，背板留着四格浅刻；细看后可重新升起老银镜。";
+      mirrorToggle.focus({ preventScroll: true });
+    } else {
+      syncPortalState(false);
+      status.textContent = portalReady
+        ? "暖琥珀色涟漪在银镜里轻轻荡开，点击镜面可踏入那一夜。"
+        : "老银镜已升起。对照暗槽四格浅刻，重新拨动黄铜刻轮。";
+      (portalReady ? portalEnter : dialButtons[0]!).focus({ preventScroll: true });
+    }
+  } else {
+    status.textContent = "老银镜蒙灰，左面旧大衣衣兜微微鼓起。";
+    wipe.focus({ preventScroll: true });
+    if (isWardrobeMirrorSolved(dials)) lowerMirror();
+  }
   raf = requestAnimationFrame(animate);
-  if (isWardrobeMirrorSolved(dials)) lowerMirror();
   return { destroy };
 }

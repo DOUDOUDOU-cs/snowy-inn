@@ -1,6 +1,6 @@
-export type AudioZone = "silent" | "wind" | "hearth" | "corridor" | "kitchen" | "basement" | "underwater";
+export type AudioZone = "silent" | "wind" | "hearth" | "corridor" | "kitchen" | "basement" | "underwater" | "mirror";
 export type SfxKind = "step" | "page" | "item" | "sip";
-export type SpeechSpeaker = "emily" | "wall" | "guest" | "narrator";
+export type SpeechSpeaker = "emily" | "wall" | "guest" | "edward" | "mond" | "narrator";
 
 export interface AmbientAudioController {
   isMuted: () => boolean;
@@ -178,6 +178,16 @@ export function createAmbientAudio(): AmbientAudioController {
     gain.connect(master);
     const bed = { gain, sources: [] as AudioScheduledSourceNode[], nodes: [] as AudioNode[], timer: 0 };
     active = bed;
+    let distantHall: AudioNode = gain;
+    if (zone === "mirror") {
+      const lowpass = audio.createBiquadFilter();
+      lowpass.type = "lowpass";
+      lowpass.frequency.value = 950;
+      lowpass.Q.value = .4;
+      lowpass.connect(gain);
+      bed.nodes.push(lowpass);
+      distantHall = lowpass;
+    }
 
     function noise(type: BiquadFilterType, frequency: number, level: number, modulated = false, fine = false, q = .7): void {
       const source = audio.createBufferSource();
@@ -247,17 +257,26 @@ export function createAmbientAudio(): AmbientAudioController {
         noise("lowpass", 145, .64);
         hum(42, .075);
         break;
+      case "mirror":
+        noise("lowpass", 320, .3);
+        noise("bandpass", 340, .14, true, false, 1.1);
+        noise("highpass", 1700, .007, true, true);
+        hum(74, .034);
+        hum(148, .014);
+        break;
     }
 
     const chopping = nightChop && ["hearth", "corridor", "kitchen"].includes(zone);
     const drops = zone === "basement";
-    const fire = zone === "hearth" || zone === "kitchen";
+    const fire = zone === "hearth" || zone === "kitchen" || zone === "mirror";
     const creak = zone === "corridor";
+    const mirrorChime = zone === "mirror";
     const nearChop = zone === "kitchen";
-    if (!chopping && !drops && !fire && !creak) return;
+    if (!chopping && !drops && !fire && !creak && !mirrorChime) return;
     function scheduleDetail(): void {
       const interval = chopping
         ? (nearChop ? 1050 + Math.random() * 650 : 2100 + Math.random() * 1400)
+        : mirrorChime ? 1600 + Math.random() * 2100
         : fire ? 950 + Math.random() * 1700
         : drops ? 1500 + Math.random() * 2200
         : 3200 + Math.random() * 3600;
@@ -274,8 +293,15 @@ export function createAmbientAudio(): AmbientAudioController {
               tonePulse(gain, frequency * .94, .26, .09, .18, .92);
             }
             if (fire) {
-              noisePulse(gain, 1300 + Math.random() * 1500, .045, .14, 0, 1.8);
-              if (Math.random() > .45) noisePulse(gain, 2100 + Math.random() * 1100, .032, .1, .06, 2.2);
+              noisePulse(gain, 1300 + Math.random() * 1500, .045, mirrorChime ? .09 : .14, 0, 1.8);
+              if (Math.random() > .45) noisePulse(gain, 2100 + Math.random() * 1100, .032, mirrorChime ? .065 : .1, .06, 2.2);
+            }
+            if (mirrorChime && Math.random() > .45) {
+              // 远厅微弱杯盏声与高拱回响
+              const clink = 1650 + Math.random() * 520;
+              tonePulse(distantHall, clink, .16, .055, 0, .96);
+              tonePulse(distantHall, clink * 1.18, .22, .028, .08, .92);
+              tonePulse(distantHall, 118 + Math.random() * 18, .5, .025, .2, .86, "triangle");
             }
             if (creak && Math.random() > .55) {
               tonePulse(gain, 148 + Math.random() * 24, .34, .09, 0, .68, "triangle");
@@ -376,6 +402,12 @@ export function createAmbientAudio(): AmbientAudioController {
             break;
           case "guest":
             formantVoice(184 * (1 + jitter), 470, 1120, .095, .14, .038);
+            break;
+          case "edward":
+            formantVoice(154 * (1 + jitter * .8), 410, 980, .105, .15, .028, .07);
+            break;
+          case "mond":
+            formantVoice(170 * (1 + jitter), 495, 1160, .092, .145, .03);
             break;
           case "narrator":
             noisePulse(master, 1280 + Math.random() * 320, .032, .048, 0, 1.6);

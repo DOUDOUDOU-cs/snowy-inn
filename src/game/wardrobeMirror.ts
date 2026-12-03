@@ -15,6 +15,12 @@ export const WARDROBE_SYMBOLS = Object.freeze([
 ] as const);
 
 export const TARGET_WARDROBE_DIALS: WardrobeDials = Object.freeze([0, 1, 2, 3] as const);
+export type MirrorFrequencyId = "recess" | "wedding-night";
+export const MIRROR_WORLD_DIALS: WardrobeDials = Object.freeze([5, 3, 1, 4] as const);
+export const MIRROR_FREQUENCIES = Object.freeze([
+  { id: "recess", label: "暗槽 · 古铜钥匙", dials: TARGET_WARDROBE_DIALS },
+  { id: "wedding-night", label: "婚宴雪夜", dials: MIRROR_WORLD_DIALS },
+] as const);
 export const INITIAL_WARDROBE_DIALS: WardrobeDials = Object.freeze([3, 5, 5, 2] as const);
 export const DIAL_COUPLINGS: readonly (readonly number[])[] = Object.freeze([[0, 1], [0, 1, 2], [1, 2, 3], [2, 3]]);
 
@@ -25,6 +31,15 @@ export function isWardrobeDials(value: unknown): value is WardrobeDials {
 
 export function isWardrobeMirrorSolved(dials: readonly number[]): boolean {
   return dials.length === DIAL_COUNT && dials.every((symbol, index) => symbol === TARGET_WARDROBE_DIALS[index]);
+}
+
+export function matchWardrobeFrequency(dials: readonly number[]): MirrorFrequencyId | null {
+  return MIRROR_FREQUENCIES.find(frequency => dials.length === DIAL_COUNT
+    && dials.every((symbol, index) => symbol === frequency.dials[index]))?.id ?? null;
+}
+
+export function isMirrorWorldTuned(dials: readonly number[]): boolean {
+  return matchWardrobeFrequency(dials) === "wedding-night";
 }
 
 export function normalizeWardrobeDials(state: {

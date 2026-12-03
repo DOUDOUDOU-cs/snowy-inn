@@ -10,6 +10,7 @@
 
 /* ---- Backdrop & Stage Framing ---- */
 .game-shell[data-view="title"] #app {
+  z-index: 8;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -24,9 +25,10 @@
 }
 
 .game-shell[data-view="system"] #app {
+  z-index: 8;
   display: grid;
   place-items: center;
-  padding: clamp(20px, 4vh, 44px) clamp(14px, 3.5vw, 48px);
+  padding: clamp(12px, 2.2vh, 26px) clamp(14px, 3vw, 40px);
   background: radial-gradient(
     ellipse at 50% 46%,
     #081117d6 0%,
@@ -35,6 +37,12 @@
   );
   backdrop-filter: blur(7px) saturate(.92);
   pointer-events: auto;
+}
+
+.game-shell[data-view="system"] .scene-text,
+.game-shell[data-view="system"] .scene-edges {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* ---- 1. Frameless Book-Cover Title Composition ---- */
@@ -234,7 +242,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
   padding: 0 4px;
 }
 
@@ -967,173 +975,302 @@
   letter-spacing: .04em;
 }
 
-/* ---- 4. Three Wax-Sealed Parchment Envelopes & Winding Lantern Trail ---- */
+/* ---- 4. Candlelit Oak Desk · Wax-Sealed Parchment Folios & Brass-Pinned Trail ---- */
 .screen.folio-seals {
-  width: min(960px, 95vw);
-  max-width: 960px;
+  width: min(1060px, 100%);
+  max-width: 1060px;
+  overflow-x: hidden;
 }
 
-.seals-board {
-  padding: clamp(24px, 3.4vw, 38px);
-  border-radius: 12px;
-  background:
-    radial-gradient(circle at 50% 12%, #242b303b, transparent 60%),
-    linear-gradient(165deg, #131a1ff7 0%, #0b1014fa 100%);
+.seals-desk-stage {
+  position: relative;
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
   box-shadow:
-    0 30px 90px #000e,
-    0 0 0 1px #debe8630,
-    inset 0 0 0 5px #080c0f,
-    inset 0 0 0 6px #debe8614;
+    0 28px 80px #000f,
+    0 0 0 1px #debe862e,
+    inset 0 0 38px #050302cc;
+}
+
+.seals-desk-stage .desk-surface-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(.78) contrast(1.06) saturate(1.08);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.seals-desk-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 68% 60% at 18% 16%, rgba(255, 198, 118, .18), transparent 62%),
+    radial-gradient(ellipse 100% 95% at 50% 50%, transparent 50%, rgba(8, 5, 3, .68) 100%);
+}
+
+.seals-desk-overlay {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(16px, 2vw, 24px) clamp(18px, 2.8vw, 36px) clamp(16px, 2vw, 22px);
 }
 
 .seals-header {
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 0;
+}
+
+.seals-header .wing-kicker {
+  color: #ddb87c;
+  text-shadow: 0 2px 8px #070402;
 }
 
 .seals-header h1 {
-  margin: 4px 0 8px;
-  font-size: clamp(25px, 2.8vw, 33px);
-  letter-spacing: .2em;
+  margin: 2px 0 4px;
+  font-size: clamp(22px, 2.3vw, 28px);
+  letter-spacing: .24em;
+  color: #f6e7c8;
+  text-shadow: 0 2px 14px #060402, 0 0 24px rgba(235, 184, 102, .22);
 }
 
 .seals-sub {
   margin: 0 auto;
-  max-width: 38em;
-  color: #9da8ab;
+  max-width: 44em;
+  color: #d4c4a6;
+  font-family: "KaiTi", "STKaiti", var(--serif-font);
   font-size: 13.5px;
-  line-height: 1.85;
+  line-height: 1.65;
   letter-spacing: .06em;
+  text-shadow: 0 1px 6px #060402;
 }
 
 .seal-notice {
-  margin: 12px auto 0;
-  text-align: center;
-  color: #ecc98c;
-  font-size: 13px;
-  letter-spacing: .14em;
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  z-index: 5;
+  margin: 0;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid #e0bc7c58;
+  background: rgba(16, 11, 7, .88);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .65);
+  color: #f4d292;
+  font-size: 12.5px;
+  letter-spacing: .12em;
+  text-shadow: 0 1px 4px #050302;
 }
 
-/* Three Side-by-Side Parchment Envelopes */
+/* Three Antique Parchment Letters Laid Out on the Candlelit Oak Table */
 .seal-triptych {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  margin-top: 20px;
+  gap: clamp(14px, 2.2vw, 26px);
+  align-items: stretch;
+  margin: 2px 0;
 }
 
 .seal-envelope {
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 252px;
-  padding: 22px 18px 16px;
-  border-radius: 6px;
-  text-align: center;
-  border: 1px solid #debe862e;
-  /* Subtle folded envelope flap lines meeting at the center wax seal! */
-  background:
-    linear-gradient(152deg, transparent 41.5%, #debe8614 42%, transparent 42.8%),
-    linear-gradient(208deg, transparent 41.5%, #debe8614 42%, transparent 42.8%),
-    radial-gradient(circle at 50% 42%, #24201b, #161412 88%);
-  box-shadow:
-    0 12px 28px #0009,
-    inset 0 0 0 4px #12100e,
-    inset 0 0 0 5px #debe8612;
-  transition: transform 220ms cubic-bezier(.2, .8, .25, 1), border-color 220ms ease, box-shadow 220ms ease;
-}
-
-.seal-envelope.is-blank {
-  border-color: #8f9ea324;
-  background:
-    linear-gradient(152deg, transparent 41.5%, #ffffff07 42%, transparent 42.8%),
-    linear-gradient(208deg, transparent 41.5%, #ffffff07 42%, transparent 42.8%),
-    radial-gradient(circle at 50% 42%, #171d21, #101518 88%);
+  min-height: 292px;
+  transform: rotate(var(--seal-tilt, 0deg));
+  filter: drop-shadow(0 14px 22px rgba(4, 2, 1, .86)) drop-shadow(0 3px 6px rgba(0, 0, 0, .75));
+  transition: transform 240ms cubic-bezier(.2, .85, .28, 1), filter 240ms ease;
 }
 
 .seal-envelope:hover {
-  transform: translateY(-3px);
-  border-color: #debe866b;
-  box-shadow:
-    0 16px 34px #000c,
-    inset 0 0 0 4px #12100e,
-    inset 0 0 0 5px #debe8624;
+  z-index: 4;
+  transform: translateY(-4px) rotate(calc(var(--seal-tilt, 0deg) * .45));
+  filter: drop-shadow(0 20px 28px rgba(3, 2, 1, .92)) drop-shadow(0 0 18px rgba(244, 198, 118, .22));
+}
+
+.seal-paper-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  filter: brightness(.95) contrast(1.03) sepia(.1);
+}
+
+.seal-envelope.is-blank .seal-paper-bg {
+  filter: brightness(.88) saturate(.88) contrast(1.02) sepia(.12);
+}
+
+.seal-inner {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 24px 22px 18px;
+  text-align: center;
+  color: #26160a;
+}
+
+.seal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 8px;
+  border-bottom: 1px solid rgba(72, 44, 22, .3);
 }
 
 .seal-numeral {
-  color: #c7aa74;
+  margin: 0;
+  color: #2b1709;
   font-family: var(--serif-font);
-  font-size: 11.5px;
-  letter-spacing: .28em;
-  opacity: .85;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .22em;
+  text-shadow: 0 1px 0 rgba(252, 240, 214, .4);
 }
 
 .seal-envelope.is-blank .seal-numeral {
-  color: #879498;
+  color: #3a2312;
+  opacity: .92;
 }
 
-/* Central Wax Seal Medallion */
+/* Hand-Poured Organic Crimson Sealing Wax Medallion */
 .wax-medallion {
   position: relative;
-  width: 54px;
-  height: 54px;
-  margin: 10px 0 12px;
-  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
 }
 
 .wax-medallion.is-crimson {
-  background: radial-gradient(circle at 36% 32%, #a8332a 0%, #7a1d17 62%, #4c100c 100%);
+  border-radius: 53% 47% 55% 45% / 47% 54% 46% 53%;
+  background: radial-gradient(circle at 34% 28%, #b63b2d 0%, #831f17 58%, #4d0f0b 100%);
   box-shadow:
-    0 5px 14px #000c,
-    0 0 0 3px #611611,
-    inset 0 2px 4px #e06a5e55,
-    inset 0 -3px 6px #2b0705aa;
-  color: #f3d2b8;
+    0 4px 10px rgba(18, 6, 4, .65),
+    0 0 0 2.5px #641510,
+    inset 0 2px 4px rgba(240, 128, 108, .48),
+    inset 0 -3px 6px rgba(42, 6, 4, .82);
+  color: #f4d6ba;
   font-family: var(--serif-font);
-  font-size: 16px;
-  letter-spacing: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px #360805;
 }
 
 .wax-medallion.is-crimson::after {
   content: "";
   position: absolute;
-  inset: 6px;
+  inset: 4px;
   border-radius: 50%;
-  border: 1px solid #eab39c45;
+  border: 1px solid rgba(244, 186, 160, .42);
 }
 
 .wax-medallion.is-hollow {
-  border: 1px dashed #8f9ea340;
-  background: radial-gradient(circle, #0a0f12 40%, transparent 75%);
-  color: #6f7d82;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(62, 36, 16, .62);
+  background: rgba(242, 226, 194, .34);
+  color: #3e2310;
+  font-family: var(--serif-font);
   font-size: 12px;
+  font-weight: 700;
+}
+
+.seal-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 8px 0 6px;
+}
+
+/* Vintage Scene Snapshot Pinned Onto Sealed Letter */
+.seal-thumb {
+  position: relative;
+  width: 86%;
+  margin: 0 auto 8px;
+  padding: 4px 4px 4px;
+  background: #231810;
+  border: 1px solid rgba(112, 78, 44, .55);
+  box-shadow: 0 5px 12px rgba(22, 12, 5, .48);
+  transform: rotate(-.7deg);
+}
+
+.seal-thumb::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 9px;
+  height: 9px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e0c184, #7c5c30 68%, #2e200f);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .65);
+}
+
+.seal-thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  filter: sepia(.2) contrast(1.06) brightness(.95);
+}
+
+.seal-thumb figcaption {
+  padding-top: 3px;
+  color: #dcc7a0;
+  font-family: var(--serif-font);
+  font-size: 11px;
+  letter-spacing: .1em;
+}
+
+.seal-blank-mark {
+  margin: 12px 0 10px;
+  color: #4c311a;
+  font-family: var(--serif-font);
+  font-size: 13px;
+  letter-spacing: .28em;
+  opacity: .8;
 }
 
 .seal-chapter {
-  margin: 0 0 4px;
-  font-family: var(--serif-font);
+  margin: 0 0 3px;
+  font-family: "KaiTi", "STKaiti", var(--serif-font);
   font-size: 17.5px;
-  font-weight: 400;
-  letter-spacing: .1em;
-  color: #f3ead8;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: #211207;
 }
 
 .seal-envelope.is-blank .seal-chapter {
-  color: #7d8a8e;
-  font-family: "KaiTi", "STKaiti", var(--serif-font);
-  font-size: 16px;
+  color: #352010;
+  font-weight: 700;
+  font-size: 17px;
 }
 
 .seal-time {
-  margin: 0 0 14px;
-  color: #958d7e;
-  font-family: var(--sans-font);
+  margin: 0;
+  color: #422814;
+  font-family: var(--serif-font);
   font-size: 11.5px;
-  line-height: 1.5;
+  line-height: 1.45;
+  opacity: .92;
 }
 
 .seal-actions {
@@ -1141,50 +1278,75 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding-top: 12px;
-  border-top: 1px solid #debe861f;
-}
-
-.seal-envelope.is-blank .seal-actions {
-  border-top-color: #8f9ea31a;
+  gap: 8px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(72, 44, 22, .28);
 }
 
 .seal-ink-btn {
   flex: 1;
-  min-height: 34px;
-  padding: 5px 6px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: #dec08b;
+  min-height: 33px;
+  padding: 5px 8px;
+  border: 1px solid rgba(74, 44, 20, .44);
+  border-radius: 3px;
+  background: rgba(242, 226, 194, .52);
+  color: #2a1709;
   font-family: var(--serif-font);
   font-size: 13px;
+  font-weight: 700;
   letter-spacing: .14em;
-  transition: color 160ms ease, background 160ms ease;
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
-.seal-ink-btn + .seal-ink-btn {
-  border-left: 1px solid #debe8624;
-  border-radius: 0;
+.seal-ink-btn--primary {
+  border-color: rgba(116, 28, 20, .72);
+  background: linear-gradient(180deg, #8e241b, #641510);
+  color: #f8e5c8;
+  box-shadow: 0 2px 6px rgba(32, 8, 4, .38);
+}
+
+.seal-envelope.is-blank .seal-ink-btn--primary {
+  border-color: rgba(122, 34, 24, .58);
+  background: rgba(246, 232, 202, .68);
+  color: #6b1710;
+  box-shadow: none;
 }
 
 .seal-ink-btn--muted {
-  color: #b5ae9e;
+  border-color: rgba(74, 44, 20, .5);
+  background: rgba(242, 226, 194, .58);
+  color: #2e190b;
+  font-weight: 700;
 }
 
 .seal-ink-btn:hover,
 .seal-ink-btn:focus-visible {
-  color: #fff2d2;
-  background: #debe8617;
+  border-color: rgba(116, 28, 20, .82);
+  background: rgba(248, 236, 210, .84);
+  color: #4a0e09;
   outline: none;
 }
 
-/* Winding Lantern-Post Trail for Key Checkpoints */
+.seal-envelope.is-sealed .seal-ink-btn--primary:hover,
+.seal-envelope.is-sealed .seal-ink-btn--primary:focus-visible {
+  background: linear-gradient(180deg, #a62e23, #761a13);
+  color: #fff3de;
+}
+
+/* Brass-Pinned Checkpoints Strip Along Lower Oak Plank */
 .trail-section {
-  margin-top: 28px;
-  padding-top: 22px;
-  border-top: 1px solid #debe8621;
+  margin-top: 2px;
+  padding: 11px 16px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 174, 112, .26);
+  background: linear-gradient(180deg, rgba(16, 11, 7, .76), rgba(10, 7, 4, .84));
+  box-shadow: inset 0 1px 0 rgba(242, 206, 146, .14), 0 8px 22px rgba(0, 0, 0, .55);
+}
+
+.trail-section--solo {
+  margin-top: 6px;
+  padding: 20px 20px;
 }
 
 .trail-header {
@@ -1193,19 +1355,19 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 9px;
 }
 
 .trail-header h2 {
   margin: 0;
   font-weight: 400;
-  font-size: 15px;
-  letter-spacing: .2em;
-  color: #dfc089;
+  font-size: 14.5px;
+  letter-spacing: .22em;
+  color: #e4c388;
 }
 
 .trail-header span {
-  color: #8d999c;
+  color: #b7a384;
   font-size: 12px;
   letter-spacing: .06em;
 }
@@ -1214,23 +1376,29 @@
   position: relative;
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 14px;
+  gap: 10px 12px;
   align-items: center;
+}
+
+.trail-section--solo .lantern-trail {
+  justify-content: center;
 }
 
 .trail-milestone {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 16px 9px 13px;
-  border: 1px solid #debe8630;
-  border-radius: 999px;
-  background: radial-gradient(circle at 18% 50%, #debe8617, #141c21cc 70%);
-  color: #eae2d2;
+  gap: 9px;
+  padding: 8px 14px 8px 12px;
+  border: 1px solid rgba(214, 178, 116, .34);
+  border-radius: 4px;
+  background: linear-gradient(180deg, rgba(46, 33, 20, .86), rgba(26, 18, 11, .92));
+  color: #efe2c8;
   font-family: var(--serif-font);
-  font-size: 14px;
+  font-size: 13.5px;
   letter-spacing: .1em;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(245, 212, 154, .18), 0 3px 10px rgba(0, 0, 0, .5);
   transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease, color 180ms ease;
 }
 
@@ -1239,63 +1407,62 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #e5c488;
-  box-shadow: 0 0 8px #ffd996aa;
+  background: radial-gradient(circle, #ffe4a6, #cf9b4e 75%);
+  box-shadow: 0 0 8px rgba(255, 208, 126, .8);
 }
 
 .trail-milestone small {
-  color: #9ca7a9;
-  font-size: 11.5px;
+  color: #bfa784;
+  font-size: 11px;
   letter-spacing: .08em;
 }
 
 .trail-milestone:hover,
 .trail-milestone:focus-visible {
   transform: translateY(-2px);
-  border-color: #e8c98e99;
+  border-color: rgba(242, 204, 138, .78);
   color: #fff5df;
-  box-shadow: 0 6px 18px #0009, 0 0 16px #debe8624;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .65), 0 0 14px rgba(226, 182, 108, .28);
   outline: none;
 }
 
-/* ---- 5. Intimate Candlelit Vellum Confirmation Slips ---- */
+/* ---- 5. Intimate Candlelit Antique Parchment Confirmation Slips ---- */
 .screen.folio-slip {
-  width: min(460px, 92vw);
-  max-width: 460px;
+  width: min(470px, 92vw);
+  max-width: 470px;
 }
 
 .vellum-slip {
-  padding: 32px clamp(24px, 4vw, 38px) 26px;
-  border-radius: 8px;
+  position: relative;
+  padding: 36px clamp(26px, 4vw, 42px) 30px;
+  border-radius: 0;
   text-align: center;
-  background: radial-gradient(circle at 50% 25%, #231f1af7, #141311fa 88%);
-  box-shadow:
-    0 28px 80px #000f,
-    0 0 0 1px #debe863d,
-    inset 0 0 0 5px #0e0d0b,
-    inset 0 0 0 6px #debe861a;
+  background: url("/ui/desk-paper-back.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, .9));
+  color: #241409;
 }
 
 .slip-ornament {
-  margin: 0 0 12px;
-  color: #cfa96e;
-  font-size: 11.5px;
-  letter-spacing: .28em;
+  margin: 0 0 10px;
+  color: #742218;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .26em;
 }
 
 .vellum-slip h1 {
-  margin: 0 0 16px;
-  font-size: clamp(23px, 3vw, 28px);
+  margin: 0 0 14px;
+  font-size: clamp(22px, 2.8vw, 27px);
   letter-spacing: .14em;
-  color: #f3ead8;
+  color: #201106;
 }
 
 .slip-prose p {
-  margin: 0 0 12px;
-  color: #cfc8b9;
+  margin: 0 0 10px;
+  color: #321d0e;
   font-family: "KaiTi", "STKaiti", var(--serif-font);
   font-size: 16.5px;
-  line-height: 1.95;
+  line-height: 1.9;
   letter-spacing: .04em;
 }
 
@@ -1304,42 +1471,46 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid #debe8624;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(72, 44, 22, .28);
 }
 
 .slip-btn {
   flex: 1;
-  min-height: 42px;
-  padding: 9px 14px;
-  border: 1px solid #8f9ea333;
-  border-radius: 5px;
-  background: #1a212566;
-  color: #cfd4d2;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid rgba(74, 44, 20, .48);
+  border-radius: 3px;
+  background: rgba(242, 226, 194, .54);
+  color: #2b1709;
   font-family: var(--serif-font);
   font-size: 14px;
+  font-weight: 700;
   letter-spacing: .16em;
+  cursor: pointer;
   transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
 }
 
 .slip-btn--primary {
-  border-color: #debe8673;
-  background: linear-gradient(180deg, #2d2318cc, #1c1610e6);
-  color: #f5e2ba;
+  border-color: rgba(124, 30, 22, .58);
+  background: linear-gradient(180deg, #8e241b, #611510);
+  color: #f6e1c4;
+  box-shadow: 0 4px 12px rgba(48, 10, 6, .42);
 }
 
 .slip-btn:hover,
 .slip-btn:focus-visible {
-  border-color: #e8c98eaa;
-  color: #fff4da;
-  background: #2b333788;
+  border-color: rgba(84, 52, 24, .7);
+  background: rgba(74, 46, 22, .18);
+  color: #1c0e05;
   outline: none;
 }
 
 .slip-btn--primary:hover,
 .slip-btn--primary:focus-visible {
-  background: linear-gradient(180deg, #3b2d1ee0, #251d14f0);
+  background: linear-gradient(180deg, #a42d22, #731912);
+  color: #fff3dd;
 }
 
 /* ---- Responsive Portrait & Narrow Screens ---- */
@@ -1532,14 +1703,24 @@
     line-height: 1.9;
   }
 
+  .seal-notice {
+    position: static;
+    display: inline-block;
+    margin: 8px auto 0;
+  }
+
   .seal-triptych {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 14px;
   }
 
   .seal-envelope {
     min-height: auto;
-    padding: 18px 16px 14px;
+    transform: none;
+  }
+
+  .seal-inner {
+    padding: 20px 18px 16px;
   }
 }
 

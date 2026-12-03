@@ -7,6 +7,9 @@
 .scene-frame { position: relative; width: min(100vw, 150dvh); aspect-ratio: 3 / 2; }
 /* Soft edges let the picture dissolve into its own blurred surroundings. */
 .scene-frame::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; box-shadow: inset 0 0 70px 24px #0a1115b0; }
+.scene-frame[data-realm="mirror"]::after {
+  box-shadow: inset 0 0 64px 18px rgba(8, 15, 18, .56), inset 0 0 24px rgba(190, 211, 216, .22), inset 0 0 5px rgba(220, 232, 234, .14);
+}
 .scene-art-image, .scene-art-buffer { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; transition: filter 400ms ease; }
 .scene-art-buffer { z-index: 1; opacity: 0; transition: opacity 300ms ease-in-out; }
 .game-shell[data-transition="move"] .scene-art-buffer { transition-duration: 320ms; }
