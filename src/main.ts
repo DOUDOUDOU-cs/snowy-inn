@@ -4,6 +4,7 @@ import type { GameState, ItemId } from "./game/types";
 import { items } from "./story/items";
 import { openRecordStore, startJourney, recordChoice, recordItemInspection, recordWardrobeDial, recordMirrorRecessClue, recordLloydBoxTurn, saveManualSlot, loadManualSlot, replayCheckpoint } from "./game/records";
 import type { GameRecords, JourneyRecord } from "./game/records";
+import { ENDINGS_CATALOG, unlockedEndingsFromRecords } from "./game/endings";
 import { normalizeWardrobeDials } from "./game/wardrobeMirror";
 import { normalizeLloydBoxDials } from "./game/lloydBox";
 import { mountRuinsRingStage, type RuinPryHandle, type RuinPrySnapshot } from "./ui/ruinsBeamsPuzzle";
@@ -283,9 +284,11 @@ function addParagraphs(target: HTMLElement, paragraphs: string[]): void {
 function renderTitle(): void {
   beginView("title");
   ambientAudio.setZone("wind");
+  ambientAudio.setMusicMood("title");
   updateScenery(null);
   activeAtmosphere = mountSceneAtmosphere(shell, frame!, { scene: "arrival", tone: "frost", time: "night" });
   const canResume = game !== null && !getScene(game).ending;
+  const unlockedCount = unlockedEndingsFromRecords(records).size;
   app.innerHTML = `
     <section class="title-screen screen title-folio" aria-labelledby="game-title">
       <p class="title-era">一八六〇年 · 冬</p>
@@ -293,7 +296,7 @@ function renderTitle(): void {
       <p class="title-verse">漫长的风雪里，<br>终于有一扇窗，还亮着灯。</p>
       <div class="title-primary"></div>
       <div class="title-links"></div>
-      <p class="title-colophon">行踪自动落笔 · 三封火漆书简 · 分岔皆可回望</p>
+      <p class="title-colophon">行踪自动落笔 · 三封火漆书简 · 五则残章可寻</p>
     </section>`;
   const primary = app.querySelector<HTMLElement>(".title-primary")!;
   const startBtn = textButton("", canResume ? renderStory : startGame, "title-enter-btn");
@@ -311,6 +314,7 @@ function renderTitle(): void {
   if (game && !canResume) links.append(textButton("回看本次终局", renderStory, "title-link"));
   if (game || records.saves?.length) links.append(textButton("火漆封缄与回溯", () => renderSaveShelf(renderTitle), "title-link"));
   if (records.current || records.archives.length) links.append(textButton("往昔旅途手札", () => renderRecordShelf(renderTitle), "title-link"));
+  links.append(textButton(`五则残章 · ${unlockedCount} / ${ENDINGS_CATALOG.length}`, () => renderEndingsGallery(renderTitle), "title-link"));
   focusHeading();
 }
 
@@ -348,6 +352,7 @@ function renderStory(): void {
   const nightChop = snapshot.time === "night" && !snapshot.flags.firstNightSlept
     && ["guestRoom", "nightNoise", "hallway", "neighborDoor", "neighborRoom", "groundHall", "nightKitchen", "nightKitchenTalk"].includes(snapshot.scene);
   ambientAudio.setZone(audioZoneFor(snapshot, art.tone), { nightChop });
+  ambientAudio.setMusicMood(scene.ending ? "ending" : MIRROR_REALM_SCENES.has(snapshot.scene) ? "mirror" : "none");
   const presentation = presentationForScene(snapshot, scene, art);
   const previous = lastPresentation;
   const transition: SceneTransition = scene.ending ? "ending" : previous?.space !== presentation.space ? "move"
@@ -624,6 +629,12 @@ function renderStory(): void {
     note.className = "preview-end";
     addParagraphs(note, [scene.previewEnd ?? scene.ending!]);
     if (scene.ending) {
+      const unlocked = unlockedEndingsFromRecords(records);
+      const badge = document.createElement("p");
+      badge.className = "ending-tally-badge";
+      badge.textContent = `◇ 残章已录 · 已收 ${unlocked.size} / ${ENDINGS_CATALOG.length} 则`;
+      note.append(badge);
+      note.append(textButton("翻阅五则残章 →", () => renderEndingsGallery(renderStory)));
       if (records.current?.checkpoints?.length) note.append(textButton("从关键节点重玩 →", () => renderCheckpointShelf(renderStory)));
       note.append(textButton("重新踏上旅程 →", startGame));
     }
@@ -904,7 +915,9 @@ function renderStory(): void {
         || (snapshot.scene === "mirrorLobbyDoor" && !snapshot.flags.edwardReasonHeard)) {
         activeCrowdMotion = mountMirrorCrowdMotion(shell, frame!, snapshot.scene);
       }
-      activeSensory = mountSceneSensory(shell, frame!, snapshot);
+      activeSensory = mountSceneSensory(shell, frame!, snapshot, {
+        onTapDrip: () => ambientAudio.playSfx("drip"),
+      });
       if (snapshot.scene === "banquetTable") {
         activeBanquetTable = mountBanquetTableLayer(frame!);
       }
@@ -1245,6 +1258,91 @@ function renderInventory(initialHold?: ItemId): void {
   } else {
     focusHeading();
   }
+}
+
+function renderEndingsGallery(back: () => void): void {
+  beginView("system");
+  activeSystemBack = back;
+  const unlocked = unlockedEndingsFromRecords(records);
+  app.innerHTML = `
+    <section class="story-screen screen folio-seals folio-endings" aria-labelledby="endings-title">
+      <header class="artifact-bar">
+        <button class="ink-back-btn" type="button">‹ 离开书案</button>
+        <span class="artifact-whisper">已收录 ${unlocked.size} / ${ENDINGS_CATALOG.length} 则残章</span>
+      </header>
+      <div class="seals-desk-stage">
+        <img class="desk-surface-bg" src="/ui/desk-surface.webp" alt="" aria-hidden="true" draggable="false" />
+        <div class="seals-desk-overlay">
+          <div class="seals-header">
+            <p class="wing-kicker">旅馆终章</p>
+            <h1 id="endings-title" tabindex="-1">五则残章</h1>
+            <p class="seals-sub">风雪深处藏着五种去向。已抵达的终局会落印成画；未启封者仅留一纸隐晦诗签，不泄谜底。</p>
+          </div>
+          <div class="endings-grid"></div>
+        </div>
+      </div>
+    </section>`;
+  app.querySelector<HTMLButtonElement>(".ink-back-btn")!.addEventListener("click", back);
+  const grid = app.querySelector<HTMLElement>(".endings-grid")!;
+  const tilts = [-1.4, 0.7, 1.5, -0.9, 1.2];
+  ENDINGS_CATALOG.forEach((entry, index) => {
+    const isUnlocked = unlocked.has(entry.title);
+    const card = document.createElement("article");
+    card.className = `seal-envelope ending-folio-card ${isUnlocked ? "is-sealed" : "is-blank"}`;
+    card.style.setProperty("--seal-tilt", `${tilts[index] ?? 0}deg`);
+
+    const paperBg = document.createElement("img");
+    paperBg.className = "seal-paper-bg";
+    paperBg.src = "/ui/desk-paper-back.webp";
+    paperBg.alt = "";
+    paperBg.setAttribute("aria-hidden", "true");
+    paperBg.draggable = false;
+
+    const inner = document.createElement("div");
+    inner.className = "seal-inner";
+
+    const head = document.createElement("div");
+    head.className = "seal-head";
+    const num = document.createElement("p");
+    num.className = "seal-numeral";
+    num.textContent = isUnlocked ? entry.title : `残章 · ${["壹", "贰", "叁", "肆", "伍"][index]}`;
+    const seal = document.createElement("div");
+    seal.className = `wax-medallion ${isUnlocked ? "is-crimson" : "is-hollow"}`;
+    seal.setAttribute("aria-hidden", "true");
+    seal.textContent = isUnlocked ? entry.seal : "未";
+    head.append(num, seal);
+
+    const body = document.createElement("div");
+    body.className = "seal-body";
+    if (isUnlocked) {
+      const thumb = document.createElement("figure");
+      thumb.className = "seal-thumb ending-thumb";
+      const img = document.createElement("img");
+      img.src = entry.artSrc;
+      img.alt = entry.title;
+      img.draggable = false;
+      img.decoding = "async";
+      thumb.append(img);
+      const epilogue = document.createElement("p");
+      epilogue.className = "ending-verse";
+      epilogue.textContent = entry.epilogue;
+      body.append(thumb, epilogue);
+    } else {
+      const veil = document.createElement("div");
+      veil.className = "ending-locked-veil";
+      veil.setAttribute("aria-hidden", "true");
+      veil.textContent = "— 尚未抵达 —";
+      const hint = document.createElement("p");
+      hint.className = "ending-verse ending-verse--hint";
+      hint.textContent = `「${entry.hint}」`;
+      body.append(veil, hint);
+    }
+
+    inner.append(head, body);
+    card.append(paperBg, inner);
+    grid.append(card);
+  });
+  focusHeading();
 }
 
 function renderSaveShelf(back: () => void, notice = ""): void {

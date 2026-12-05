@@ -11,7 +11,9 @@ type ArtId = "forest" | "ruins" | "well" | "reception" | "guestRoom" | "upstairs
   | "ruinsCreviceNight" | "ruinsCreviceMorning"
   | "ruinsRubbleNight" | "ruinsRubbleMorning" | "ruinsRubbleLiftedNight" | "ruinsRubbleLiftedMorning"
   | "mirrorNeighborRoom" | "mirrorHallway" | "mirrorSamRoom" | "mirrorLloydRoom" | "mirrorEdwardRoom" | "mirrorEdwardTalk" | "mirrorLobby" | "mirrorLobbyOpen" | "mirrorBanquetNight" | "mirrorEscapeVillage"
-  | "receptionTalkNight" | "receptionTalkMorning" | "nightKitchenTalk" | "basementWallListen";
+  | "receptionTalkNight" | "receptionTalkMorning" | "nightKitchenTalk" | "basementWallListen"
+  | "ruinsDoorplates" | "basementPillarCloseup" | "basementTapCloseup"
+  | "endingEscape" | "endingDrowned" | "endingCheckout" | "endingInnkeeper";
 export type SceneTone = "frost" | "stone" | "hearth" | "ember" | "deep";
 
 export const MIRROR_REALM_SCENES: ReadonlySet<SceneId> = new Set([
@@ -91,15 +93,22 @@ const artwork: Record<ArtId, ArtDefinition> = {
   receptionTalkMorning: { src: "/scenes/reception-talk-morning.webp", alt: "清晨冷光透进柜台，前台小姐隔着摊开的旧登记簿望向你，神情平静而微带怅惘。", caption: "旅馆前台 · 晨光交谈", tone: "hearth" },
   nightKitchenTalk: { src: "/scenes/night-kitchen-talk.webp", alt: "壁炉火光近景中，前台小姐停下绞肉机旁的手，隔着案板上的香肠与野猪回望向你。", caption: "夜间厨房 · 案板前交谈", tone: "ember" },
   basementWallListen: { src: "/scenes/basement-wall-listen.webp", alt: "油灯暖光贴近湿冷石壁，木纹与肉质筋络交错在狭窄石缝两侧，缝隙深处渗出微冷薄雾。", caption: "地下室深处 · 贴墙细听", tone: "deep" },
+  ruinsDoorplates: { src: "/scenes/ruins-doorplates.webp", alt: "坍塌石墙与破门框旁的积雪里散落着几块风化剥漆的旧木门牌，锈铁钉与模糊刻痕隐约可辨。", caption: "村庄遗迹 · 散落的旧门牌", tone: "frost" },
+  basementPillarCloseup: { src: "/scenes/basement-pillar-closeup.webp", alt: "暖灯照亮横卧在地下室浅水里的倒塌雕花石柱，古典竖向凹槽与花叶柱头与旧村石屋如出一辙。", caption: "地下室深处 · 倒塌的雕花石柱", tone: "deep" },
+  basementTapCloseup: { src: "/scenes/basement-tap-closeup.webp", alt: "一只氧化旧铜龙头突兀嵌在湿石与肉质木纹交错的墙面上，龙头口垂着一颗泛微光的暗水珠。", caption: "地下室深处 · 墙上的旧铜龙头", tone: "deep" },
+  endingEscape: { src: "/scenes/ending-escape.webp", alt: "开阔的雪林长路通向微亮破晓，脚印一路向前，远处的古老旅馆已渐渐消散在云杉雪雾里。", caption: "结局 · 一直向前", tone: "frost" },
+  endingDrowned: { src: "/scenes/ending-drowned.webp", alt: "深冷的地下暗水仰望上方，几缕苍白微光与细碎银泡缓缓升向远处水面，古老石拱沉入寂静黑影。", caption: "结局 · 水下的寂静", tone: "deep" },
+  endingCheckout: { src: "/scenes/ending-checkout.webp", alt: "推开的旅馆厚木门洒出温暖灯光，门前一行清晰的脚印笔直延伸向覆雪云杉林外的开阔雪路。", caption: "结局 · 退房", tone: "frost" },
+  endingInnkeeper: { src: "/scenes/ending-innkeeper.webp", alt: "从雕花暗木柜台内侧望向旅馆大门，面前摊着登记簿与暖烛，厚重木门推开一线，风雪中一位陌生旅人正步入暖光。", caption: "结局 · 前台", tone: "hearth" },
 };
 
-// 环境调查共用画面；肖像、合影与面对面交谈使用各自专属近景。
+// 环境调查共用画面；肖像、合影、面对面交谈、遗迹/地下室特写与全部结局均使用专属画面。
 export const sceneArtwork: Record<SceneId, ArtId> = {
-  arrival: "forest", forest: "forest", forestRoad: "forestRoadNight", entrance: "entrance", escape: "forest",
-  ruins: "ruins", tiredSearch: "ruins", ringFind: "ruinsRubbleNight", ringUncovered: "ruinsRubbleLiftedNight", portrait: "ruinsPortrait", doorplates: "ruins",
+  arrival: "forest", forest: "forest", forestRoad: "forestRoadNight", entrance: "entrance", escape: "endingEscape",
+  ruins: "ruins", tiredSearch: "ruins", ringFind: "ruinsRubbleNight", ringUncovered: "ruinsRubbleLiftedNight", portrait: "ruinsPortrait", doorplates: "ruinsDoorplates",
   well: "well", ropeSlips: "well", ropeOnWindlass: "well", ropeWrapped: "well", ropeWoundOnce: "well", ropeWoundTwice: "well", ringDropped: "well", silverKey: "well",
-  reception: "reception", emptyDesk: "reception", newGuest: "reception", innkeeperEnding: "reception", hallPortrait: "hallPortrait", registry: "registry", checkIn: "registry", keyHandover: "receptionTalkNight", cabinet: "reception", photoFind: "adultPhoto", deskDrawer: "reception",
-  confrontationOpening: "receptionTalkNight", emilyAnswer: "receptionTalkNight", truthHub: "receptionTalkNight", kitchenQuestion: "receptionTalkNight", banquetQuestion: "receptionTalkNight", emilySamQuestion: "receptionTalkNight", emilyEdwardNightQuestion: "receptionTalkNight", weddingMemory: "receptionTalkNight", snowNight: "receptionTalkNight", whyTheyStayed: "receptionTalkNight", edwardAnswer: "receptionTalkNight", identityAnswer: "receptionTalkNight", identityDoubt: "receptionTalkNight", innNature: "receptionTalkNight", checkoutHint: "receptionTalkNight", checkoutEnding: "entrance", rescueQuestion: "receptionTalkNight", breakfastOffer: "receptionTalkNight", breakfastPlate: "breakfast", breakfastInspect: "breakfastCut", breakfastResult: "reception",
+  reception: "reception", emptyDesk: "reception", newGuest: "endingInnkeeper", innkeeperEnding: "endingInnkeeper", hallPortrait: "hallPortrait", registry: "registry", checkIn: "registry", keyHandover: "receptionTalkNight", cabinet: "reception", photoFind: "adultPhoto", deskDrawer: "reception",
+  confrontationOpening: "receptionTalkNight", emilyAnswer: "receptionTalkNight", truthHub: "receptionTalkNight", kitchenQuestion: "receptionTalkNight", banquetQuestion: "receptionTalkNight", emilySamQuestion: "receptionTalkNight", emilyEdwardNightQuestion: "receptionTalkNight", weddingMemory: "receptionTalkNight", snowNight: "receptionTalkNight", whyTheyStayed: "receptionTalkNight", edwardAnswer: "receptionTalkNight", identityAnswer: "receptionTalkNight", identityDoubt: "receptionTalkNight", innNature: "receptionTalkNight", checkoutHint: "receptionTalkNight", checkoutEnding: "endingCheckout", rescueQuestion: "receptionTalkNight", breakfastOffer: "receptionTalkNight", breakfastPlate: "breakfast", breakfastInspect: "breakfastCut", breakfastResult: "reception",
   guestRoom: "guestRoom", nightNoise: "guestRoom", morningRoom: "guestRoom", recoveryRoom: "guestRoom", lingeringNight: "guestRoom",
   hallway: "upstairsHall", hallwayNoteFind: "upstairsHall", neighborDoor: "upstairsHall",
   neighborRoom: "neighborRoom", neighborWater: "neighborWaterFull", neighborWaterAfterDrink: "neighborWaterDrank", wardrobe: "neighborRoom", wardrobeUntangled: "neighborRoom",
@@ -111,7 +120,7 @@ export const sceneArtwork: Record<SceneId, ArtId> = {
   groundHall: "groundHall", banquetDoor: "groundHall", basementDoor: "groundHall",
   nightKitchen: "kitchen", nightKitchenTalk: "nightKitchenTalk", nightKitchenMeat: "nightKitchenTalk", kitchenThreshold: "kitchenMorning",
   banquetHall: "banquet", banquetTable: "banquetTableCloseup", banquetEcho: "banquet",
-  basementStairs: "basementStairs", basementShore: "basement", floodedPassage: "basementPassage", drainHole: "basementDrainHole", fleshCorridor: "basementFlesh", brokenPillar: "basementFlesh", wallTap: "basementFlesh", wallVoice: "basementWallListen", wallVoiceReply: "basementWallListen", underwater: "underwater", underwaterRescue: "underwater", drownedEnding: "underwater",
+  basementStairs: "basementStairs", basementShore: "basement", floodedPassage: "basementPassage", drainHole: "basementDrainHole", fleshCorridor: "basementFlesh", brokenPillar: "basementPillarCloseup", wallTap: "basementTapCloseup", wallVoice: "basementWallListen", wallVoiceReply: "basementWallListen", underwater: "underwater", underwaterRescue: "underwater", drownedEnding: "endingDrowned",
 };
 
 export function artForScene(state: GameState | null): SceneArt {

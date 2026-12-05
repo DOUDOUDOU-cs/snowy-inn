@@ -108,8 +108,9 @@ test('留宿离柜优先于救援和真相，不把前台小姐放在空柜台�
   const start = createGame();
   const state = { ...start, scene: 'reception', fusion: 5, flags: { ...start.flags, checkedIn: true, firstNightSlept: true, choseToStay: true, basementTruthSeen: true, rescuedFromBasement: true } };
   assert.equal(artForScene(state).src, '/scenes/reception.webp');
-  for (const scene of ['emptyDesk', 'newGuest', 'innkeeperEnding']) {
-    assert.equal(artForScene({ ...state, scene }).src, '/scenes/reception.webp');
+  assert.equal(artForScene({ ...state, scene: 'emptyDesk' }).src, '/scenes/reception.webp');
+  for (const scene of ['newGuest', 'innkeeperEnding']) {
+    assert.equal(artForScene({ ...state, scene }).src, '/scenes/ending-innkeeper.webp');
   }
   assert.equal(artForScene(follow(state, 'confront-basement')).src, '/scenes/reception-talk-night.webp');
 });
@@ -159,7 +160,7 @@ test('跳入水道后画面转入暗水，救援与溺亡不显示陆上台阶�
   assert.notEqual(artForScene(underwater).src, artForScene(hole).src);
   const drowned = follow(underwater, 'seek-air');
   assert.equal(drowned.scene, 'drownedEnding');
-  assert.equal(artForScene(drowned).src, '/scenes/basement-underwater.webp');
+  assert.equal(artForScene(drowned).src, '/scenes/ending-drowned.webp');
   const rescued = follow({ ...underwater, flags: { ...underwater.flags, emilySawRing: true } }, 'seek-air');
   assert.equal(rescued.scene, 'underwaterRescue');
   assert.equal(artForScene(rescued).src, '/scenes/basement-underwater.webp');
@@ -267,6 +268,11 @@ test('镜中邻房使用独立宏阔古铜镜画面且不随现实昼夜换图�
   assert.equal(artForScene({ ...base, scene: 'mirrorEdwardWhy' }).src, '/scenes/mirror-edward-talk.webp');
   assert.equal(artForScene({ ...base, scene: 'wallVoice' }).src, '/scenes/basement-wall-listen.webp');
   assert.equal(artForScene({ ...base, scene: 'wallVoiceReply' }).src, '/scenes/basement-wall-listen.webp');
+  assert.equal(artForScene({ ...base, scene: 'doorplates' }).src, '/scenes/ruins-doorplates.webp');
+  assert.equal(artForScene({ ...base, scene: 'brokenPillar' }).src, '/scenes/basement-pillar-closeup.webp');
+  assert.equal(artForScene({ ...base, scene: 'wallTap' }).src, '/scenes/basement-tap-closeup.webp');
+  assert.equal(artForScene({ ...base, scene: 'escape' }).src, '/scenes/ending-escape.webp');
+  assert.equal(artForScene({ ...base, scene: 'checkoutEnding' }).src, '/scenes/ending-checkout.webp');
 });
 
 test('大厅正门仅二谈后近看时打开，退回大厅即恢复闭门且现实昼夜不改变镜中图源', () => {

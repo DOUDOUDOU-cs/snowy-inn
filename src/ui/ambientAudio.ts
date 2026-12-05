@@ -1,5 +1,6 @@
 export type AudioZone = "silent" | "wind" | "hearth" | "corridor" | "kitchen" | "basement" | "underwater" | "mirror";
-export type SfxKind = "step" | "page" | "item" | "sip";
+export type MusicMood = "none" | "title" | "mirror" | "ending";
+export type SfxKind = "step" | "page" | "item" | "sip" | "drip";
 export type SpeechSpeaker = "emily" | "wall" | "guest" | "edward" | "mond" | "narrator";
 
 export interface AmbientAudioController {
@@ -7,6 +8,7 @@ export interface AmbientAudioController {
   setMuted: (muted: boolean) => void;
   toggleMuted: () => boolean;
   setZone: (zone: AudioZone, options?: { nightChop?: boolean }) => void;
+  setMusicMood: (mood: MusicMood) => void;
   playSfx: (kind: SfxKind) => void;
   playSpeechBlip: (speaker: SpeechSpeaker, pitchShift?: number) => void;
 }
@@ -21,6 +23,8 @@ export function createAmbientAudio(): AmbientAudioController {
   let zone: AudioZone = "silent";
   let nightChop = false;
   let active: { gain: GainNode; sources: AudioScheduledSourceNode[]; nodes: AudioNode[]; timer: number } | null = null;
+  let musicMood: MusicMood = "none";
+  let activeMusic: { gain: GainNode; filter: BiquadFilterNode; timer: number; step: number } | null = null;
   let lastSpeechAt = 0;
 
   function updateMaster(): void {
@@ -314,6 +318,119 @@ export function createAmbientAudio(): AmbientAudioController {
     scheduleDetail();
   }
 
+  function changeMusic(): void {
+    const audio = ctx!;
+    const now = audio.currentTime;
+    if (activeMusic) {
+      const old = activeMusic;
+      window.clearTimeout(old.timer);
+      old.gain.gain.cancelScheduledValues(now);
+      old.gain.gain.setValueAtTime(old.gain.gain.value, now);
+      old.gain.gain.linearRampToValueAtTime(.0001, now + 1.1);
+      window.setTimeout(() => {
+        try { old.filter.disconnect(); old.gain.disconnect(); } catch {}
+      }, 1250);
+      activeMusic = null;
+    }
+    if (musicMood === "none") return;
+
+    const gain = audio.createGain();
+    const filter = audio.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = musicMood === "mirror" ? 1450 : musicMood === "ending" ? 2100 : 2450;
+    filter.Q.value = .6;
+    gain.gain.setValueAtTime(.0001, now);
+    gain.gain.linearRampToValueAtTime(musicMood === "mirror" ? .22 : .28, now + 1.2);
+    filter.connect(gain).connect(master);
+
+    const track = { gain, filter, timer: 0, step: 0 };
+    activeMusic = track;
+
+    // 1860s antique Swiss music-box tine + soft muted cello pad (100% offline procedural synthesis)
+    const motifs: Record<Exclude<MusicMood, "none">, { notes: readonly (number | 0)[]; bass: readonly (number | 0)[]; beatMs: number }> = {
+      // D minor winter solitude
+      title: {
+        notes: [587.33, 0, 440.0, 698.46, 659.25, 0, 587.33, 523.25, 440.0, 0, 0, 0],
+        bass: [146.83, 0, 0, 0, 174.61, 0, 0, 0, 130.81, 0, 0, 0],
+        beatMs: 1180,
+      },
+      // Distant 3/4 wedding-night waltz drifting through oak walls
+      mirror: {
+        notes: [440.0, 523.25, 659.25, 587.33, 523.25, 493.88, 440.0, 392.0, 329.63, 440.0, 0, 0],
+        bass: [220.0, 0, 0, 174.61, 0, 0, 196.0, 0, 0, 220.0, 0, 0],
+        beatMs: 760,
+      },
+      // Slow lingering resolution for endings
+      ending: {
+        notes: [587.33, 440.0, 698.46, 0, 659.25, 587.33, 739.99, 0, 0, 0],
+        bass: [146.83, 0, 0, 0, 110.0, 0, 146.83, 0, 0, 0],
+        beatMs: 1380,
+      },
+    };
+    const score = motifs[musicMood];
+
+    function pluckTine(freq: number): void {
+      const start = audio.currentTime + .02;
+      const body = audio.createOscillator();
+      const overtone = audio.createOscillator();
+      const bodyGain = audio.createGain();
+      const overGain = audio.createGain();
+      body.type = "sine";
+      body.frequency.setValueAtTime(freq, start);
+      overtone.type = "triangle";
+      overtone.frequency.setValueAtTime(freq * 2.004, start);
+      bodyGain.gain.setValueAtTime(.0001, start);
+      bodyGain.gain.linearRampToValueAtTime(.16, start + .012);
+      bodyGain.gain.exponentialRampToValueAtTime(.0001, start + 2.4);
+      overGain.gain.setValueAtTime(.0001, start);
+      overGain.gain.linearRampToValueAtTime(.038, start + .008);
+      overGain.gain.exponentialRampToValueAtTime(.0001, start + .85);
+      body.connect(bodyGain).connect(filter);
+      overtone.connect(overGain).connect(filter);
+      body.onended = () => { try { body.disconnect(); overtone.disconnect(); bodyGain.disconnect(); overGain.disconnect(); } catch {} };
+      body.start(start);
+      overtone.start(start);
+      body.stop(start + 2.45);
+      overtone.stop(start + .9);
+    }
+
+    function bowCello(freq: number): void {
+      const start = audio.currentTime + .04;
+      const osc = audio.createOscillator();
+      const fifth = audio.createOscillator();
+      const padGain = audio.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, start);
+      fifth.type = "sine";
+      fifth.frequency.setValueAtTime(freq * 1.5, start);
+      padGain.gain.setValueAtTime(.0001, start);
+      padGain.gain.linearRampToValueAtTime(.095, start + 1.1);
+      padGain.gain.exponentialRampToValueAtTime(.0001, start + 4.4);
+      osc.connect(padGain).connect(filter);
+      fifth.connect(padGain);
+      osc.onended = () => { try { osc.disconnect(); fifth.disconnect(); padGain.disconnect(); } catch {} };
+      osc.start(start);
+      fifth.start(start);
+      osc.stop(start + 4.5);
+      fifth.stop(start + 4.5);
+    }
+
+    function scheduleBeat(): void {
+      if (activeMusic !== track) return;
+      try {
+        if (!muted && !document.hidden) {
+          const note = score.notes[track.step % score.notes.length] ?? 0;
+          const bass = score.bass[track.step % score.bass.length] ?? 0;
+          if (note > 0) pluckTine(note);
+          if (bass > 0) bowCello(bass);
+        }
+      } catch {}
+      track.step += 1;
+      track.timer = window.setTimeout(scheduleBeat, score.beatMs);
+    }
+    track.timer = window.setTimeout(scheduleBeat, 450);
+  }
+
   function unlock(): void {
     document.removeEventListener("pointerdown", unlock, true);
     document.removeEventListener("keydown", unlock, true);
@@ -336,6 +453,7 @@ export function createAmbientAudio(): AmbientAudioController {
       ctx = audio;
       void audio.resume().catch(() => {});
       changeZone();
+      changeMusic();
     } catch {}
   }
   document.addEventListener("pointerdown", unlock, { capture: true });
@@ -360,6 +478,12 @@ export function createAmbientAudio(): AmbientAudioController {
       if (!ctx) return;
       try { void ctx.resume().catch(() => {}); changeZone(); } catch {}
     },
+    setMusicMood: next => {
+      if (musicMood === next) return;
+      musicMood = next;
+      if (!ctx) return;
+      try { void ctx.resume().catch(() => {}); changeMusic(); } catch {}
+    },
     playSfx: kind => {
       if (!ctx || muted || document.hidden) return;
       try {
@@ -380,6 +504,10 @@ export function createAmbientAudio(): AmbientAudioController {
             tonePulse(master, 1480, .12, .085);
             noisePulse(master, 440, .28, .18, .1);
             tonePulse(master, 175, .18, .08, .22);
+            break;
+          case "drip":
+            tonePulse(master, 880, .11, .18, 0, 1.24);
+            tonePulse(master, 740, .22, .08, .14, .92);
             break;
         }
       } catch {}

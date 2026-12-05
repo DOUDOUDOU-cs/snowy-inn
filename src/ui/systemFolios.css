@@ -1106,23 +1106,24 @@
   pointer-events: none;
   user-select: none;
   -webkit-user-drag: none;
-  filter: brightness(.95) contrast(1.03) sepia(.1);
+  /* Level desk-paper-back.webp's native -2.4deg slant so paper edges & ink align without isolating mix-blend-mode */
+  transform: rotate(2.3deg) scale(1.03);
+  filter: brightness(1.06) contrast(1.02) sepia(.06);
 }
 
 .seal-envelope.is-blank .seal-paper-bg {
-  filter: brightness(.88) saturate(.88) contrast(1.02) sepia(.12);
+  filter: brightness(1.01) saturate(.92) contrast(1.02) sepia(.08);
 }
 
 .seal-inner {
   position: relative;
-  z-index: 1;
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: clamp(22px, 2.35cqw, 36px) clamp(18px, 2.1cqw, 34px) clamp(16px, 1.75cqw, 28px);
+  padding: clamp(24px, 2.75cqw, 42px) clamp(24px, 2.75cqw, 44px) clamp(20px, 2.25cqw, 34px);
   text-align: center;
-  color: #26160a;
+  color: #261408;
 }
 
 .seal-head {
@@ -1130,22 +1131,22 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 2px 2px clamp(7px, .8cqw, 12px);
-  border-bottom: 1px solid rgba(72, 44, 22, .3);
+  padding: 2px 2px clamp(6px, .72cqw, 11px);
+  border-bottom: 1px solid rgba(56, 30, 12, .38);
 }
 
 .seal-numeral {
   margin: 0;
-  color: #2b1709;
+  color: #241106;
   font-family: var(--serif-font);
   font-size: clamp(12.5px, 1.25cqw, 18px);
   font-weight: 700;
-  letter-spacing: .22em;
-  text-shadow: 0 1px 0 rgba(252, 240, 214, .4);
+  letter-spacing: .2em;
+  mix-blend-mode: multiply;
 }
 
 .seal-envelope.is-blank .seal-numeral {
-  color: #3a2312;
+  color: #341a0a;
   opacity: .92;
 }
 
@@ -1184,12 +1185,13 @@
 
 .wax-medallion.is-hollow {
   border-radius: 50%;
-  border: 1.5px dashed rgba(62, 36, 16, .62);
-  background: rgba(242, 226, 194, .34);
-  color: #3e2310;
+  border: 1.5px dashed rgba(58, 32, 14, .64);
+  background: transparent;
+  color: #361b09;
   font-family: var(--serif-font);
   font-size: clamp(11.5px, 1.15cqw, 16px);
   font-weight: 700;
+  mix-blend-mode: multiply;
 }
 
 .seal-body {
@@ -1198,32 +1200,22 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: clamp(8px, .85cqw, 14px) 0 clamp(6px, .65cqw, 10px);
+  padding: clamp(7px, .8cqw, 13px) 0 clamp(6px, .65cqw, 10px);
 }
 
-/* Vintage Scene Snapshot Pinned Onto Sealed Letter */
+/* Archival Tinted Copperplate / Albumen Print Fused Into Parchment Fiber */
 .seal-thumb {
   position: relative;
-  width: 86%;
-  margin: 0 auto clamp(8px, .9cqw, 14px);
-  padding: clamp(4px, .45cqw, 7px);
-  background: #231810;
-  border: 1px solid rgba(112, 78, 44, .55);
-  box-shadow: 0 5px 12px rgba(22, 12, 5, .48);
-  transform: rotate(-.7deg);
-}
-
-.seal-thumb::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -5px;
-  width: clamp(9px, .9cqw, 13px);
-  height: clamp(9px, .9cqw, 13px);
-  translate: -50% 0;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #e0c184, #7c5c30 68%, #2e200f);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, .65);
+  width: 88%;
+  margin: 0 auto clamp(7px, .85cqw, 13px);
+  padding: clamp(3px, .35cqw, 5px);
+  background: transparent;
+  border: 1px solid rgba(52, 28, 12, .56);
+  outline: 1px solid rgba(52, 28, 12, .26);
+  outline-offset: 2px;
+  box-shadow: none;
+  transform: none;
+  mix-blend-mode: multiply;
 }
 
 .seal-thumb img {
@@ -1231,24 +1223,26 @@
   width: 100%;
   aspect-ratio: 16 / 10;
   object-fit: cover;
-  filter: sepia(.2) contrast(1.06) brightness(.95);
+  filter: sepia(.24) contrast(1.06) brightness(1.28) saturate(.84);
 }
 
 .seal-thumb figcaption {
-  padding-top: clamp(3px, .4cqw, 6px);
-  color: #dcc7a0;
+  padding-top: clamp(4px, .42cqw, 6px);
+  color: #351b0a;
   font-family: var(--serif-font);
-  font-size: clamp(10.5px, 1.08cqw, 15.5px);
-  letter-spacing: .1em;
+  font-size: clamp(10.5px, 1.05cqw, 15px);
+  font-weight: 600;
+  letter-spacing: .09em;
 }
 
 .seal-blank-mark {
   margin: clamp(10px, 1.2cqw, 18px) 0 clamp(8px, 1cqw, 14px);
-  color: #4c311a;
+  color: #3e220e;
   font-family: var(--serif-font);
   font-size: clamp(12.5px, 1.28cqw, 18px);
   letter-spacing: .28em;
-  opacity: .8;
+  opacity: .84;
+  mix-blend-mode: multiply;
 }
 
 .seal-chapter {
@@ -1257,22 +1251,24 @@
   font-size: clamp(17px, 1.72cqw, 25px);
   font-weight: 700;
   letter-spacing: .08em;
-  color: #211207;
+  color: #1f0f05;
+  mix-blend-mode: multiply;
 }
 
 .seal-envelope.is-blank .seal-chapter {
-  color: #352010;
+  color: #301a0a;
   font-weight: 700;
   font-size: clamp(16.5px, 1.68cqw, 24px);
 }
 
 .seal-time {
   margin: 0;
-  color: #422814;
+  color: #381e0c;
   font-family: var(--serif-font);
   font-size: clamp(11px, 1.12cqw, 16px);
   line-height: 1.45;
   opacity: .92;
+  mix-blend-mode: multiply;
 }
 
 .seal-actions {
@@ -1281,58 +1277,61 @@
   align-items: center;
   justify-content: center;
   gap: clamp(8px, .85cqw, 14px);
-  padding-top: clamp(8px, .95cqw, 14px);
-  border-top: 1px solid rgba(72, 44, 22, .28);
+  padding-top: clamp(8px, .9cqw, 13px);
+  border-top: 1px solid rgba(56, 30, 12, .34);
 }
 
 .seal-ink-btn {
   flex: 1;
-  min-height: clamp(32px, 3.2cqw, 48px);
-  padding: clamp(5px, .55cqw, 9px) clamp(8px, .85cqw, 14px);
-  border: 1px solid rgba(74, 44, 20, .44);
-  border-radius: 3px;
-  background: rgba(242, 226, 194, .52);
-  color: #2a1709;
+  min-height: clamp(32px, 3.15cqw, 46px);
+  padding: clamp(5px, .55cqw, 8px) clamp(8px, .85cqw, 14px);
+  border: 1px solid rgba(58, 32, 14, .56);
+  border-radius: 2px;
+  background: transparent;
+  color: #241106;
   font-family: var(--serif-font);
-  font-size: clamp(12.5px, 1.28cqw, 18.5px);
+  font-size: clamp(12.5px, 1.26cqw, 18px);
   font-weight: 700;
   letter-spacing: .14em;
   cursor: pointer;
+  mix-blend-mode: multiply;
   transition: color 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 
 .seal-ink-btn--primary {
-  border-color: rgba(116, 28, 20, .72);
-  background: linear-gradient(180deg, #8e241b, #641510);
-  color: #f8e5c8;
-  box-shadow: 0 2px 6px rgba(32, 8, 4, .38);
+  mix-blend-mode: normal;
+  border-color: rgba(92, 18, 12, .78);
+  background: linear-gradient(180deg, rgba(138, 34, 24, .92), rgba(96, 20, 14, .94));
+  color: #f6e2c2;
+  box-shadow: 0 2px 5px rgba(32, 8, 4, .32);
 }
 
 .seal-envelope.is-blank .seal-ink-btn--primary {
-  border-color: rgba(122, 34, 24, .58);
-  background: rgba(246, 232, 202, .68);
-  color: #6b1710;
+  mix-blend-mode: multiply;
+  border: 1.5px solid rgba(114, 24, 16, .68);
+  background: transparent;
+  color: #6b150e;
   box-shadow: none;
 }
 
 .seal-ink-btn--muted {
-  border-color: rgba(74, 44, 20, .5);
-  background: rgba(242, 226, 194, .58);
-  color: #2e190b;
+  border-color: rgba(58, 32, 14, .54);
+  background: transparent;
+  color: #291408;
   font-weight: 700;
 }
 
 .seal-ink-btn:hover,
 .seal-ink-btn:focus-visible {
-  border-color: rgba(116, 28, 20, .82);
-  background: rgba(248, 236, 210, .84);
+  border-color: rgba(114, 24, 16, .84);
+  background: rgba(74, 38, 14, .14);
   color: #4a0e09;
   outline: none;
 }
 
 .seal-envelope.is-sealed .seal-ink-btn--primary:hover,
 .seal-envelope.is-sealed .seal-ink-btn--primary:focus-visible {
-  background: linear-gradient(180deg, #a62e23, #761a13);
+  background: linear-gradient(180deg, rgba(162, 42, 30, .96), rgba(114, 24, 16, .98));
   color: #fff3de;
 }
 
@@ -1428,6 +1427,135 @@
   outline: none;
 }
 
+/* ---- 4B. Five Endings Wax-Sealed Folios Gallery ---- */
+.folio-endings .seals-desk-overlay {
+  gap: clamp(8px, .95cqw, 16px);
+  padding: clamp(12px, 1.35cqw, 22px) clamp(18px, 2.8cqw, 44px) clamp(14px, 1.5cqw, 24px);
+}
+
+.folio-endings .seals-header h1 {
+  margin: 1px 0 3px;
+  font-size: clamp(20px, 2.15cqw, 34px);
+}
+
+.folio-endings .seals-sub {
+  font-size: clamp(12.5px, 1.18cqw, 17px);
+  line-height: 1.55;
+}
+
+.endings-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(10px, 1.25cqw, 20px) clamp(14px, 1.8cqw, 26px);
+  margin: 2px 0;
+}
+
+.ending-folio-card {
+  flex: 0 1 calc((100% - clamp(28px, 3.6cqw, 52px)) / 3);
+  min-width: 240px;
+  min-height: clamp(224px, 21cqw, 320px);
+}
+
+.ending-folio-card.is-blank .seal-paper-bg {
+  filter: brightness(1.03) saturate(.92) contrast(1.02) sepia(.07);
+}
+
+.ending-folio-card .seal-inner {
+  padding: clamp(20px, 2.15cqw, 34px) clamp(26px, 2.85cqw, 44px) clamp(18px, 1.95cqw, 30px);
+}
+
+.ending-folio-card .seal-head {
+  padding: 0 2px clamp(5px, .55cqw, 9px);
+}
+
+.ending-folio-card .seal-numeral {
+  letter-spacing: .12em;
+  color: #241106;
+  opacity: 1;
+  padding: 0;
+  background: none;
+  text-shadow: none;
+  mix-blend-mode: multiply;
+}
+
+.ending-folio-card.is-blank .seal-numeral {
+  color: #2f1708;
+  opacity: .94;
+}
+
+.ending-folio-card .wax-medallion {
+  width: clamp(29px, 2.75cqw, 42px);
+  height: clamp(29px, 2.75cqw, 42px);
+}
+
+.ending-folio-card .wax-medallion.is-hollow {
+  border: 1.5px dashed rgba(62, 34, 14, .64);
+  background: transparent;
+  color: #341a09;
+  mix-blend-mode: multiply;
+}
+
+.ending-folio-card .seal-body {
+  padding: clamp(6px, .65cqw, 10px) 0 0;
+  justify-content: flex-start;
+}
+
+.ending-thumb {
+  width: 92%;
+  margin-bottom: clamp(5px, .6cqw, 9px);
+}
+
+.ending-thumb img {
+  aspect-ratio: 16 / 9;
+}
+
+.ending-locked-veil {
+  width: 92%;
+  aspect-ratio: 16 / 9;
+  margin: 0 auto clamp(6px, .65cqw, 10px);
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(58, 32, 14, .44);
+  outline: 1px dashed rgba(58, 32, 14, .28);
+  outline-offset: -4px;
+  background: transparent;
+  color: #361c0b;
+  font-family: var(--serif-font);
+  font-size: clamp(11.5px, 1.08cqw, 15px);
+  font-weight: 600;
+  letter-spacing: .24em;
+  mix-blend-mode: multiply;
+}
+
+.ending-verse {
+  margin: 0;
+  padding: 0 2px;
+  background: none;
+  color: #231106;
+  font-family: "KaiTi", "STKaiti", var(--serif-font);
+  font-size: clamp(11.8px, 1.08cqw, 16px);
+  font-weight: 600;
+  line-height: 1.52;
+  letter-spacing: .04em;
+  text-align: left;
+  width: 96%;
+  mix-blend-mode: multiply;
+}
+
+.ending-verse--hint {
+  color: #2f1709;
+  font-style: normal;
+}
+
+.ending-tally-badge {
+  margin: 4px 0 8px !important;
+  color: #f0ca86 !important;
+  font-family: var(--serif-font);
+  font-size: calc(13px * var(--narration-scale, 1)) !important;
+  letter-spacing: .16em;
+}
+
 /* ---- 5. Intimate Candlelit Antique Parchment Confirmation Slips ---- */
 .screen.folio-slip {
   width: min(560px, 44vw, 92vw);
@@ -1436,36 +1564,39 @@
 
 .vellum-slip {
   position: relative;
-  padding: 36px clamp(26px, 4vw, 42px) 30px;
+  padding: 44px clamp(36px, 4.8vw, 54px) 38px;
   border-radius: 0;
   text-align: center;
   background: url("/ui/desk-paper-back.webp") center / 100% 100% no-repeat;
-  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, .9));
-  color: #241409;
+  filter: brightness(1.05) drop-shadow(0 24px 48px rgba(0, 0, 0, .9));
+  color: #241207;
 }
 
 .slip-ornament {
   margin: 0 0 10px;
-  color: #742218;
+  color: #6b1a12;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: .26em;
+  mix-blend-mode: multiply;
 }
 
 .vellum-slip h1 {
   margin: 0 0 14px;
   font-size: clamp(22px, 2.8vw, 27px);
   letter-spacing: .14em;
-  color: #201106;
+  color: #201006;
+  mix-blend-mode: multiply;
 }
 
 .slip-prose p {
   margin: 0 0 10px;
-  color: #321d0e;
+  color: #2e190a;
   font-family: "KaiTi", "STKaiti", var(--serif-font);
   font-size: 16.5px;
   line-height: 1.9;
   letter-spacing: .04em;
+  mix-blend-mode: multiply;
 }
 
 .slip-actions {
@@ -1475,30 +1606,32 @@
   gap: 12px;
   margin-top: 22px;
   padding-top: 14px;
-  border-top: 1px solid rgba(72, 44, 22, .28);
+  border-top: 1px solid rgba(58, 32, 14, .34);
 }
 
 .slip-btn {
   flex: 1;
   min-height: 40px;
   padding: 8px 14px;
-  border: 1px solid rgba(74, 44, 20, .48);
-  border-radius: 3px;
-  background: rgba(242, 226, 194, .54);
-  color: #2b1709;
+  border: 1px solid rgba(58, 32, 14, .54);
+  border-radius: 2px;
+  background: transparent;
+  color: #261307;
   font-family: var(--serif-font);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: .16em;
   cursor: pointer;
+  mix-blend-mode: multiply;
   transition: border-color 180ms ease, background 180ms ease, color 180ms ease;
 }
 
 .slip-btn--primary {
-  border-color: rgba(124, 30, 22, .58);
-  background: linear-gradient(180deg, #8e241b, #611510);
+  mix-blend-mode: normal;
+  border-color: rgba(96, 20, 14, .74);
+  background: linear-gradient(180deg, rgba(142, 36, 26, .92), rgba(96, 20, 14, .95));
   color: #f6e1c4;
-  box-shadow: 0 4px 12px rgba(48, 10, 6, .42);
+  box-shadow: 0 3px 10px rgba(48, 10, 6, .36);
 }
 
 .slip-btn:hover,
@@ -1723,6 +1856,11 @@
 
   .seal-inner {
     padding: 20px 18px 16px;
+  }
+
+  .ending-folio-card {
+    flex: 1 1 100%;
+    min-width: 0;
   }
 }
 

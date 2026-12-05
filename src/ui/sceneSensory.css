@@ -25,6 +25,86 @@
   transform: translate(var(--px), var(--py)); transition: transform 760ms ease-out;
 }
 .ss-fusion-aura { position: absolute; inset: 0; }
+.ss-tap-trigger {
+  position: absolute; left: 53%; top: 36%; width: 32%; height: 42%; translate: -50% -50%;
+  pointer-events: auto; cursor: pointer; border: 0; padding: 0; background: none; border-radius: 50%;
+}
+.ss-tap-trigger::before {
+  content: ""; position: absolute; inset: 12%; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, rgba(235, 190, 114, .28), transparent 72%);
+  transition: opacity 200ms ease;
+}
+.ss-tap-trigger:hover::before, .ss-tap-trigger:focus-visible::before { opacity: 1; }
+.ss-tap-trigger:focus-visible { outline: 1px solid #debe8680; outline-offset: 4px; }
+.ss-tap-label {
+  position: absolute; left: 56%; top: 8%; translate: -50% 0; white-space: nowrap;
+  padding: 3px 10px; border-radius: 999px; background: rgba(10, 14, 18, .82); border: 1px solid #debe8648;
+  color: #f0dfb8; font-family: var(--serif-font); font-size: 12px; letter-spacing: .16em;
+  opacity: .76; transition: opacity 180ms ease;
+}
+.ss-tap-trigger:hover .ss-tap-label, .ss-tap-trigger:focus-visible .ss-tap-label { opacity: 1; }
+.ss-tap-drop {
+  position: absolute; left: 40.5%; top: 61%; width: 9px; height: 14px; translate: -50% 0;
+  border-radius: 50% 50% 55% 55% / 65% 65% 35% 35%;
+  background: radial-gradient(circle at 35% 35%, #f2cf8e, #7b491c 75%, #2a1408);
+  box-shadow: 0 0 10px rgba(226, 174, 96, .65);
+  animation: ss-drop-fall .95s cubic-bezier(.45, .05, .8, .55) forwards;
+}
+@keyframes ss-drop-fall {
+  0% { opacity: .95; transform: translateY(0) scale(.85); }
+  75% { opacity: .95; transform: translateY(180px) scale(1.05); }
+  100% { opacity: 0; transform: translateY(220px) scale(1.6, .35); }
+}
+.ss-tap-whisper {
+  position: absolute; left: 50%; top: 12%; translate: -50% 0; margin: 0; padding: 6px 16px;
+  border-radius: 999px; background: rgba(8, 12, 16, .82); border: 1px solid #debe8636;
+  color: #e9d7b4; font-family: var(--narration-font); font-size: 13.5px; letter-spacing: .1em;
+  white-space: nowrap; max-width: 88%; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 1px 4px #000;
+}
+.ss-tap-whisper.is-flash { animation: ss-whisper-in 320ms ease-out; }
+@keyframes ss-whisper-in { from { opacity: 0; translate: -50% -4px; } to { opacity: 1; translate: -50% 0; } }
+
+.ss-tally-card {
+  position: absolute; right: 5.5%; top: 17%; width: clamp(136px, 16.5%, 230px);
+  pointer-events: auto; cursor: pointer; border: 0; padding: 0; background: none;
+  transform: rotate(3.2deg);
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, .82));
+  transition: transform 220ms ease, filter 220ms ease;
+}
+.ss-tally-card img { display: block; width: 100%; height: auto; pointer-events: none; }
+.ss-tally-card span {
+  display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 999px;
+  background: rgba(16, 11, 7, .82); border: 1px solid #debe8644;
+  color: #f1ddba; font-family: var(--serif-font); font-size: 12px; letter-spacing: .16em;
+}
+.ss-tally-card:hover, .ss-tally-card:focus-visible {
+  transform: rotate(1deg) translateY(-4px) scale(1.04);
+  filter: drop-shadow(0 20px 30px rgba(0, 0, 0, .9)) drop-shadow(0 0 16px rgba(240, 198, 120, .32));
+  outline: none;
+}
+.ss-tally-dialog {
+  width: min(560px, 90vw); padding: 0; border: 0; background: none; overflow: visible;
+}
+.ss-tally-dialog::backdrop { background: rgba(7, 5, 4, .78); backdrop-filter: blur(4px); }
+.ss-tally-sheet {
+  display: grid; justify-items: center; gap: 14px; padding: 20px 22px 18px;
+  border-radius: 8px; border: 1px solid #debe8636;
+  background: radial-gradient(circle at 50% 24%, #1f1710f5, #100c08fa);
+  box-shadow: 0 24px 64px #000e; text-align: center;
+}
+.ss-tally-sheet img { max-width: min(360px, 76vw); max-height: 52dvh; width: auto; height: auto; filter: drop-shadow(0 12px 24px #000c); }
+.ss-tally-transcript {
+  margin: 0; color: #e8dac0; font-family: "KaiTi", "STKaiti", var(--serif-font);
+  font-size: 16px; line-height: 1.9; letter-spacing: .06em;
+}
+.ss-tally-transcript strong { color: #f2c480; font-weight: 700; }
+.ss-tally-close {
+  border: 1px solid #debe8648; border-radius: 4px; padding: 6px 18px;
+  background: rgba(34, 24, 15, .85); color: #efe0c2; font-family: var(--serif-font);
+  font-size: 13.5px; letter-spacing: .18em; cursor: pointer;
+}
+.ss-tally-close:hover, .ss-tally-close:focus-visible { border-color: #f3d59c99; color: #fff5df; outline: none; }
 .game-shell[data-fusion-mood="warm-mid"] .ss-fusion-aura {
   background: radial-gradient(ellipse 62% 64% at 50% 48%, transparent 38%, #c78b3a24 72%, #dfa24f4a);
   mix-blend-mode: screen;
