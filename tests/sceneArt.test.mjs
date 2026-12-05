@@ -111,7 +111,7 @@ test('留宿离柜优先于救援和真相，不把前台小姐放在空柜台�
   for (const scene of ['emptyDesk', 'newGuest', 'innkeeperEnding']) {
     assert.equal(artForScene({ ...state, scene }).src, '/scenes/reception.webp');
   }
-  assert.equal(artForScene(follow(state, 'confront-basement')).src, '/scenes/reception-attended.webp');
+  assert.equal(artForScene(follow(state, 'confront-basement')).src, '/scenes/reception-talk-night.webp');
 });
 
 test('两幅肖像与成人合影只在实际调查节点显示，不因已获得线索污染环境图', () => {
@@ -207,7 +207,8 @@ test('夜间厨房有制作香肠的人，清晨台面清理；第一夜隔壁�
 test('早餐接受之后才显示餐盘，登记簿只在翻看和填写时显示', () => {
   const start = createGame();
   const offer = { ...start, scene: 'breakfastOffer' };
-  assert.equal(artForScene(offer).src, '/scenes/reception-attended.webp');
+  assert.equal(artForScene(offer).src, '/scenes/reception-talk-night.webp');
+  assert.equal(artForScene({ ...offer, time: 'morning' }).src, '/scenes/reception-talk-morning.webp');
   const plate = follow(offer, 'accept-breakfast');
   assert.equal(artForScene(plate).src, '/scenes/breakfast-detail.webp');
   assert.equal(artForScene(follow(plate, 'inspect-food')).src, '/scenes/breakfast-cut.webp');
@@ -245,20 +246,27 @@ function routeFrom(start, ...choices) {
   return follow(start, ...choices);
 }
 
-test('镜中邻房不随现实昼夜换图，离镜后恢复现实房间并保留清晨对质光照', () => {
+test('镜中邻房使用独立宏阔古铜镜画面且不随现实昼夜换图，离镜后恢复现实房间并保留清晨对质近景', () => {
   for (const time of ['night', 'morning']) {
     const base = createGame();
     const mirror = { ...base, scene: 'mirrorNeighbor', time,
       flags: { ...base.flags, firstNightSlept: time === 'morning' } };
-    assert.equal(artForScene(mirror).src, '/scenes/neighbor-room.webp');
+    assert.equal(artForScene(mirror).src, '/scenes/mirror-neighbor-room.webp');
     const returned = follow(mirror, 'leave-mirror');
     assert.equal(returned.time, time);
     assert.equal(artForScene(returned).src, time === 'night' ? '/scenes/neighbor-room-night.webp' : '/scenes/neighbor-room.webp');
-    for (const scene of ['emilySamQuestion', 'emilyEdwardNightQuestion']) {
+    for (const scene of ['emilySamQuestion', 'emilyEdwardNightQuestion', 'truthHub']) {
       assert.equal(artForScene({ ...returned, scene }).src,
-        time === 'morning' ? '/scenes/reception-attended-morning.webp' : '/scenes/reception-attended.webp');
+        time === 'morning' ? '/scenes/reception-talk-morning.webp' : '/scenes/reception-talk-night.webp');
     }
   }
+  const base = createGame();
+  assert.equal(artForScene({ ...base, scene: 'nightKitchenTalk' }).src, '/scenes/night-kitchen-talk.webp');
+  assert.equal(artForScene({ ...base, scene: 'nightKitchenMeat' }).src, '/scenes/night-kitchen-talk.webp');
+  assert.equal(artForScene({ ...base, scene: 'mirrorEdwardTalk' }).src, '/scenes/mirror-edward-talk.webp');
+  assert.equal(artForScene({ ...base, scene: 'mirrorEdwardWhy' }).src, '/scenes/mirror-edward-talk.webp');
+  assert.equal(artForScene({ ...base, scene: 'wallVoice' }).src, '/scenes/basement-wall-listen.webp');
+  assert.equal(artForScene({ ...base, scene: 'wallVoiceReply' }).src, '/scenes/basement-wall-listen.webp');
 });
 
 test('大厅正门仅二谈后近看时打开，退回大厅即恢复闭门且现实昼夜不改变镜中图源', () => {

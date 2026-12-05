@@ -406,11 +406,11 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     paragraphs: [
       "你穿过冰凉的银面，脚下却落在温热木板上。同一张床和衣柜相隔得远了许多，石墙高高升起，梁上的烛影几乎没进雾里。",
       "床头水杯盛得满满的，杯口还浮着一丝微汽。楼下杯盏碰响，有人笑着接话；尾音绕过过分宽阔的房间，像从很远的厅堂折回来。",
-      "你的手能抵住门板，指缝里却透过一点烛光。身后的穿衣镜沿泛着水银微光，镜里仍是狭窄、安静的那间现实客房。",
+      "你的手能抵住门板，指缝里却透过一点烛光。右侧衣柜旁立着一面古铜框穿衣银镜，镜面泛着微冷的水银霜雾，映出狭窄、安静的那间现实客房。",
     ],
     choices: [
       { id: "to-mirror-hallway", text: "推门走进镜中的长廊", next: "mirrorHallway" },
-      { id: "leave-mirror", text: "穿过银镜，回到原来的隔壁房", next: "neighborRoom" },
+      { id: "leave-mirror", text: "穿过古铜银镜，回到原来的隔壁房", next: "neighborRoom" },
     ],
   }),
   mirrorHallway: () => ({

@@ -347,14 +347,10 @@
 .hotspot:hover .hotspot-label[data-align="start"], .hotspot:hover .hotspot-label[data-align="end"],
 .hotspot:focus-visible .hotspot-label[data-align="start"], .hotspot:focus-visible .hotspot-label[data-align="end"] { translate: 0 0; }
 
-/* ---- Diegetic brass step-back curio medallion for close-up / dialogue views ---- */
-.scene-edges { position: absolute; z-index: 4; bottom: clamp(14px, 2.2vh, 24px); top: auto; translate: none; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+/* ---- Diegetic brass step-back curio medallion anchored consistently in bottom-left ---- */
+.scene-edges { position: absolute; z-index: 5; bottom: clamp(14px, 2.2vh, 24px); top: auto; translate: none; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
 .scene-edges[data-side="left"] { left: clamp(16px, 2.4vw, 32px); align-items: flex-start; }
 .scene-edges[data-side="right"] { right: clamp(16px, 2.4vw, 32px); align-items: flex-end; }
-.scene-frame:has(.scene-text[data-band="bottom"][data-slide="left"]) .scene-edges[data-side="left"] {
-  bottom: auto;
-  top: clamp(74px, 11vh, 96px);
-}
 .scene-edge { position: relative; isolation: isolate; pointer-events: auto; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; opacity: .82; transition: opacity 200ms ease, transform 220ms cubic-bezier(.2, .85, .28, 1); }
 .scene-edge::before { content: ""; position: absolute; inset: -8px; z-index: -1; border-radius: 50%; pointer-events: none; background: radial-gradient(closest-side, #04080bc4, #04080b66 58%, #04080b00); transition: background 220ms ease; }
 .scene-edge-icon { display: block; width: 100%; height: 100%; filter: drop-shadow(0 5px 10px #020508eb); transition: filter 220ms ease, transform 220ms cubic-bezier(.2, .85, .28, 1); }
@@ -384,19 +380,23 @@
 .scene-menu-item:hover, .scene-menu-item:focus-visible { background: radial-gradient(closest-side, #debe8629, #debe860a 78%, transparent); color: #fff5df; outline: none; }
 
 /* ---- Narration floating over the scene ---- */
-.scene-text { position: absolute; z-index: 4; left: 50%; bottom: 7%; translate: -50% 0; width: min(34em, 76%); text-align: center; outline: none; pointer-events: none; transition: opacity 300ms ease;
+.scene-text { position: absolute; z-index: 4; left: 50%; bottom: 7%; translate: -50% 0; width: min(calc(34em * var(--narration-scale, 1)), 82%); text-align: center; outline: none; pointer-events: none; transition: opacity 300ms ease;
   color: var(--narration-ink); font-family: var(--narration-font); letter-spacing: var(--narration-tracking); text-shadow: 0 1px 2px var(--narration-shadow), 0 0 12px var(--narration-shadow), 0 0 26px var(--narration-shadow); }
 /* A shadow under the words, not a box around them. */
 .scene-text::before { content: ""; position: absolute; z-index: -1; inset: -36px -90px; pointer-events: none; background: radial-gradient(closest-side, #04080bd9, #04080b99 50%, #04080b00); }
 .scene-text[data-band="top"] { bottom: auto; top: 10%; }
 /* The narration may also slide sideways when a picture exit sits in its band. */
 .scene-text[data-slide="left"] { left: 4%; translate: 0 0; }
+.scene-frame:has(.scene-edges[data-side="left"]) .scene-text[data-band="bottom"][data-slide="left"] {
+  left: clamp(78px, 10%, 124px);
+  width: min(calc(34em * var(--narration-scale, 1)), 74%);
+}
 .scene-text[data-slide="right"] { left: auto; right: 4%; translate: 0 0; }
-.scene-text-title { margin: 0 0 8px; font-size: 12px; letter-spacing: .4em; opacity: .66; }
-.scene-text-line { margin: 0; font-size: 17px; line-height: 1.95; }
+.scene-text-title { margin: 0 0 8px; font-size: calc(12px * var(--narration-scale, 1)); letter-spacing: .4em; opacity: .66; }
+.scene-text-line { margin: 0; font-size: calc(17px * var(--narration-scale, 1)); line-height: 1.95; }
 .scene-text[data-read="false"] .scene-text-line { pointer-events: auto; cursor: pointer; }
 .scene-text-line.is-entering { animation: scene-rise 560ms ease-out; }
-.scene-text-pager { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 6px; font-size: 12px; opacity: .72; pointer-events: auto; }
+.scene-text-pager { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 6px; font-size: calc(12px * var(--narration-scale, 1)); opacity: .72; pointer-events: auto; }
 .scene-text-pager[hidden] { display: none; }
 .scene-text-pager button { min-height: 32px; padding: 4px 8px; border: 0; background: none; color: inherit; font: inherit; letter-spacing: .14em; text-shadow: inherit; cursor: pointer; }
 .scene-text-pager button:disabled { opacity: .3; cursor: default; }
@@ -406,11 +406,11 @@
 .scene-text-tail[hidden] { display: none; }
 .scene-options { display: grid; justify-items: center; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .scene-option { position: relative; display: inline-flex; align-items: baseline; gap: 10px; padding: 6px 16px; border: 0; border-radius: 3px; background: none; color: inherit; cursor: pointer; opacity: .82; transition: opacity 160ms ease, color 160ms ease, background 160ms ease;
-  font: inherit; font-size: 16px; letter-spacing: inherit; line-height: 1.6; text-shadow: inherit; }
+  font: inherit; font-size: calc(16px * var(--narration-scale, 1)); letter-spacing: inherit; line-height: 1.6; text-shadow: inherit; }
 .scene-option:hover, .scene-option:focus-visible { opacity: 1; color: #f6e7c8; outline: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--scene-accent) 20%, transparent), transparent); }
-.scene-option-key { font-family: var(--serif-font); font-size: 11px; color: var(--scene-accent, #debe86); opacity: .65; }
-.scene-text .item-feedback { margin: 0 0 6px; color: var(--scene-accent); font-size: 13px; letter-spacing: .16em; }
-.scene-text .preview-end { font-size: 15px; line-height: 1.9; }
+.scene-option-key { font-family: var(--serif-font); font-size: calc(11px * var(--narration-scale, 1)); color: var(--scene-accent, #debe86); opacity: .65; }
+.scene-text .item-feedback { margin: 0 0 6px; color: var(--scene-accent); font-size: calc(13px * var(--narration-scale, 1)); letter-spacing: .16em; }
+.scene-text .preview-end { font-size: calc(15px * var(--narration-scale, 1)); line-height: 1.9; }
 .scene-text .preview-end p { margin: 0 0 8px; }
 .scene-text .preview-end .text-button { display: block; margin: 0 auto; padding: 6px 0; min-height: 36px; text-align: center; color: var(--scene-accent); }
 @keyframes scene-rise { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }

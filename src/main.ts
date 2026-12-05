@@ -162,6 +162,53 @@ function audioZoneFor(state: GameState, tone: SceneTone): AudioZone {
   return "hearth";
 }
 
+const FONT_SCALE_KEY = "snowy-inn-font-scale";
+const FONT_SCALES = [
+  { id: "sm", label: "小字", scale: 0.88 },
+  { id: "md", label: "标准", scale: 1 },
+  { id: "lg", label: "大字", scale: 1.18 },
+  { id: "xl", label: "特大", scale: 1.36 },
+] as const;
+
+let fontScaleIndex = 1;
+try {
+  const savedFont = window.localStorage.getItem(FONT_SCALE_KEY);
+  const found = FONT_SCALES.findIndex(item => item.id === savedFont);
+  if (found >= 0) fontScaleIndex = found;
+} catch { /* ignore storage access failures */ }
+
+function applyFontScale(): void {
+  const preset = FONT_SCALES[fontScaleIndex] ?? FONT_SCALES[1];
+  shell.style.setProperty("--narration-scale", String(preset.scale));
+  shell.dataset.fontScale = preset.id;
+  const button = app.querySelector<HTMLButtonElement>("#font-size-toggle");
+  if (button) {
+    button.setAttribute("aria-label", `旁白字号：${preset.label}，点击切换（- / =）`);
+    button.title = `旁白字号：${preset.label}（点击切换，或按 - / =）`;
+    button.querySelector<HTMLElement>(".hud-action-label")!.textContent = preset.label;
+    button.querySelectorAll<SVGCircleElement>(".font-pip").forEach((pip, index) => {
+      pip.setAttribute("opacity", index <= fontScaleIndex ? "1" : "0.26");
+    });
+  }
+}
+
+function stepFontScale(delta: number, wrap = false): void {
+  const next = wrap
+    ? (fontScaleIndex + delta + FONT_SCALES.length) % FONT_SCALES.length
+    : Math.max(0, Math.min(FONT_SCALES.length - 1, fontScaleIndex + delta));
+  if (next === fontScaleIndex) return;
+  fontScaleIndex = next;
+  try { window.localStorage.setItem(FONT_SCALE_KEY, FONT_SCALES[fontScaleIndex]!.id); } catch { /* ignore */ }
+  applyFontScale();
+  const toastEl = app.querySelector<HTMLElement>(".top-tray-toast");
+  if (toastEl) {
+    toastEl.textContent = `旁白字号：${FONT_SCALES[fontScaleIndex]!.label}`;
+    toastEl.classList.add("is-visible");
+    window.setTimeout(() => toastEl.classList.remove("is-visible"), 1600);
+  }
+}
+applyFontScale();
+
 function refreshAudioToggle(): void {
   const button = app.querySelector<HTMLButtonElement>("#audio-toggle");
   if (!button) return;
@@ -178,11 +225,19 @@ function toggleAudio(): void {
 }
 
 document.addEventListener("keydown", event => {
-  if (event.key.toLowerCase() !== "m" || event.repeat || event.ctrlKey || event.altKey || event.metaKey
+  if (event.repeat || event.ctrlKey || event.altKey || event.metaKey
     || document.querySelector('dialog[open], [role="dialog"]:not([hidden])')
     || (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable]"))) return;
-  event.preventDefault();
-  toggleAudio();
+  if (event.key.toLowerCase() === "m") {
+    event.preventDefault();
+    toggleAudio();
+  } else if (event.key === "-" || event.key === "_") {
+    event.preventDefault();
+    stepFontScale(-1);
+  } else if (event.key === "=" || event.key === "+") {
+    event.preventDefault();
+    stepFontScale(1);
+  }
 }, { capture: true });
 
 function commitRecords(next: GameRecords): void {
@@ -355,6 +410,23 @@ function renderStory(): void {
     button.append(image, caption);
     hud.append(button);
   }
+  const fontToggle = document.createElement("button");
+  fontToggle.type = "button";
+  fontToggle.id = "font-size-toggle";
+  fontToggle.className = "hud-action";
+  fontToggle.innerHTML = `<svg class="hud-action-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+    <defs><radialGradient id="font-bronze" cx="32%" cy="24%" r="80%"><stop stop-color="#b19a69"/><stop offset=".6" stop-color="#736044"/><stop offset="1" stop-color="#302a23"/></radialGradient></defs>
+    <circle cx="32" cy="32" r="25" fill="url(#font-bronze)" stroke="#b59a67" stroke-width="1.5"/>
+    <circle cx="32" cy="32" r="21" fill="none" stroke="#392f22"/>
+    <text x="32" y="38" text-anchor="middle" fill="#f4e0b2" stroke="#302314" stroke-width="2" paint-order="stroke" font-family="Songti SC, STSong, SimSun, serif" font-size="25" font-weight="700">字</text>
+    <circle class="font-pip" cx="23" cy="48" r="2.1" fill="#e5cfa0"/>
+    <circle class="font-pip" cx="29" cy="48" r="2.1" fill="#e5cfa0"/>
+    <circle class="font-pip" cx="35" cy="48" r="2.1" fill="#e5cfa0"/>
+    <circle class="font-pip" cx="41" cy="48" r="2.1" fill="#e5cfa0"/>
+    </svg><span class="hud-action-label" aria-hidden="true"></span>`;
+  fontToggle.addEventListener("click", () => stepFontScale(1, true));
+  hud.append(fontToggle);
+  applyFontScale();
   const audioToggle = document.createElement("button");
   audioToggle.type = "button";
   audioToggle.id = "audio-toggle";

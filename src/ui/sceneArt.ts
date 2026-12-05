@@ -10,7 +10,8 @@ type ArtId = "forest" | "ruins" | "well" | "reception" | "guestRoom" | "upstairs
   | "entranceMorning" | "entranceAged" | "entranceAgedMorning" | "forestRoadNight" | "forestRoadMorning"
   | "ruinsCreviceNight" | "ruinsCreviceMorning"
   | "ruinsRubbleNight" | "ruinsRubbleMorning" | "ruinsRubbleLiftedNight" | "ruinsRubbleLiftedMorning"
-  | "mirrorHallway" | "mirrorSamRoom" | "mirrorLloydRoom" | "mirrorEdwardRoom" | "mirrorLobby" | "mirrorLobbyOpen" | "mirrorBanquetNight" | "mirrorEscapeVillage";
+  | "mirrorNeighborRoom" | "mirrorHallway" | "mirrorSamRoom" | "mirrorLloydRoom" | "mirrorEdwardRoom" | "mirrorEdwardTalk" | "mirrorLobby" | "mirrorLobbyOpen" | "mirrorBanquetNight" | "mirrorEscapeVillage"
+  | "receptionTalkNight" | "receptionTalkMorning" | "nightKitchenTalk" | "basementWallListen";
 export type SceneTone = "frost" | "stone" | "hearth" | "ember" | "deep";
 
 export const MIRROR_REALM_SCENES: ReadonlySet<SceneId> = new Set([
@@ -76,35 +77,41 @@ const artwork: Record<ArtId, ArtDefinition> = {
   ruinsRubbleMorning: { src: "/scenes/ruins-rubble-morning.webp", alt: "清晨的村屋墙根下，覆雪的旧橡木门楣与破门板压住石槛裂缝，旁边散落着断木椽与几块乱石。", caption: "村庄遗迹 · 清晨石槛边的断木", tone: "frost" },
   ruinsRubbleLiftedNight: { src: "/scenes/ruins-rubble-lifted-night.webp", alt: "雪夜里，断木椽与尖头楔石将沉重的橡木门楣稳稳撬起，石槛裂缝中露出一枚泛着微光的旧金戒指。", caption: "村庄遗迹 · 撬开的石槛裂缝", tone: "frost" },
   ruinsRubbleLiftedMorning: { src: "/scenes/ruins-rubble-lifted-morning.webp", alt: "清晨天光下，断木椽与尖头楔石撑住抬起的橡木门楣，石槛裂缝中露出一枚旧金戒指。", caption: "村庄遗迹 · 清晨撬开的石缝", tone: "frost" },
+  mirrorNeighborRoom: { src: "/scenes/mirror-neighbor-room.webp", alt: "镜中挑高宽阔的拱顶石木客房，床与旧衣柜隔得远了许多；左侧雕花木门微敞透出长廊暖光，右侧衣柜旁立着一面泛着微冷霜雾的古铜框穿衣银镜。", caption: "镜中 · 宏阔温热的隔壁客房", tone: "hearth" },
   mirrorHallway: { src: "/scenes/mirror-hallway.webp", alt: "镜中宽阔挑高的石拱长廊，二层回廊与无数虚掩的橡木房门向烛火薄雾深处延展，近处 201、202、204 门牌清晰，右侧宽阶通往楼下。", caption: "镜中 · 宏阔无尽的二楼长廊", tone: "hearth" },
   mirrorSamRoom: { src: "/scenes/mirror-sam-room.webp", alt: "镜中 201 宽大石室，左前油灯照着沾油肉铺账条、麻绳熏肉包与皮质刀卷，窗外风雪呼啸。", caption: "镜中 · 201 山姆的房间", tone: "hearth" },
   mirrorLloydRoom: { src: "/scenes/mirror-lloyd-room.webp", alt: "镜中 202 客房，椅背搭着袖口沾深褐酒渍的旧外套，烛光写字台摊着旧村草图，旁放四枚黄铜滑扣的核桃木暗匣。", caption: "镜中 · 202 劳埃德的房间", tone: "hearth" },
   mirrorEdwardRoom: { src: "/scenes/mirror-edward-room.webp", alt: "镜中 204 挑高新婚石室，爱德华背对门站在哥特雪窗前，玻璃映出模糊轮廓，桌上放着冬青婚束与半封信。", caption: "镜中 · 204 爱德华与艾米丽的新房", tone: "hearth" },
+  mirrorEdwardTalk: { src: "/scenes/mirror-edward-talk.webp", alt: "哥特雪窗与暖烛光近景里，爱德华侧过身直视着你，眉宇急切疲惫，桌边摊着半封信与冬青婚束。", caption: "镜中 · 与爱德华低声交谈", tone: "hearth" },
   mirrorLobby: { src: "/scenes/mirror-lobby.webp", alt: "比现实宽大数倍的镜中一楼大厅，提琴手与成群旧村宾客举杯起舞；左侧弯曲宽梯上二楼，后中发光双开拱门通向宴会厅，右侧带铁铰链的厚重双开正门紧闭在暖火光下。", caption: "镜中 · 灯火喧腾的一楼大厅", tone: "hearth" },
   mirrorLobbyOpen: { src: "/scenes/mirror-lobby-open.webp", alt: "爱德华撞开宏阔大厅右侧厚重的铁铰链正门，蓝白风雪沿门槛灌入暖灯下的人群，门外露出旧村雪路。", caption: "镜中 · 风雪灌入的大厅正门", tone: "hearth" },
   mirrorBanquetNight: { src: "/scenes/mirror-banquet-night.webp", alt: "镜中挑高宏阔的婚宴内厅，二十余位旧村宾客沿丰盛长桌举杯、成对欢舞，蒙德端着麦酒穿行，艾米莉在灯火中微笑；左侧雕花双开门通向暖光大厅，前景偏左的餐椅微微推斜，留下椅脚擦痕。", caption: "镜中 · 宾客欢舞的婚宴厅", tone: "ember" },
   mirrorEscapeVillage: { src: "/scenes/mirror-escape-village.webp", alt: "1682 年尚未坍塌的雪夜旧村庄，完好的石屋窗透出暖灯、烟囱冒着炊烟，新鲜脚印沿雪路伸向远方。", caption: "1682 年 · 雪夜中的真实旧村", tone: "frost" },
+  receptionTalkNight: { src: "/scenes/reception-talk-night.webp", alt: "烛火映照的旧橡木柜台近景，前台小姐双手轻放在摊开的登记簿旁，平静望向你。", caption: "旅馆前台 · 烛下交谈", tone: "hearth" },
+  receptionTalkMorning: { src: "/scenes/reception-talk-morning.webp", alt: "清晨冷光透进柜台，前台小姐隔着摊开的旧登记簿望向你，神情平静而微带怅惘。", caption: "旅馆前台 · 晨光交谈", tone: "hearth" },
+  nightKitchenTalk: { src: "/scenes/night-kitchen-talk.webp", alt: "壁炉火光近景中，前台小姐停下绞肉机旁的手，隔着案板上的香肠与野猪回望向你。", caption: "夜间厨房 · 案板前交谈", tone: "ember" },
+  basementWallListen: { src: "/scenes/basement-wall-listen.webp", alt: "油灯暖光贴近湿冷石壁，木纹与肉质筋络交错在狭窄石缝两侧，缝隙深处渗出微冷薄雾。", caption: "地下室深处 · 贴墙细听", tone: "deep" },
 };
 
-// 环境调查共用画面；肖像、合影等特写只在实际观察节点出现。
+// 环境调查共用画面；肖像、合影与面对面交谈使用各自专属近景。
 export const sceneArtwork: Record<SceneId, ArtId> = {
   arrival: "forest", forest: "forest", forestRoad: "forestRoadNight", entrance: "entrance", escape: "forest",
   ruins: "ruins", tiredSearch: "ruins", ringFind: "ruinsRubbleNight", ringUncovered: "ruinsRubbleLiftedNight", portrait: "ruinsPortrait", doorplates: "ruins",
   well: "well", ropeSlips: "well", ropeOnWindlass: "well", ropeWrapped: "well", ropeWoundOnce: "well", ropeWoundTwice: "well", ringDropped: "well", silverKey: "well",
-  reception: "reception", emptyDesk: "reception", newGuest: "reception", innkeeperEnding: "reception", hallPortrait: "hallPortrait", registry: "registry", checkIn: "registry", keyHandover: "receptionAttended", cabinet: "reception", photoFind: "adultPhoto", deskDrawer: "reception",
-  confrontationOpening: "receptionAttended", emilyAnswer: "receptionAttended", truthHub: "receptionAttended", kitchenQuestion: "receptionAttended", banquetQuestion: "receptionAttended", emilySamQuestion: "receptionAttended", emilyEdwardNightQuestion: "receptionAttended", weddingMemory: "receptionAttended", snowNight: "receptionAttended", whyTheyStayed: "receptionAttended", edwardAnswer: "receptionAttended", identityAnswer: "receptionAttended", identityDoubt: "receptionAttended", innNature: "receptionAttended", checkoutHint: "receptionAttended", checkoutEnding: "entrance", rescueQuestion: "receptionAttended", breakfastOffer: "receptionAttended", breakfastPlate: "breakfast", breakfastInspect: "breakfastCut", breakfastResult: "reception",
+  reception: "reception", emptyDesk: "reception", newGuest: "reception", innkeeperEnding: "reception", hallPortrait: "hallPortrait", registry: "registry", checkIn: "registry", keyHandover: "receptionTalkNight", cabinet: "reception", photoFind: "adultPhoto", deskDrawer: "reception",
+  confrontationOpening: "receptionTalkNight", emilyAnswer: "receptionTalkNight", truthHub: "receptionTalkNight", kitchenQuestion: "receptionTalkNight", banquetQuestion: "receptionTalkNight", emilySamQuestion: "receptionTalkNight", emilyEdwardNightQuestion: "receptionTalkNight", weddingMemory: "receptionTalkNight", snowNight: "receptionTalkNight", whyTheyStayed: "receptionTalkNight", edwardAnswer: "receptionTalkNight", identityAnswer: "receptionTalkNight", identityDoubt: "receptionTalkNight", innNature: "receptionTalkNight", checkoutHint: "receptionTalkNight", checkoutEnding: "entrance", rescueQuestion: "receptionTalkNight", breakfastOffer: "receptionTalkNight", breakfastPlate: "breakfast", breakfastInspect: "breakfastCut", breakfastResult: "reception",
   guestRoom: "guestRoom", nightNoise: "guestRoom", morningRoom: "guestRoom", recoveryRoom: "guestRoom", lingeringNight: "guestRoom",
   hallway: "upstairsHall", hallwayNoteFind: "upstairsHall", neighborDoor: "upstairsHall",
   neighborRoom: "neighborRoom", neighborWater: "neighborWaterFull", neighborWaterAfterDrink: "neighborWaterDrank", wardrobe: "neighborRoom", wardrobeUntangled: "neighborRoom",
-  mirrorNeighbor: "neighborRoom", mirrorHallway: "mirrorHallway",
+  mirrorNeighbor: "mirrorNeighborRoom", mirrorHallway: "mirrorHallway",
   mirrorSamRoom: "mirrorSamRoom", mirrorSamTally: "mirrorSamRoom",
   mirrorLloydRoom: "mirrorLloydRoom", mirrorLloydMap: "mirrorLloydRoom", mirrorLloydBox: "mirrorLloydRoom",
-  mirrorEdwardRoom: "mirrorEdwardRoom", mirrorEdwardTalk: "mirrorEdwardRoom", mirrorEdwardWhy: "mirrorEdwardRoom",
+  mirrorEdwardRoom: "mirrorEdwardRoom", mirrorEdwardTalk: "mirrorEdwardTalk", mirrorEdwardWhy: "mirrorEdwardTalk",
   mirrorLobby: "mirrorLobby", mirrorLobbyDoor: "mirrorLobby", mirrorBanquet: "mirrorBanquetNight", mirrorEscapeEnding: "mirrorEscapeVillage",
   groundHall: "groundHall", banquetDoor: "groundHall", basementDoor: "groundHall",
-  nightKitchen: "kitchen", nightKitchenTalk: "kitchen", nightKitchenMeat: "kitchen", kitchenThreshold: "kitchenMorning",
+  nightKitchen: "kitchen", nightKitchenTalk: "nightKitchenTalk", nightKitchenMeat: "nightKitchenTalk", kitchenThreshold: "kitchenMorning",
   banquetHall: "banquet", banquetTable: "banquetTableCloseup", banquetEcho: "banquet",
-  basementStairs: "basementStairs", basementShore: "basement", floodedPassage: "basementPassage", drainHole: "basementDrainHole", fleshCorridor: "basementFlesh", brokenPillar: "basementFlesh", wallTap: "basementFlesh", wallVoice: "basementFlesh", wallVoiceReply: "basementFlesh", underwater: "underwater", underwaterRescue: "underwater", drownedEnding: "underwater",
+  basementStairs: "basementStairs", basementShore: "basement", floodedPassage: "basementPassage", drainHole: "basementDrainHole", fleshCorridor: "basementFlesh", brokenPillar: "basementFlesh", wallTap: "basementFlesh", wallVoice: "basementWallListen", wallVoiceReply: "basementWallListen", underwater: "underwater", underwaterRescue: "underwater", drownedEnding: "underwater",
 };
 
 export function artForScene(state: GameState | null): SceneArt {
@@ -113,7 +120,7 @@ export function artForScene(state: GameState | null): SceneArt {
     return { ...artwork.mirrorLobbyOpen, age: 0 };
   }
   if (state?.scene === "mirrorNeighbor") {
-    return { ...artwork.neighborRoom, caption: "镜中 · 温热而宽阔的隔壁客房", age: 0 };
+    return { ...artwork.mirrorNeighborRoom, age: 0 };
   }
   if (state?.scene === "reception") {
     // 对应剧情当前在场顺序；不改变选择、线索或存档状态。
@@ -134,6 +141,7 @@ export function artForScene(state: GameState | null): SceneArt {
   if (state?.time === "morning") {
     if (id === "reception") return { ...artwork.receptionMorning, age: 0 };
     if (id === "receptionAttended") return { ...artwork.receptionAttendedMorning, age: 0 };
+    if (id === "receptionTalkNight") return { ...artwork.receptionTalkMorning, age: 0 };
     if (id === "guestRoom") return { ...artwork.guestRoomMorning, age: 0 };
     if (id === "groundHall") return { ...artwork.groundHallMorning, age: 0 };
   }

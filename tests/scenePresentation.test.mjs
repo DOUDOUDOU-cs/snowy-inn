@@ -267,3 +267,19 @@ test('镜中大厅连通二楼、婚宴内厅和正门，宴会厅只通回大�
   assert.equal(actionGroup(door, 'wedge-and-escape'), undefined);
   assert.equal(follow(door, 'back-mirror-lobby').scene, 'mirrorLobby');
 });
+
+test('所有画外返回出口统一位于左下角，且镜中邻房通过画中古铜银镜返回现实', () => {
+  const base = createGame();
+  const mirrorRoom = present({ ...base, scene: 'mirrorNeighbor' });
+  const portal = mirrorRoom.groups.find(group => group.choices.some(c => c.id === 'leave-mirror'));
+  assert.ok(portal?.anchor, '镜中邻房应通过画中古铜银镜直接返回，而非画外箭头');
+  assert.equal(portal.edge, undefined);
+  for (const scene of Object.keys(openingScenes)) {
+    const view = present({ ...base, scene });
+    for (const group of view.groups) {
+      if (group.kind === 'exit' && !group.anchor && group.id !== 'follow-wall') {
+        assert.equal(group.edge ?? 'left', 'left', `${scene}.${group.id} 返回按钮应固定在左侧`);
+      }
+    }
+  }
+});
