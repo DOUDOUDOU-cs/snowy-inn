@@ -246,21 +246,52 @@
   padding: 0 4px;
 }
 
+.screen.folio-desk,
+.screen.folio-seals,
+.screen.folio-journal {
+  position: relative;
+}
+
+.folio-desk > .artifact-bar,
+.folio-seals > .artifact-bar,
+.folio-journal > .artifact-bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  z-index: 12;
+  margin: 0;
+  padding: clamp(10px, 1.1vw, 16px) clamp(16px, 1.6vw, 24px) clamp(18px, 2vw, 28px);
+  border-radius: 10px 10px 0 0;
+  background: linear-gradient(180deg, rgba(7, 4, 2, .74) 0%, rgba(7, 4, 2, .26) 62%, transparent 100%);
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.folio-desk > .artifact-bar > *,
+.folio-seals > .artifact-bar > *,
+.folio-journal > .artifact-bar > * {
+  pointer-events: auto;
+}
+
+.folio-desk:has(.desk-stage[data-holding]) > .artifact-bar {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .ink-back-btn,
 .ink-tab-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 36px;
+  min-height: 34px;
   padding: 4px 10px;
   border: 0;
   border-radius: 999px;
   background: none;
-  color: #cfc8b8;
+  color: #ddd2be;
   font-family: var(--serif-font);
   font-size: 13.5px;
   letter-spacing: .18em;
-  text-shadow: 0 1px 4px #000;
+  text-shadow: 0 1px 6px #040201;
   transition: color 180ms ease, background 180ms ease;
 }
 
@@ -269,14 +300,15 @@
 .ink-tab-btn:hover,
 .ink-tab-btn:focus-visible {
   color: #f6e4bd;
-  background: #debe8617;
+  background: rgba(222, 190, 134, .16);
   outline: none;
 }
 
 .artifact-whisper {
-  color: #96a2a5;
+  color: #b7ad9a;
   font-size: 12px;
   letter-spacing: .2em;
+  text-shadow: 0 1px 5px #040201;
 }
 
 /* ---- 2. Candlelit Oak Tabletop Inventory & Open Pocket Field-Notebook ---- */
@@ -1021,8 +1053,8 @@
   z-index: 2;
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 1.45cqw, 24px);
-  padding: clamp(16px, 2.2cqw, 34px) clamp(18px, 3.2cqw, 52px) clamp(16px, 2.1cqw, 32px);
+  gap: clamp(10px, 1.3cqw, 22px);
+  padding: clamp(28px, 3cqw, 46px) clamp(18px, 3.2cqw, 52px) clamp(16px, 2.1cqw, 32px);
 }
 
 .seals-header {
@@ -1057,7 +1089,7 @@
 
 .seal-notice {
   position: absolute;
-  top: clamp(12px, 1.4cqw, 22px);
+  top: clamp(46px, 4.4cqw, 62px);
   right: clamp(16px, 1.8cqw, 28px);
   z-index: 5;
   margin: 0;
@@ -1579,7 +1611,7 @@
 /* ---- 4B. Five Endings Wax-Sealed Folios Gallery ---- */
 .folio-endings .seals-desk-overlay {
   gap: clamp(8px, .95cqw, 16px);
-  padding: clamp(12px, 1.35cqw, 22px) clamp(18px, 2.8cqw, 44px) clamp(14px, 1.5cqw, 24px);
+  padding: clamp(24px, 2.4cqw, 38px) clamp(18px, 2.8cqw, 44px) clamp(14px, 1.5cqw, 24px);
 }
 
 .folio-endings .seals-header h1 {
@@ -1799,6 +1831,15 @@
 
 /* ---- Responsive Portrait & Narrow Screens ---- */
 @media (max-width: 760px) {
+  .folio-desk > .artifact-bar,
+  .folio-seals > .artifact-bar,
+  .folio-journal > .artifact-bar {
+    position: static;
+    padding: 0 4px 10px;
+    background: none;
+    pointer-events: auto;
+  }
+
   .desk-stage,
   .journal-desk-stage {
     aspect-ratio: auto;
