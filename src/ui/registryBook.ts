@@ -6,9 +6,11 @@ interface RegistryBookOptions {
   day: number;
   checkedIn: boolean;
   checkoutHintSeen: boolean;
+  mondExodusDone?: boolean;
   fusion: number;
   onStartCheckIn?: () => void;
   onCheckout?: () => void;
+  onFarewellCheckout?: () => void;
   onClose: () => void;
 }
 
@@ -30,22 +32,50 @@ export function openRegistryBook(shell: HTMLElement, frame: HTMLElement, options
   stage.setAttribute("role", "dialog");
   stage.setAttribute("aria-modal", "true");
   stage.setAttribute("aria-label", "前台住客登记簿");
-  const maySign = options.checkedIn && options.checkoutHintSeen && Boolean(options.onCheckout);
+  const farewellMode = Boolean(options.mondExodusDone && options.onFarewellCheckout);
+  const maySign = !farewellMode && options.checkedIn && options.checkoutHintSeen && Boolean(options.onCheckout);
   const playerRow = !options.checkedIn ? '<tr class="rb-player-row"><td></td><td></td><td></td><td></td></tr>'
     : `<tr class="rb-player-row"><td>你</td><td>二楼客房</td><td>雪夜（第 1 天）</td><td class="rb-sign-cell">${maySign
       ? '<canvas class="rb-signature" width="360" height="220" tabindex="0" role="button" aria-label="退房签字格，拖动落笔，或按回车写下退房日期"></canvas>'
       : '<button class="rb-empty-checkout" type="button" aria-label="查看你的空白退房栏"></button>'}</td></tr>`;
-  stage.innerHTML = `
-    <img class="rb-background" src="/ui/registry-spread.webp" alt="橡木桌上摊开的旧皮面登记簿，左手边放着墨水瓶与蘸水钢笔" draggable="false" />
-    <div class="rb-spread rb-old-spread">
+  const farewellRows = `
+    <tr class="rb-mond-row"><td>蒙德</td><td>二楼客房</td><td>1682 · 初雪</td><td class="rb-sign-cell">
+      <canvas class="rb-signature rb-signature--mond" width="360" height="220" tabindex="0" role="button" aria-label="替蒙德写下退房日期，拖动落笔或按回车"></canvas>
+    </td></tr>
+    <tr class="rb-player-row"><td>你</td><td>二楼客房</td><td>雪夜（第 1 天）</td><td class="rb-sign-cell">
+      <canvas class="rb-signature rb-signature--player" width="360" height="220" tabindex="-1" role="button" aria-disabled="true" aria-label="写下你自己的退房日期，拖动落笔或按回车"></canvas>
+    </td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>
+    <tr><td></td><td></td><td></td><td></td></tr>`;
+  const oldSpreadHtml = farewellMode
+    ? `<div class="rb-spread rb-old-spread">
+      <section class="rb-page rb-left" aria-label="往年住客左页"><h2>往年 · 雪季</h2>
+        ${registryTable([["", "", ""], ["", "", ""], ["", "", ""], ["", "", ""], ["", "", ""]])}
+        <p class="rb-note">旧年风雪无客留名。</p></section>
+      <section class="rb-page rb-right" aria-label="往年住客右页"><h2>雪季 · 续页</h2>
+        ${registryTable([["", "", ""], ["", "", ""], ["", "", ""], ["", "", ""], ["", "", ""]])}
+        <p class="rb-note">村灯已明，旧页空净。</p></section>
+    </div>`
+    : `<div class="rb-spread rb-old-spread">
       <section class="rb-page rb-left" aria-label="往年住客左页"><h2>往年 · 雪季</h2>
         ${registryTable([["爱德华", "东翼客房", "旧年 · 初雪"], ["蒙德", "二楼客房", "旧年 · 初雪"], ["艾米莉", "西翼客房", "旧年 · 冬月"], ["山姆", "东翼客房", "旧年 · 冬月"], ["劳埃德", "二楼客房", "旧年 · 冬月"]])}
         <p class="rb-note">婚庆备办，诸客同席。</p></section>
       <section class="rb-page rb-right" aria-label="往年住客右页"><h2>雪季 · 续页</h2>
         ${registryTable([["旅人", "西翼客房", "旧年 · 深冬"], ["商贩", "二楼客房", "旧年 · 深冬"], ["车夫", "东翼客房", "旧年 · 大雪"], ["旅人", "西翼客房", "旧年 · 封雪"], ["", "", ""]])}
         <p class="rb-note">封雪，道路未通。</p></section>
-    </div>
-    <div class="rb-spread rb-current-spread">
+    </div>`;
+  const currentSpreadHtml = farewellMode
+    ? `<div class="rb-spread rb-current-spread">
+      <section class="rb-page rb-left" aria-label="近期住客左页"><h2>今冬 · 住客</h2>
+        ${registryTable([["", "", ""], ["", "", ""], ["", "", ""], ["", "", ""], ["", "", ""]])}
+        <p class="rb-note">原本挤满纸页的旧村名字，全都消失了。</p></section>
+      <section class="rb-page rb-right" aria-label="唯余两行退房记录"><h2>今冬 · 唯余两行</h2>
+        ${registryTable([], farewellRows)}
+        <button class="rb-ink-action rb-farewell-sign" type="button">替蒙德落笔退房</button>
+      </section>
+    </div>`
+    : `<div class="rb-spread rb-current-spread">
       <section class="rb-page rb-left" aria-label="近期住客左页"><h2>今冬 · 住客</h2>
         ${registryTable([["旅人", "二楼客房", "今冬 · 初雪"], ["商贩", "东翼客房", "今冬 · 冬月"], ["车夫", "西翼客房", "今冬 · 冬月"], ["旅人", "二楼客房", "今冬 · 大雪"], ["旅人", "东翼客房", "今冬 · 雪夜"]])}</section>
       <section class="rb-page rb-right" aria-label="当期末页与入住记录"><h2>今冬 · 末页</h2>
@@ -53,7 +83,11 @@ export function openRegistryBook(shell: HTMLElement, frame: HTMLElement, options
         ${!options.checkedIn && options.onStartCheckIn ? '<button class="rb-ink-action rb-check-in" type="button">执笔办理入住</button>' : ""}
         ${maySign ? '<button class="rb-ink-action rb-auto-sign" type="button">落笔写下退房日期</button>' : ""}
       </section>
-    </div>
+    </div>`;
+  stage.innerHTML = `
+    <img class="rb-background" src="/ui/registry-spread.webp" alt="橡木桌上摊开的旧皮面登记簿，左手边放着墨水瓶与蘸水钢笔" draggable="false" />
+    ${oldSpreadHtml}
+    ${currentSpreadHtml}
     <nav class="rb-pager" aria-label="登记簿翻页"><button class="rb-prev" type="button">上一页</button><span class="rb-page-label" aria-live="polite"></span><button class="rb-next" type="button">下一页</button></nav>
     <p class="rb-whisper" role="status" aria-live="polite"></p>
     <button class="scene-edge rb-back" type="button" aria-label="合上登记簿">
@@ -69,7 +103,7 @@ export function openRegistryBook(shell: HTMLElement, frame: HTMLElement, options
   const events = new AbortController();
   const { signal } = events;
   const timers = new Set<number>();
-  let spread = options.checkedIn ? 1 : 0;
+  let spread = options.checkedIn || farewellMode ? 1 : 0;
   let audio: AudioContext | undefined;
   let writingFrame = 0;
   let leaving = false;
@@ -133,7 +167,13 @@ export function openRegistryBook(shell: HTMLElement, frame: HTMLElement, options
     spreads.forEach((page, index) => { page.hidden = index !== spread; });
     previous.disabled = spread === 0;
     next.disabled = spread === 1;
-    pageLabel.textContent = spread === 0 ? "往年旧页" : "当期末页";
+    pageLabel.textContent = spread === 0 ? "往年旧页" : farewellMode ? "唯余两行" : "当期末页";
+    if (farewellMode) {
+      status.textContent = spread === 0 ? "往年旧页一片空白——爱德华、艾米莉与旧村乡邻，全都回家了。"
+        : mondSigned ? "木梁深处像松开了一口憋了两百年的气。现在，写下你自己的退房日期吧。"
+        : "整本登记簿只剩蒙德与你两行名字。先替蒙德补上空白的退房栏。";
+      return;
+    }
     status.textContent = spread === 0 ? "许多名字留在纸上，退房那一列却全是空白。"
       : options.checkedIn ? "你的名字也在末行，右侧仍留着一格空白。" : "末行空着，笔就在手边。";
   }
@@ -160,8 +200,120 @@ export function openRegistryBook(shell: HTMLElement, frame: HTMLElement, options
     status.textContent = "退房那一栏依然空着。旁边没有锁，笔就在手边。";
   }, { signal });
 
-  let writeDate: () => void;
-  if (maySign) {
+  let mondSigned = false;
+  let writeDate: () => void = () => {};
+  if (farewellMode) {
+    const mondCanvas = stage.querySelector<HTMLCanvasElement>(".rb-signature--mond")!;
+    const playerCanvas = stage.querySelector<HTMLCanvasElement>(".rb-signature--player")!;
+    const farewellBtn = stage.querySelector<HTMLButtonElement>(".rb-farewell-sign")!;
+    const ink = "#362518";
+
+    const bindDualCanvas = (target: HTMLCanvasElement, labelText: string, onDone: () => void): (() => void) => {
+      const ctx = target.getContext("2d")!;
+      let localStroke: { pointerId: number; x: number; y: number; clientX: number; clientY: number } | null = null;
+      let dist = 0;
+      let done = false;
+
+      const finish = (): void => {
+        if (done) return;
+        done = true;
+        target.setAttribute("aria-disabled", "true");
+        target.tabIndex = -1;
+        paperSound(true);
+        onDone();
+      };
+
+      target.addEventListener("pointerdown", event => {
+        if (signing || done || target.getAttribute("aria-disabled") === "true" || event.button !== 0) return;
+        event.preventDefault();
+        target.focus({ preventScroll: true });
+        target.setPointerCapture(event.pointerId);
+        const bounds = target.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) * target.width / bounds.width;
+        const y = (event.clientY - bounds.top) * target.height / bounds.height;
+        localStroke = { pointerId: event.pointerId, x, y, clientX: event.clientX, clientY: event.clientY };
+      }, { signal });
+      target.addEventListener("pointermove", event => {
+        if (!localStroke || event.pointerId !== localStroke.pointerId) return;
+        const bounds = target.getBoundingClientRect();
+        const clientX = Math.max(bounds.left, Math.min(bounds.right, event.clientX));
+        const clientY = Math.max(bounds.top, Math.min(bounds.bottom, event.clientY));
+        const x = (clientX - bounds.left) * target.width / bounds.width;
+        const y = (clientY - bounds.top) * target.height / bounds.height;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(localStroke.x, localStroke.y);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        dist += Math.hypot(clientX - localStroke.clientX, clientY - localStroke.clientY);
+        localStroke = { ...localStroke, x, y, clientX, clientY };
+      }, { signal });
+      target.addEventListener("pointerup", event => {
+        if (!localStroke || event.pointerId !== localStroke.pointerId) return;
+        localStroke = null;
+        if (dist >= 32) finish();
+      }, { signal });
+      target.addEventListener("pointercancel", () => { localStroke = null; }, { signal });
+
+      return () => {
+        if (signing || done) return;
+        signing = true;
+        farewellBtn.disabled = true;
+        const inkLayer = document.createElement("canvas");
+        inkLayer.width = target.width;
+        inkLayer.height = target.height;
+        const pen = inkLayer.getContext("2d")!;
+        pen.font = '30px "KaiTi", "STKaiti", serif';
+        pen.fillStyle = ink;
+        pen.textBaseline = "middle";
+        const textWidth = pen.measureText(labelText).width;
+        const startX = (target.width - textWidth) / 2;
+        pen.fillText(labelText, startX, target.height / 2);
+        const start = performance.now();
+        const anim = (now: number): void => {
+          const progress = reducedMotion ? 1 : Math.min(1, (now - start) / 720);
+          ctx.clearRect(0, 0, target.width, target.height);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, startX + textWidth * progress, target.height);
+          ctx.clip();
+          ctx.drawImage(inkLayer, 0, 0);
+          ctx.restore();
+          if (progress < 1) writingFrame = requestAnimationFrame(anim);
+          else { signing = false; finish(); }
+        };
+        anim(start);
+      };
+    };
+
+    const writePlayer = bindDualCanvas(playerCanvas, `第 ${options.day} 日 · 退房`, () => {
+      signing = true;
+      farewellBtn.disabled = true;
+      previous.disabled = true;
+      next.disabled = true;
+      status.textContent = "两行退房皆已落定，油灯轻轻熄灭……";
+      later(() => { destroy(); options.onFarewellCheckout!(); }, reducedMotion ? 0 : 620);
+    });
+
+    const writeMond = bindDualCanvas(mondCanvas, `第 ${options.day} 日 · 退房`, () => {
+      mondSigned = true;
+      playerCanvas.removeAttribute("aria-disabled");
+      playerCanvas.tabIndex = 0;
+      farewellBtn.disabled = false;
+      farewellBtn.textContent = "写下自己的退房日期";
+      status.textContent = "木梁深处像松开了一口憋了两百年的气。现在，写下你自己的退房日期吧。";
+      playerCanvas.focus({ preventScroll: true });
+    });
+
+    writeDate = () => {
+      if (!mondSigned) writeMond();
+      else writePlayer();
+    };
+    farewellBtn.addEventListener("click", writeDate, { signal });
+  } else if (maySign) {
     const canvas = stage.querySelector<HTMLCanvasElement>(".rb-signature")!;
     const context = canvas.getContext("2d")!;
     const autoSign = stage.querySelector<HTMLButtonElement>(".rb-auto-sign")!;
@@ -294,7 +446,7 @@ export function openRegistryBook(shell: HTMLElement, frame: HTMLElement, options
       controls[(index + (event.shiftKey ? controls.length - 1 : 1)) % controls.length]!.focus({ preventScroll: true });
     } else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      if (document.activeElement instanceof HTMLCanvasElement && maySign) writeDate();
+      if (document.activeElement instanceof HTMLCanvasElement && (maySign || farewellMode)) writeDate();
       else if (document.activeElement instanceof HTMLButtonElement) document.activeElement.click();
     } else if (event.key.startsWith("Arrow")) event.preventDefault();
   }, { capture: true, signal });

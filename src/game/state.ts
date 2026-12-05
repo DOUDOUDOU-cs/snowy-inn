@@ -22,6 +22,7 @@ export function createGame(): GameState {
       mirrorEntered: false, mirrorRecessClueSeen: false, edwardMirrorMet: false, edwardPlanHeard: false,
       lloydMapSeen: false, lloydBoxSolved: false, edwardReasonHeard: false, samTallyRead: false,
       edwardNoteHidden: false, edwardNoteFound: false, mirrorBanquetSeen: false,
+      mondSpoken: false, mondConvinced: false, mondExodusDone: false,
     },
   };
 }
@@ -78,5 +79,8 @@ export function knownClues(state: GameState): string[] {
   if (state.flags.edwardNoteHidden) clues.push("我亲眼见爱德华把折好的便条塞进镜中 204 门框内侧的木缝。");
   if (state.flags.edwardNoteFound || hasItem(state, "edwardNote")) clues.push("现实 204 门缝里出现了百年泛黄的爱德华便条，写着门会自己合拢、唯有铁楔可挡，以及他对妻子的牵挂。");
   if (state.flags.mirrorBanquetSeen) clues.push("镜中的宴会厅纯是温热内景，二十余位旧村人举杯欢舞；前景推斜的餐椅留下两道浅痕，左侧双开门通回宏阔大厅。");
+  if (state.flags.mondSpoken) clues.push("蒙德本是旧村老乡邻，常年在外游历、早把老屋让给了乡邻，故而村里没有他的门牌；他赶婚礼时最先临时住进这座旅馆，出于好心招呼全村进来避雪，却并不知情后果。");
+  if (state.flags.mondConvinced) clues.push("看清账条与旧村消失的矛盾后，蒙德自责没有早信爱德华，立刻领我上 204 与爱德华商议带全村突围。");
+  if (state.flags.mondExodusDone) clues.push("1682 年正门前，全村与爱德华、艾米莉借铁门楔冲回了旧村雪路；唯独最早入住、早已局部融合的蒙德跨不过门槛，含泪目送众人离去后独自合上大门。");
   return clues;
 }

@@ -1,7 +1,7 @@
 import type { JourneyCheckpoint } from "../game/records.ts";
 import type { SceneId } from "../game/types.ts";
 
-export type BranchLaneId = "main" | "mirror" | "stay";
+export type BranchLaneId = "main" | "mirror" | "stay" | "farewell";
 
 export interface TreeNode {
   readonly id: string;
@@ -33,7 +33,8 @@ const MIRROR_SCENES = new Set<SceneId>([
   "mirrorNeighbor", "mirrorHallway", "mirrorSamRoom", "mirrorSamTally",
   "mirrorLloydRoom", "mirrorLloydMap", "mirrorLloydBox",
   "mirrorEdwardRoom", "mirrorEdwardTalk", "mirrorEdwardWhy",
-  "mirrorLobby", "mirrorLobbyDoor", "mirrorBanquet", "mirrorEscapeEnding",
+  "mirrorLobby", "mirrorLobbyDoor", "mirrorBanquet",
+  "mirrorMondTalk", "mirrorCouncil", "mirrorExodus", "mirrorEscapeEnding",
 ]);
 
 const STAY_SCENES = new Set<SceneId>(["lingeringNight", "newGuest", "innkeeperEnding"]);
@@ -42,6 +43,7 @@ const LANE_LABEL: Record<BranchLaneId, string> = {
   main: "现实主线",
   mirror: "镜中支线",
   stay: "留宿支线",
+  farewell: "归途支线",
 };
 
 const SHORT_TITLES: Record<string, string> = {
@@ -53,15 +55,19 @@ const SHORT_TITLES: Record<string, string> = {
   "before-desk": "坐到前台之后",
   "before-mirror": "踏入镜中世界",
   "before-mirror-escape": "楔住大厅正门",
+  "before-mond-exodus": "与蒙德共赴正门",
+  "before-farewell": "替蒙德写下退房",
 };
 
 function laneForCheckpoint(key: string): BranchLaneId {
-  if (key === "before-mirror" || key === "before-mirror-escape") return "mirror";
+  if (key === "before-mirror" || key === "before-mirror-escape" || key === "before-mond-exodus") return "mirror";
   if (key === "before-stay" || key === "before-desk") return "stay";
+  if (key === "before-farewell") return "farewell";
   return "main";
 }
 
 function laneForScene(scene: SceneId): BranchLaneId {
+  if (scene === "farewellEnding") return "farewell";
   if (MIRROR_SCENES.has(scene)) return "mirror";
   if (STAY_SCENES.has(scene)) return "stay";
   return "main";

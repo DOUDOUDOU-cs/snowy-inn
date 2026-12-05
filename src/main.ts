@@ -297,7 +297,7 @@ function renderTitle(): void {
       <p class="title-verse">漫长的风雪里，<br>终于有一扇窗，还亮着灯。</p>
       <div class="title-primary"></div>
       <div class="title-links"></div>
-      <p class="title-colophon">行踪自动落笔 · 三封火漆书简 · 五则残章可寻</p>
+      <p class="title-colophon">行踪自动落笔 · 三封火漆书简 · 六则残章可寻</p>
     </section>`;
   const primary = app.querySelector<HTMLElement>(".title-primary")!;
   const startBtn = textButton("", canResume ? renderStory : startGame, "title-enter-btn");
@@ -315,7 +315,7 @@ function renderTitle(): void {
   if (game && !canResume) links.append(textButton("回看本次终局", renderStory, "title-link"));
   if (game || records.saves?.length) links.append(textButton("火漆封缄与回溯", () => renderSaveShelf(renderTitle), "title-link"));
   if (records.current || records.archives.length) links.append(textButton("往昔旅途手札", () => renderRecordShelf(renderTitle), "title-link"));
-  links.append(textButton(`五则残章 · ${unlockedCount} / ${ENDINGS_CATALOG.length}`, () => renderEndingsGallery(renderTitle), "title-link"));
+  links.append(textButton(`六则残章 · ${unlockedCount} / ${ENDINGS_CATALOG.length}`, () => renderEndingsGallery(renderTitle), "title-link"));
   focusHeading();
 }
 
@@ -635,7 +635,7 @@ function renderStory(): void {
       badge.className = "ending-tally-badge";
       badge.textContent = `◇ 残章已录 · 已收 ${unlocked.size} / ${ENDINGS_CATALOG.length} 则`;
       note.append(badge);
-      note.append(textButton("翻阅五则残章 →", () => renderEndingsGallery(renderStory)));
+      note.append(textButton("翻阅六则残章 →", () => renderEndingsGallery(renderStory)));
       if (records.current?.checkpoints?.length) note.append(textButton("从关键节点重玩 →", () => renderCheckpointShelf(renderStory)));
       note.append(textButton("重新踏上旅程 →", startGame));
     }
@@ -668,6 +668,7 @@ function renderStory(): void {
           day: registryState.day,
           checkedIn: registryState.flags.checkedIn,
           checkoutHintSeen: registryState.flags.checkoutHintSeen,
+          mondExodusDone: !!registryState.flags.mondExodusDone,
           fusion: registryState.fusion,
           onStartCheckIn: () => {
             activeRegistryStage = null;
@@ -677,6 +678,11 @@ function renderStory(): void {
           onCheckout: () => {
             activeRegistryStage = null;
             commitRecords(recordChoice(records, "write-checkout"));
+            renderStory();
+          },
+          onFarewellCheckout: () => {
+            activeRegistryStage = null;
+            commitRecords(recordChoice(records, "farewell-checkout"));
             renderStory();
           },
           onClose: () => {
@@ -845,7 +851,7 @@ function renderStory(): void {
   const speaker = snapshot.scene === "wallVoice" || snapshot.scene === "wallVoiceReply" ? "wall"
     : snapshot.scene === "newGuest" ? "guest"
     : ["mirrorEdwardRoom", "mirrorEdwardTalk", "mirrorEdwardWhy", "mirrorLobbyDoor"].includes(snapshot.scene) ? "edward"
-    : ["mirrorBanquet", "mirrorLobby"].includes(snapshot.scene) ? "mond" : "emily";
+    : ["mirrorBanquet", "mirrorLobby", "mirrorMondTalk", "mirrorCouncil", "mirrorExodus"].includes(snapshot.scene) ? "mond" : "emily";
   void stage.present({
     art, mode: presentation.mode, groups: presentation.groups, transition,
     realm: MIRROR_REALM_SCENES.has(snapshot.scene) ? "mirror" : "real",
@@ -912,8 +918,8 @@ function renderStory(): void {
       } else {
         activeAtmosphere = mountSceneAtmosphere(shell, frame!, { scene: snapshot.scene, tone: art.tone, time: snapshot.time, edwardDoorOpen: !!snapshot.flags.edwardReasonHeard });
       }
-      if (snapshot.scene === "mirrorBanquet" || snapshot.scene === "mirrorLobby"
-        || (snapshot.scene === "mirrorLobbyDoor" && !snapshot.flags.edwardReasonHeard)) {
+      if (!snapshot.flags.mondExodusDone && (snapshot.scene === "mirrorBanquet" || snapshot.scene === "mirrorLobby"
+        || (snapshot.scene === "mirrorLobbyDoor" && !snapshot.flags.edwardReasonHeard))) {
         activeCrowdMotion = mountMirrorCrowdMotion(shell, frame!, snapshot.scene);
       }
       activeSensory = mountSceneSensory(shell, frame!, snapshot, {
@@ -1276,8 +1282,8 @@ function renderEndingsGallery(back: () => void): void {
         <div class="seals-desk-overlay">
           <div class="seals-header">
             <p class="wing-kicker">旅馆终章</p>
-            <h1 id="endings-title" tabindex="-1">五则残章</h1>
-            <p class="seals-sub">风雪深处藏着五种去向。已抵达的终局会落印成画；未启封者仅留一纸隐晦诗签，不泄谜底。</p>
+            <h1 id="endings-title" tabindex="-1">六则残章</h1>
+            <p class="seals-sub">风雪深处藏着六种去向。已抵达的终局会落印成画；未启封者仅留一纸隐晦诗签，不泄谜底。</p>
           </div>
           <div class="endings-grid"></div>
         </div>
@@ -1285,7 +1291,7 @@ function renderEndingsGallery(back: () => void): void {
     </section>`;
   app.querySelector<HTMLButtonElement>(".ink-back-btn")!.addEventListener("click", back);
   const grid = app.querySelector<HTMLElement>(".endings-grid")!;
-  const tilts = [-1.4, 0.7, 1.5, -0.9, 1.2];
+  const tilts = [-1.4, 0.7, 1.5, -0.9, 0.8, -1.2];
   ENDINGS_CATALOG.forEach((entry, index) => {
     const isUnlocked = unlocked.has(entry.title);
     const card = document.createElement("article");
@@ -1306,7 +1312,7 @@ function renderEndingsGallery(back: () => void): void {
     head.className = "seal-head";
     const num = document.createElement("p");
     num.className = "seal-numeral";
-    num.textContent = isUnlocked ? entry.title : `残章 · ${["壹", "贰", "叁", "肆", "伍"][index]}`;
+    num.textContent = isUnlocked ? entry.title : `残章 · ${["壹", "贰", "叁", "肆", "伍", "陆"][index]}`;
     const seal = document.createElement("div");
     seal.className = `wax-medallion ${isUnlocked ? "is-crimson" : "is-hollow"}`;
     seal.setAttribute("aria-hidden", "true");

@@ -261,7 +261,7 @@ test('镜中大厅连通二楼、婚宴内厅和正门，宴会厅只通回大�
     ['inspect-lobby-door', 'mirrorLobbyDoor'],
   ]) assert.equal(follow(lobby, choiceId).scene, destination);
   const banquet = follow(lobby, 'to-mirror-banquet');
-  assert.deepEqual(present(banquet).groups.flatMap(group => group.choices.map(choice => choice.id)), ['return-mirror-lobby']);
+  assert.deepEqual(present(banquet).groups.flatMap(group => group.choices.map(choice => choice.id)), ['talk-mond', 'return-mirror-lobby']);
   assert.equal(follow(banquet, 'return-mirror-lobby').scene, 'mirrorLobby');
   const door = follow(lobby, 'inspect-lobby-door');
   assert.equal(actionGroup(door, 'wedge-and-escape'), undefined);

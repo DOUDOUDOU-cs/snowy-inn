@@ -57,6 +57,15 @@ export const ENDINGS_CATALOG: readonly EndingEntry[] = [
     hint: "取走古铜钥匙后，隔壁衣柜的老银镜仍能拨向另一重刻度；暗槽木刻与旧村地图藏着出路。",
     epilogue: "你带着铁门楔冲进 1682 年尚未坍塌的雪村，而他最终回头，把门轻轻合上。",
   },
+  {
+    id: "farewell",
+    scene: "farewellEnding",
+    title: "结局 · 两行退房",
+    seal: "归",
+    artSrc: "/scenes/ending-farewell.webp",
+    hint: "在镜中婚宴向那位没有门牌却满怀热忱的游历乡邻摊开实证，陪他上楼寻爱德华同走正门，归来后再翻开登记簿。",
+    epilogue: "登记簿上只剩蒙德与你两行名字。笔尖相继落定，雪终于停了，旅馆彻底空了下来。",
+  },
 ];
 
 /** Pure: collects unlocked ending titles across current journey, past archives, and manual slots. */

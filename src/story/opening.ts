@@ -194,8 +194,11 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     choices: [{ id: "leave-well", text: "回到旅馆门前", next: "entrance" }],
   }),
   reception: state => ({
-    location: "旅馆前台", title: state.flags.checkedIn ? "重新回到前台" : "门内的暖意",
-    paragraphs: state.flags.checkedIn ? [
+    location: "旅馆前台", title: state.flags.mondExodusDone ? "空荡的大厅" : state.flags.checkedIn ? "重新回到前台" : "门内的暖意",
+    paragraphs: state.flags.mondExodusDone ? [
+      "你走下楼梯，大厅静得出奇。柜台后空无一人，厨房方向也没有丝毫声响，连空气里常年不散的甜暖焦香都淡了下去。",
+      "厚重的橡木正门外，风雪似乎比方才轻了许多。只有那本旧皮面登记簿仍摊在柜台正中，穿堂的冷风把纸页轻轻掀起一角。",
+    ] : state.flags.checkedIn ? [
       state.flags.firstNightSlept
         ? state.flags.choseToStay && state.fusion >= 5
           ? "前台小姐见你下楼，轻轻点头，转身去了厨房。柜台暂时空着，登记簿和客房钥匙摆在惯常的位置。"
@@ -218,7 +221,11 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
       ...(hasItem(state, "ring") ? ["她的目光扫过你手里的戒指，脸上浮现了一瞬讶异，很快又恢复了原样。"] : []),
       ...(state.forestSteps >= 5 ? ["你回头看向门。室内的木框打磨得很平整，看不见刚才在外面见到的剥漆和裂痕。"] : []),
     ],
-    choices: state.flags.checkedIn ? [
+    choices: state.flags.mondExodusDone ? [
+      { id: "look-registry", text: "翻看柜台上的登记簿", next: "registry", apply: current => ({ ...current, flags: { ...current.flags, registrySeen: true, ownEntrySeen: true } }) },
+      { id: "return-room", text: "沿楼梯上二楼走廊", next: "hallway" },
+      { id: "leave-inn", text: "到旅馆外看看", next: "entrance" },
+    ] : state.flags.checkedIn ? [
       { id: "approach-empty-desk", text: "不知不觉走到柜台后", next: "emptyDesk", available: current => current.fusion >= 5 && current.flags.choseToStay },
       { id: "confront-basement", text: state.flags.emilyAdmittedHouse ? "继续追问地下室与旧村庄" : "问她地下室里究竟有什么", next: state.flags.emilyAdmittedHouse ? "truthHub" : "confrontationOpening", available: current => current.flags.basementTruthSeen },
       { id: "meet-mirror-evidence", text: hasItem(state, "edwardNote") ? "叫住前台小姐，给她看 204 门缝的便条" : state.flags.samTallyRead || hasItem(state, "samTally") ? "叫住前台小姐，问山姆账条上的事" : "叫住前台小姐，问爱德华那一夜的事", next: "truthHub", available: current => hasItem(current, "samTally") || !!current.flags.samTallyRead || !!current.flags.edwardReasonHeard || hasItem(current, "edwardNote") },
@@ -260,14 +267,24 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     choices: [{ id: "back-reception", text: "回到柜台前", next: "reception" }],
   }),
   registry: state => ({
-    location: "旅馆前台 · 登记簿", title: state.flags.checkoutHintSeen ? "最后一栏" : state.flags.checkedIn ? "多出的一行" : "空白的退房栏",
-    paragraphs: [
+    location: "旅馆前台 · 登记簿",
+    title: state.flags.mondExodusDone ? "唯余两行" : state.flags.checkoutHintSeen ? "最后一栏" : state.flags.checkedIn ? "多出的一行" : "空白的退房栏",
+    paragraphs: state.flags.mondExodusDone ? [
+      "你翻开厚厚的旧皮面登记簿。往年旧页一片空白——爱德华、艾米莉、山姆、劳埃德……那些原本挤满纸页的旧村名字，全都消失不见了。",
+      "翻到末页，整本登记簿上只剩下两行字：第一行写着“蒙德”，入住日期是 1682 年初雪；第二行写着你的名字。两行右侧的退房栏，都安静地空着。",
+      "蘸水钢笔就横在墨水瓶旁。这一回，你可以先替蒙德补上退房日期，再写下自己的名字。",
+    ] : [
       "你翻开厚厚的登记簿。爱德华、蒙德、艾米莉……许多名字都留在这里，每个人旁边都有入住日期。",
       "再往右看，退房日期那一栏却整列空着。",
       ...(state.flags.checkedIn ? ["你的名字也在新的一行。入住日期写得清清楚楚，退房日期仍是一片空白。"] : []),
       ...(state.flags.checkoutHintSeen ? ["你想起刚才问怎样离开时，前台小姐的目光落在这里。纸上没有锁，笔就在旁边。", ...(state.fusion >= 3 ? ["握住笔的那一刻，你竟有些不舍，仿佛要从一间熟悉的家里搬走。"] : [])] : []),
     ],
-    choices: state.flags.checkedIn
+    choices: state.flags.mondExodusDone
+      ? [
+        { id: "farewell-checkout", text: "先替蒙德、再替自己写下退房日期", next: "farewellEnding", apply: current => ({ ...current, flags: { ...current.flags, checkedOut: true } }) },
+        { id: "back-reception", text: "暂且合上登记簿", next: "reception" },
+      ]
+      : state.flags.checkedIn
       ? [
         { id: "write-checkout", text: "写下今天的退房日期", next: "checkoutEnding", available: current => current.flags.checkoutHintSeen, apply: current => ({ ...current, flags: { ...current.flags, checkedOut: true } }) },
         { id: "back-reception", text: "合上登记簿", next: "reception" },
@@ -535,9 +552,12 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     ],
     choices: [{ id: "back-mirror-sam", text: "收好账条，离开灯下", next: "mirrorSamRoom" }],
   }),
-  mirrorLobby: () => ({
-    location: "镜中 · 一楼大厅", title: "喧闹灯火中的大厅",
-    paragraphs: [
+  mirrorLobby: state => ({
+    location: "镜中 · 一楼大厅", title: state.flags.mondExodusDone ? "散席后的空大厅" : "喧闹灯火中的大厅",
+    paragraphs: state.flags.mondExodusDone ? [
+      "宏阔的一楼大厅已空无一人，只剩满地冷掉的锡杯与被推斜的木椅。蒙德独自靠在紧闭的橡木正门边，听见脚步只轻轻点头，示意你回楼上穿过银镜。",
+      "“去现实里看看吧，”他轻声说，“看看雪停了没有。”",
+    ] : [
       "你走下左侧弯曲的宽梯。现实中狭窄安静的接待处，在这里张开成一座宏阔大厅，挑高木梁远在烛雾之上，十几位旧村宾客散在柜台和壁炉之间，宽敞得足够容下几场宴席。",
       "锡杯在柜台边碰得叮当响，有人仰头畅饮，有人拍着同伴大笑；几对男女挽着手在宽阔橡木地板上旋转，舞步与欢笑一圈圈穿过人群。蒙德端着麦酒招呼刚下楼的人，劝大家再留两夜。",
       "大厅后方正中发光的双开拱门通向婚宴厅，门内还有更多人影举杯起舞。最右侧是一扇带沉重铁铰链的橡木正门，门槛下渗进细细寒气，外面才是风雪。左侧宽梯仍通回二楼那条几乎没有尽头的长廊。",
@@ -545,19 +565,89 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     choices: [
       { id: "return-mirror-hallway", text: "沿左侧宽梯上楼，回镜中长廊", next: "mirrorHallway" },
       { id: "to-mirror-banquet", text: "穿过发光拱门，走入婚宴厅", next: "mirrorBanquet", apply: current => ({ ...current, flags: { ...current.flags, mirrorBanquetSeen: true } }) },
-      { id: "inspect-lobby-door", text: "挤过人群，走近右侧旅馆正门", next: "mirrorLobbyDoor" },
+      { id: "inspect-lobby-door", text: "挤过人群，走近右侧旅馆正门", next: "mirrorLobbyDoor", available: current => !current.flags.mondExodusDone },
     ],
   }),
   mirrorBanquet: state => ({
-    location: "镜中 · 旧宴会厅", title: "婚宴仍在欢舞",
-    paragraphs: [
+    location: "镜中 · 旧宴会厅", title: state.flags.mondExodusDone ? "散席后的空厅" : "婚宴仍在欢舞",
+    paragraphs: state.flags.mondExodusDone ? [
+      "宏阔的婚宴厅此刻空无一人。长桌上还摆着未饮尽的二十余只锡杯与半块蛋糕，椅背歪斜在木地板上，笑声与提琴声已彻底熄灭。",
+      "蒙德已经劝走了大伙，艾米莉与旧村乡邻都已踏上归途。左侧双开门通回同样空荡的一楼大厅。",
+    ] : [
       "穿过双开拱门，宏阔得像教堂的婚宴厅又在眼前展开，远比现实宴会厅更宽、更高。三盏铁轮吊灯悬在极高木梁下，丰盛长桌与两旁的门一同延伸进烛火薄雾，几乎望不见尽头。",
-      "二十余位旧村人围着长桌举杯，烤肉、蛋糕与麦酒挤满桌面。成对的男女在席间旋转，笑声盖过椅脚擦地的轻响；蒙德端着麦酒在人群间穿行，笑着劝道：“别顶着暴雪折腾。这里暖和，再多住两夜就是了。”",
+      "二十余位旧村人围着长桌举杯，烤肉、蛋糕与麦酒挤满桌面。成对的男女在席间旋转，笑声盖过椅脚擦地的轻响；蒙德披着旧旅袍端着麦酒在人群间穿行，笑着劝道：“别顶着暴雪折腾。这里暖和，再多住两夜就是了。”",
       "艾米莉在灯火与舞影中笑着，冬青婚束上的红果随着裙摆轻晃。前景餐桌旁有一把微微推斜的餐椅，两道浅浅的擦痕从椅脚下伸出。",
-      state.flags.edwardReasonHeard ? "爱德华刚才正是从这里猛推椅子起身，喊着“先把门打开”，穿过左侧雕花双开门奔向大厅正门。这里的举杯与舞步仍没有停。" : "椅背斜离桌沿，像有人在热闹中匆匆起身。杯盏重新碰响，转过来的裙摆又遮住那两道浅痕。",
+      state.flags.edwardReasonHeard ? "爱德华刚才正是从这里猛推椅子起身，喊着“先把门打开”，穿过左侧雕花双开门奔向大厅正门。可席间的举杯与舞步仍没有停，大家都在听信蒙德的笑声。" : "椅背斜离桌沿，像有人在热闹中匆匆起身。杯盏重新碰响，转过来的裙摆又遮住那两道浅痕。",
       "这里四面都是温热的内墙，没有通向雪地的门。左侧发光的雕花双开门通回大厅，外面的笑声与厅里的欢呼混在一起。",
     ],
-    choices: [{ id: "return-mirror-lobby", text: "穿过左侧双开门，回到一楼大厅", next: "mirrorLobby" }],
+    choices: [
+      { id: "talk-mond", text: state.flags.mondSpoken ? "再叫住端着麦酒的蒙德" : "走近端着麦酒招呼众人的蒙德", next: "mirrorMondTalk", available: current => !current.flags.mondExodusDone, apply: current => ({ ...current, flags: { ...current.flags, mondSpoken: true } }) },
+      { id: "return-mirror-lobby", text: "穿过左侧双开门，回到一楼大厅", next: "mirrorLobby" },
+    ],
+  }),
+  mirrorMondTalk: state => {
+    const hasDoorplates = state.flags.doorplatesSeen;
+    const hasSamProof = !!state.flags.samTallyRead || hasItem(state, "samTally");
+    const hasEdwardProof = !!state.flags.edwardReasonHeard && hasItem(state, "doorWedge");
+    const canConvince = hasDoorplates && hasSamProof && hasEdwardProof;
+    return {
+      location: "镜中 · 旧宴会厅", title: canConvince ? "他收住了笑意" : "游历归来的老乡邻",
+      paragraphs: [
+        "蒙德转过身，眉眼带着常年走南闯北磨出的热忱笑意，随手把锡杯递近半寸：“面生得很啊，也是避雪进来的？快喝口热的——别看我没挂门牌，我生在这村里，只是常年在外游历，早把老屋让给乡邻住了。”",
+        "“这回赶上爱德华和艾米莉大喜，我见林边新开了这座暖和又气派的旅馆，便先临时落了脚。碰上这场怪雪，我才把婚礼和全村老小都招呼进来避寒——有酒有肉，总比在漏风的老石屋里硬熬强吧？”",
+        ...(hasDoorplates ? ["你提到村里早已没有他的门牌。他爽朗一笑：“可不是，我跑了半辈子外头，头一回见这么舒坦的客栈，才劝大伙多住两夜。”"] : []),
+        ...(canConvince
+          ? [
+            "你不再顺着话头，把山姆沾油的肉铺账条与沉甸甸的锻铁门楔摆到他眼前——雪封山后未见猎人、鹿肉越取越多、旧村的屋石正在消失、连退房日期也从未有人提过。",
+            "蒙德的笑意一点点凝固。他捏紧锡杯，指节发白，半晌才哑着嗓子开口：“……爱德华前几天就跟我说过要走，说外面的路在变窄、旧屋的石柱不见了。是我笑着按住他的肩，说雪太大再住两夜……我一直没有信他。”",
+            "他把锡杯重重搁回长桌，眼里满是自责与急切：“是我把全村人招呼进来的！走，你跟我去找爱德华——我们商量法子，今晚必须把大伙全都带出去！”",
+          ]
+          : [
+            "他听出你语气里的迟疑，摇摇头轻叹：“爱德华前两天也跟我提过要走，可大雪封路，总不能凭几句猜测就把一屋子新婚宾客赶进冰天雪地里吧？”",
+            ...(!hasDoorplates ? ["（你隐约觉得，他还漏掉了旧村门牌与他最早入住之间的联系。）"] : !hasSamProof ? ["（若能拿到地窖肉食异常的实证，或许才能让他真正动摇。）"] : !hasEdwardProof ? ["（爱德华还在 204 等着那枚能撑住正门的铁楔，以及把他真正担心的事说透。）"] : []),
+          ]),
+      ],
+      choices: [
+        { id: "convince-mond", text: "随蒙德去见爱德华，合议带全村突围", next: "mirrorCouncil", available: () => canConvince, apply: current => ({ ...current, flags: { ...current.flags, mondConvinced: true } }) },
+        { id: "back-mirror-banquet", text: "暂且退回婚宴厅", next: "mirrorBanquet" },
+      ],
+    };
+  },
+  mirrorCouncil: () => ({
+    location: "镜中 · 204 新房", title: "三人合议",
+    paragraphs: [
+      "烛光在 204 高阔的雪窗前晃动。爱德华起初满眼戒备，见蒙德神色沉重地推门进来、亲口承认自己错拦了他两日，紧绷的肩线终于松下一分。",
+      "桌上摊着锻铁门楔、山姆的油渍账条与旧村草图。三人迅速定了法子：由爱德华拿着铁门楔先下楼卡死厚重橡木正门，撑住旅馆的回吸；由全村最信服的蒙德走进婚宴厅喊停酒席、把艾米莉和二十余位乡邻一并领出门去。",
+      "蒙德深吸一口气，拍了拍爱德华的手臂：“是我把大伙迎进暖光的。这一回，换我把他们全都送回村里。”",
+    ],
+    choices: [
+      { id: "launch-exodus", text: "与蒙德、爱德华下楼，打开大厅正门", next: "mirrorExodus", apply: current => ({ ...current, inventory: current.inventory.filter(item => item !== "doorWedge"), flags: { ...current.flags, mondExodusDone: true } }) },
+      { id: "back-mirror-banquet-council", text: "再缓一缓，退回宴会厅", next: "mirrorBanquet" },
+    ],
+  }),
+  mirrorExodus: () => ({
+    location: "镜中 · 大厅正门", title: "含泪合上的门",
+    paragraphs: [
+      "爱德华一肩撞开厚重正门，俯身将锻铁门楔狠狠卡进门缝。暴雪裹着凛冽寒风卷进大厅，提琴声戛然而止。蒙德立在长桌旁，声音稳得盖过所有喧哗：“别喝了！旧屋正在消失，路快封死了——趁爱德华撑着门，快回家！”",
+      "宾客们望着向来爽朗的蒙德，无人再怀疑。艾米莉放下酒杯，紧紧握住爱德华伸来的手；山姆、劳埃德与二十余位乡邻搀扶着，一道道身影接连跨过门槛，冲向 1682 年仍亮着暖窗的旧村雪路。",
+      "最后几人出逃后，爱德华在风雪里回头大喊：“蒙德！快出来！”蒙德迈向门槛，靴底却像突然生了根。木梁深处传来闷沉的牵扯——他是最早临时住进来的第一位客人，吃过头几顿暖饭，早已与这座旅馆局部融合。只要他强行迈出去，整座屋子便会提前反扑，合死最后几人的退路。",
+      "滚烫的泪水滑过他风霜满面的眼角，他却朝风雪里挥了挥手，硬挤出那副大伙最熟悉的笑脸：“你们快回村去！我行囊落楼上了，随后就来！”目送爱德华与艾米莉的背影安全没入旧村灯火，蒙德退回空荡的大厅，抽出铁楔，含泪缓缓合上了厚重的橡木大门。",
+      "宏阔大厅骤然死寂，只余满地冷掉的锡杯。他背靠门板望向你，嗓音轻得像怕惊动木梁：“楼上那面银镜还能送你回去……替我看看外面，雪停了没有。若百年后我还留在纸上，别忘了替我补上那行空着的字。”",
+    ],
+    choices: [
+      { id: "return-mirror-after-exodus", text: "上楼穿过古铜银镜，回到现实", next: "neighborRoom" },
+    ],
+  }),
+  farewellEnding: () => ({
+    location: "清晨 · 敞开的旅馆大门", title: "两行退房",
+    paragraphs: [
+      "你蘸饱墨水，先在“蒙德”那一行的空白处落下今天的日期。笔尖离开纸面的刹那，整座旅馆的木梁深处传来一声漫长而轻柔的松响，像是有人终于卸下了背负两百年的担子。",
+      "接着，你在自己的名字旁也写下日期。墨迹尚未干透，柜台边那盏总亮着的油灯轻轻闪了一下，自己熄灭了，留下一缕微凉的细烟。",
+      "你推开厚重的橡木大门。外面的风雪不知何时已经停了，久违的淡金晨光穿过云杉树梢，照亮一条不再绕回的宽阔雪路。",
+      "回头再看时，旅馆的每一扇窗都暗了下来。它看起来只是一座真正老去、空无一人的旧石木房子，静静立在雪停后的森林里。",
+    ],
+    choices: [],
+    ending: "结局 · 两行退房",
   }),
   mirrorLobbyDoor: state => ({
     location: "镜中 · 大厅正门", title: state.flags.edwardReasonHeard && hasItem(state, "doorWedge") ? "先把门打开" : "门后是风雪",

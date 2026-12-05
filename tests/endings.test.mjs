@@ -7,7 +7,7 @@ import { createGame } from '../src/game/state.ts';
 import { ENDINGS_CATALOG, unlockedEndingsFromRecords } from '../src/game/endings.ts';
 import { emptyRecords, startJourney, saveManualSlot } from '../src/game/records.ts';
 
-test('五则残章目录完整覆盖全部剧情结局，且每个结局都有专属本地画作与诗签', () => {
+test('六则残章目录完整覆盖全部剧情结局，且每个结局都有专属本地画作与诗签', () => {
   const authoredEndings = Object.entries(openingScenes)
     .map(([sceneId, build]) => ({ sceneId, ending: build({ ...createGame(), scene: sceneId }).ending }))
     .filter(item => Boolean(item.ending));

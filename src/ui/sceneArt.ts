@@ -10,10 +10,10 @@ type ArtId = "forest" | "ruins" | "well" | "reception" | "guestRoom" | "upstairs
   | "entranceMorning" | "entranceAged" | "entranceAgedMorning" | "forestRoadNight" | "forestRoadMorning"
   | "ruinsCreviceNight" | "ruinsCreviceMorning"
   | "ruinsRubbleNight" | "ruinsRubbleMorning" | "ruinsRubbleLiftedNight" | "ruinsRubbleLiftedMorning"
-  | "mirrorNeighborRoom" | "mirrorHallway" | "mirrorSamRoom" | "mirrorLloydRoom" | "mirrorEdwardRoom" | "mirrorEdwardTalk" | "mirrorLobby" | "mirrorLobbyOpen" | "mirrorBanquetNight" | "mirrorEscapeVillage"
+  | "mirrorNeighborRoom" | "mirrorHallway" | "mirrorSamRoom" | "mirrorLloydRoom" | "mirrorEdwardRoom" | "mirrorEdwardTalk" | "mirrorLobby" | "mirrorLobbyOpen" | "mirrorBanquetNight" | "mirrorMondTalk" | "mirrorCouncil" | "mirrorMondDoor" | "mirrorEscapeVillage"
   | "receptionTalkNight" | "receptionTalkMorning" | "nightKitchenTalk" | "basementWallListen"
   | "ruinsDoorplates" | "basementPillarCloseup" | "basementTapCloseup"
-  | "endingEscape" | "endingDrowned" | "endingCheckout" | "endingInnkeeper";
+  | "endingEscape" | "endingDrowned" | "endingCheckout" | "endingInnkeeper" | "endingFarewell";
 export type SceneTone = "frost" | "stone" | "hearth" | "ember" | "deep";
 
 export const MIRROR_REALM_SCENES: ReadonlySet<SceneId> = new Set([
@@ -22,6 +22,7 @@ export const MIRROR_REALM_SCENES: ReadonlySet<SceneId> = new Set([
   "mirrorLloydRoom", "mirrorLloydMap", "mirrorLloydBox",
   "mirrorEdwardRoom", "mirrorEdwardTalk", "mirrorEdwardWhy",
   "mirrorLobby", "mirrorLobbyDoor", "mirrorBanquet",
+  "mirrorMondTalk", "mirrorCouncil", "mirrorExodus",
 ]);
 
 interface ArtDefinition { src: string; alt: string; caption: string; tone: SceneTone }
@@ -88,6 +89,9 @@ const artwork: Record<ArtId, ArtDefinition> = {
   mirrorLobby: { src: "/scenes/mirror-lobby.webp", alt: "比现实宽大数倍的镜中一楼大厅，提琴手与成群旧村宾客举杯起舞；左侧弯曲宽梯上二楼，后中发光双开拱门通向宴会厅，右侧带铁铰链的厚重双开正门紧闭在暖火光下。", caption: "镜中 · 灯火喧腾的一楼大厅", tone: "hearth" },
   mirrorLobbyOpen: { src: "/scenes/mirror-lobby-open.webp", alt: "爱德华撞开宏阔大厅右侧厚重的铁铰链正门，蓝白风雪沿门槛灌入暖灯下的人群，门外露出旧村雪路。", caption: "镜中 · 风雪灌入的大厅正门", tone: "hearth" },
   mirrorBanquetNight: { src: "/scenes/mirror-banquet-night.webp", alt: "镜中挑高宏阔的婚宴内厅，二十余位旧村宾客沿丰盛长桌举杯、成对欢舞，蒙德端着麦酒穿行，艾米莉在灯火中微笑；左侧雕花双开门通向暖光大厅，前景偏左的餐椅微微推斜，留下椅脚擦痕。", caption: "镜中 · 宾客欢舞的婚宴厅", tone: "ember" },
+  mirrorMondTalk: { src: "/scenes/mirror-mond-talk.webp", alt: "婚宴厅暖烛近景中，满面风霜、眉眼和善的老乡邻蒙德端着锡杯望向你，身后是隐在暖光薄雾里的喧闹宾客。", caption: "镜中 · 与蒙德低声交谈", tone: "ember" },
+  mirrorCouncil: { src: "/scenes/mirror-council.webp", alt: "204 挑高哥特雪窗新房内，爱德华与神色凝重的蒙德俯身围在烛光橡木桌旁商议，桌上摆着锻铁门楔、沾油账条与旧村草图。", caption: "镜中 · 204 三人合议", tone: "hearth" },
+  mirrorMondDoor: { src: "/scenes/mirror-mond-door.webp", alt: "空荡的宏阔镜中大厅里满是冷掉的锡杯，右侧厚重橡木正门边，蒙德独自扶门缓缓合上最后一缕风雪微光，眼角含泪却微带笑意。", caption: "镜中 · 含泪合上的门", tone: "hearth" },
   mirrorEscapeVillage: { src: "/scenes/mirror-escape-village.webp", alt: "1682 年尚未坍塌的雪夜旧村庄，完好的石屋窗透出暖灯、烟囱冒着炊烟，新鲜脚印沿雪路伸向远方。", caption: "1682 年 · 雪夜中的真实旧村", tone: "frost" },
   receptionTalkNight: { src: "/scenes/reception-talk-night.webp", alt: "烛火映照的旧橡木柜台近景，前台小姐双手轻放在摊开的登记簿旁，平静望向你。", caption: "旅馆前台 · 烛下交谈", tone: "hearth" },
   receptionTalkMorning: { src: "/scenes/reception-talk-morning.webp", alt: "清晨冷光透进柜台，前台小姐隔着摊开的旧登记簿望向你，神情平静而微带怅惘。", caption: "旅馆前台 · 晨光交谈", tone: "hearth" },
@@ -100,6 +104,7 @@ const artwork: Record<ArtId, ArtDefinition> = {
   endingDrowned: { src: "/scenes/ending-drowned.webp", alt: "深冷的地下暗水仰望上方，几缕苍白微光与细碎银泡缓缓升向远处水面，古老石拱沉入寂静黑影。", caption: "结局 · 水下的寂静", tone: "deep" },
   endingCheckout: { src: "/scenes/ending-checkout.webp", alt: "推开的旅馆厚木门洒出温暖灯光，门前一行清晰的脚印笔直延伸向覆雪云杉林外的开阔雪路。", caption: "结局 · 退房", tone: "frost" },
   endingInnkeeper: { src: "/scenes/ending-innkeeper.webp", alt: "从雕花暗木柜台内侧望向旅馆大门，面前摊着登记簿与暖烛，厚重木门推开一线，风雪中一位陌生旅人正步入暖光。", caption: "结局 · 前台", tone: "hearth" },
+  endingFarewell: { src: "/scenes/ending-farewell.webp", alt: "雪停后的清晨破晓天光洒进敞开的旅馆厚木门，空荡柜台上摊着刚落笔的登记簿，油灯熄灭升起细烟，门外雪路明亮笔直伸向云杉林。", caption: "结局 · 两行退房", tone: "frost" },
 };
 
 // 环境调查共用画面；肖像、合影、面对面交谈、遗迹/地下室特写与全部结局均使用专属画面。
@@ -116,7 +121,7 @@ export const sceneArtwork: Record<SceneId, ArtId> = {
   mirrorSamRoom: "mirrorSamRoom", mirrorSamTally: "mirrorSamRoom",
   mirrorLloydRoom: "mirrorLloydRoom", mirrorLloydMap: "mirrorLloydRoom", mirrorLloydBox: "mirrorLloydRoom",
   mirrorEdwardRoom: "mirrorEdwardRoom", mirrorEdwardTalk: "mirrorEdwardTalk", mirrorEdwardWhy: "mirrorEdwardTalk",
-  mirrorLobby: "mirrorLobby", mirrorLobbyDoor: "mirrorLobby", mirrorBanquet: "mirrorBanquetNight", mirrorEscapeEnding: "mirrorEscapeVillage",
+  mirrorLobby: "mirrorLobby", mirrorLobbyDoor: "mirrorLobby", mirrorBanquet: "mirrorBanquetNight", mirrorMondTalk: "mirrorMondTalk", mirrorCouncil: "mirrorCouncil", mirrorExodus: "mirrorMondDoor", mirrorEscapeEnding: "mirrorEscapeVillage", farewellEnding: "endingFarewell",
   groundHall: "groundHall", banquetDoor: "groundHall", basementDoor: "groundHall",
   nightKitchen: "kitchen", nightKitchenTalk: "nightKitchenTalk", nightKitchenMeat: "nightKitchenTalk", kitchenThreshold: "kitchenMorning",
   banquetHall: "banquet", banquetTable: "banquetTableCloseup", banquetEcho: "banquet",
@@ -133,9 +138,9 @@ export function artForScene(state: GameState | null): SceneArt {
   }
   if (state?.scene === "reception") {
     // 对应剧情当前在场顺序；不改变选择、线索或存档状态。
-    const attended = !state.flags.checkedIn || !state.flags.firstNightSlept
+    const attended = !state.flags.mondExodusDone && (!state.flags.checkedIn || !state.flags.firstNightSlept
       || (!(state.flags.choseToStay && state.fusion >= 5)
-        && (state.flags.basementTruthSeen || state.flags.rescuedFromBasement || state.breakfast === "unresolved"));
+        && (state.flags.basementTruthSeen || state.flags.rescuedFromBasement || state.breakfast === "unresolved")));
     const receptionArt = state.time === "morning"
       ? artwork[attended ? "receptionAttendedMorning" : "receptionMorning"]
       : artwork[attended ? "receptionAttended" : "reception"];

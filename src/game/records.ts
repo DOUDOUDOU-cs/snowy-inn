@@ -54,6 +54,8 @@ const checkpointTitles: Record<string, { key: string; title: string }> = {
   "sit-behind-desk": { key: "before-desk", title: "坐到前台之前" },
   "enter-mirror": { key: "before-mirror", title: "踏入镜中世界之前" },
   "wedge-and-escape": { key: "before-mirror-escape", title: "楔住大厅正门之前" },
+  "launch-exodus": { key: "before-mond-exodus", title: "与蒙德共赴正门之前" },
+  "farewell-checkout": { key: "before-farewell", title: "替蒙德写下退房之前" },
 };
 
 function archiveCurrent(records: GameRecords): JourneyRecord[] {
@@ -175,7 +177,8 @@ function isState(value: unknown): value is GameState {
   const flags = value.flags;
   const addedFlags = new Set(["neighborWaterSeen", "neighborWaterDrank", "nightKitchenSeen", "nightKitchenSpoken", "banquetTableSeen", "banquetEchoHeard", "basementVoiceHeard", "breakfastEaten",
     "mirrorEntered", "mirrorRecessClueSeen", "edwardMirrorMet", "edwardPlanHeard", "lloydMapSeen", "lloydBoxSolved",
-    "edwardReasonHeard", "samTallyRead", "edwardNoteHidden", "edwardNoteFound", "mirrorBanquetSeen"]);
+    "edwardReasonHeard", "samTallyRead", "edwardNoteHidden", "edwardNoteFound", "mirrorBanquetSeen",
+    "mondSpoken", "mondConvinced", "mondExodusDone"]);
   return isObject(flags) && Object.keys(createGame().flags).every(key =>
     typeof flags[key] === "boolean" || (addedFlags.has(key) && flags[key] === undefined));
 }

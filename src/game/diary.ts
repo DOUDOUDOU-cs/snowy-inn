@@ -32,6 +32,10 @@ function draftForStep(choice: string, scene: SceneId, ownNameSeen = false): Diar
   if (scene === "checkoutEnding") return { key: "checkout", title: "写下退房日期", text: "我在登记簿上写下今天的退房日期。前台小姐让开了路；这次推门走出去，路没有再绕回来。", ending: "结局 · 退房" };
   if (scene === "innkeeperEnding") return { key: "innkeeper", title: "新旅人", text: "我坐在柜台后。一个浑身是雪的旅人问还有没有空房，我抬起头，听见自己回答：“……当然。”", ending: "结局 · 前台" };
   if (scene === "mirrorEscapeEnding") return { key: "mirror-escape", title: "镜中出走", text: "我把锻铁门楔卡进宏阔大厅的正门，冲上了 1682 年仍亮着暖窗的旧村雪路。回头时，爱德华扶着正门框目送我。厅里的舞步与举杯声渐缓，艾米莉从温暖人群中望向他。为了妻子，他松开手，退回喧闹灯火里，正门在风雪中缓缓合拢。", ending: "结局 · 镜中出走" };
+  if (scene === "farewellEnding") return { key: "farewell-ending", title: "两行退房", text: "回到现实，空荡的前台登记簿上只剩下蒙德与我两行名字。我先替他补上退房日期，再签下自己的名字。风雪终于停了，晨光落进敞开的大门，旅馆安安静静地空了下来。", ending: "结局 · 两行退房" };
+  if (scene === "mirrorMondTalk") return { key: "mond-talk", title: "没有门牌的乡邻", text: "我在镜中婚宴厅与蒙德交谈。他本是村里常年在外游历的旧邻，早把老屋让给乡邻，赶婚礼时临时先住进旅馆，又出于好心招呼全村进来避雪，并不知情留下的代价。" };
+  if (scene === "mirrorCouncil") return { key: "mond-council", title: "204 房的三人商议", text: "蒙德看见山姆账条与旧村消失的实证后，自责一直没有采信爱德华，立刻领我上 204 与爱德华合议：由他劝散婚宴人群，爱德华持锻铁门楔顶住正门，一口气带全村走出风雪。" };
+  if (scene === "mirrorExodus") return { key: "mond-exodus", title: "含泪合上的门", text: "爱德华楔开正门，艾米莉与全村人依次冲进了 1682 年的雪路。唯独最早入住、早已与旅馆局部融合的蒙德跨不过门槛。他含泪笑着挥手目送最后几道身影归村，亲手合上大门，托我回到现实替他看看雪停了没有。" };
   if (choice === "enter-mirror") return { key: "mirror-entered", title: "银镜的另一侧", text: "我穿过泛起涟漪的老银镜。同一间客房忽然宽阔高大，床头满杯的水还冒着微汽；楼下杯盏声隔着木板传来，远得不像来自这座旅馆。镜沿的银光仍留着回去的路。" };
   if (scene === "mirrorEdwardTalk") return { key: "edward-mirror", title: "雪窗前的爱德华", text: "在镜中高阔的 204 新房，爱德华从窗玻璃里察觉了我。他神色紧绷，只托我去 202 劳埃德的暗匣里找一枚尾部带铁环的锻铁门楔，带回 204 再见他。他把缘由留到了那时。" };
   if (choice === "take-door-wedge") return { key: "lloyd-wedge", title: "暗匣里的铁楔", text: "镜中长廊的房门几乎数不尽。我在 202 房拨正四枚方位铜滑扣，从打开的暗匣中取出带铁环的沉重门楔。它的楔尖足以卡进厚木门下。" };

@@ -1426,6 +1426,7 @@
 .git-lane-guide.git-lane--main { stroke: #dfb872; }
 .git-lane-guide.git-lane--mirror { stroke: #89bcd4; }
 .git-lane-guide.git-lane--stay { stroke: #d27260; }
+.git-lane-guide.git-lane--farewell { stroke: #efe1bc; }
 
 .git-lane-tag {
   position: absolute;
@@ -1445,6 +1446,7 @@
 .git-lane-tag.git-lane--main { color: #dfb872; border-color: rgba(223, 184, 114, .42); }
 .git-lane-tag.git-lane--mirror { color: #89bcd4; border-color: rgba(137, 188, 212, .45); }
 .git-lane-tag.git-lane--stay { color: #d87c6a; border-color: rgba(216, 124, 106, .45); }
+.git-lane-tag.git-lane--farewell { color: #efe1bc; border-color: rgba(239, 225, 188, .5); }
 
 .git-edge {
   fill: none;
@@ -1455,6 +1457,7 @@
 .git-edge.git-lane--main { stroke: #dfb872; }
 .git-edge.git-lane--mirror { stroke: #89bcd4; }
 .git-edge.git-lane--stay { stroke: #d87c6a; }
+.git-edge.git-lane--farewell { stroke: #efe1bc; }
 
 .git-fork-stub {
   fill: none;
@@ -1514,6 +1517,12 @@
   background: radial-gradient(circle at 38% 35%, #ffd2c4, #bf5846 72%);
   border: 2px solid #240f0c;
   box-shadow: 0 0 0 1.5px rgba(216, 124, 106, .75), 0 0 10px rgba(216, 124, 106, .55);
+}
+
+.git-node--checkpoint.git-lane--farewell .git-dot {
+  background: radial-gradient(circle at 38% 35%, #ffffff, #e5d2a4 72%);
+  border: 2px solid #1d160c;
+  box-shadow: 0 0 0 1.5px rgba(239, 225, 188, .82), 0 0 12px rgba(246, 232, 196, .65);
 }
 
 .git-node--head .git-dot {
