@@ -393,7 +393,7 @@
   font-size: 12.5px;
 }
 
-.well-back-curio {
+.well-stage .well-back-curio {
   position: absolute;
   z-index: 14;
   left: clamp(16px, 2.4vw, 32px);
@@ -404,7 +404,7 @@
   .well-stage { position: relative; overflow: visible; }
   .well-stage-bg { position: relative; height: auto; aspect-ratio: 3 / 2; }
   .well-whisper-bar { position: relative; right: auto; bottom: auto; max-width: none; margin-top: 12px; }
-  .well-back-curio { left: 10px; bottom: 10px; top: auto; }
+  .well-stage .well-back-curio { left: 10px; bottom: 10px; top: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

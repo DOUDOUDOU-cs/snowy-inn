@@ -43,7 +43,7 @@
 .rb-pager button:disabled { opacity: .3; cursor: default; }
 .rb-pager button:focus-visible { outline: 1px dotted #36251899; }
 .rb-page-label { font-size: .85em; opacity: .7; letter-spacing: .12em; }
-.rb-back { position: absolute; left: 2.5%; bottom: 3%; z-index: 3; }
+.registry-book-stage .rb-back { position: absolute; left: clamp(16px, 2.4vw, 32px); bottom: clamp(14px, 2.2vh, 24px); z-index: 6; }
 .rb-whisper { position: absolute; left: 18%; width: 75%; bottom: 2%; margin: 0; color: #dfcfb4; font: clamp(10px, 1.05cqw, 16px)/1.7 var(--narration-font); text-align: center; letter-spacing: .08em; text-shadow: 0 1px 3px #000, 0 0 10px #000; pointer-events: none; }
 @keyframes rb-room-in { from { transform: scale(1); filter: blur(0) brightness(1); } to { transform: scale(1.9); filter: blur(1.4px) brightness(.9); } }
 @keyframes rb-room-out { from { transform: scale(1.9); filter: blur(1.4px) brightness(.9); } to { transform: scale(1); filter: blur(0) brightness(1); } }
@@ -51,7 +51,7 @@
 @keyframes rb-stage-out { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.94); } }
 @keyframes rb-page-turn { from { opacity: .15; translate: var(--rb-turn-from) 0; } to { opacity: 1; translate: 0 0; } }
 @media (max-width: 700px) {
-  .rb-back { width: 36px; height: 36px; left: 2%; bottom: 2%; }
+  .registry-book-stage .rb-back { width: 36px; height: 36px; left: 10px; bottom: 10px; }
   .rb-back .scene-edge-label { display: none; }
   .rb-whisper { font-size: 10px; line-height: 1.35; letter-spacing: 0; }
 }

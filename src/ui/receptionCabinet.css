@@ -14,7 +14,7 @@
 .rc-open-bg { opacity: 0; transition: opacity 480ms ease; }
 .rc-cabinet[data-lock="open"] .rc-open-bg { opacity: 1; }
 .reception-stage button[hidden] { display: none; }
-.rc-back { position: absolute; left: 2.5%; bottom: 3%; z-index: 5; }
+.reception-stage .rc-back { position: absolute; left: clamp(16px, 2.4vw, 32px); bottom: clamp(14px, 2.2vh, 24px); z-index: 6; }
 .rc-whisper { position: absolute; bottom: 2.5%; left: 15%; width: 70%; margin: 0; color: #dfcfb4; font: clamp(11px, 1.1vw, 16px)/1.8 var(--narration-font); letter-spacing: .12em; text-align: center; text-shadow: 0 1px 3px #000, 0 0 10px #000, 0 0 22px #000; pointer-events: none; z-index: 4; }
 .rc-lock { position: absolute; left: 50%; top: 50.3%; width: 14%; height: 24%; translate: -50% -50%; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; }
 .rc-lock:focus-visible { outline: 1px solid #b99b6a66; outline-offset: 3px; border-radius: 45%; }
@@ -54,7 +54,7 @@
 @keyframes rc-cloth-lift { 0%, 100% { transform: rotate(0); } 45% { transform: translate(-2%, -5%) rotate(-3deg); } }
 @media (max-width: 700px) {
   .rc-whisper { left: 18%; width: 78%; bottom: 2%; font-size: 11px; letter-spacing: .04em; line-height: 1.5; }
-  .rc-back { left: 2%; bottom: 2%; width: 36px; height: 36px; }
+  .reception-stage .rc-back { left: 10px; bottom: 10px; width: 36px; height: 36px; }
   .rc-back .scene-edge-label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
