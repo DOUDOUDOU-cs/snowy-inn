@@ -25,6 +25,7 @@ import { itemArt } from "./ui/itemArt";
 import { mountItemViewer } from "./ui/itemViewer";
 import { wellPuzzleAction, wellPuzzleView } from "./game/wellPuzzle";
 import { openWellPuzzle, type WellStageHandle } from "./ui/wellPuzzle";
+import { renderCheckpointTree } from "./ui/checkpointTree";
 import "./ui/sceneView.css";
 import "./ui/systemFolios.css";
 
@@ -1465,27 +1466,24 @@ function renderSaveShelf(back: () => void, notice = ""): void {
     triptych.append(card);
   }
 
-  if (checkpoints.length) {
+  if (checkpoints.length && records.current) {
     const trailHost = app.querySelector<HTMLElement>(".trail-host")!;
     const sec = document.createElement("section");
     sec.className = "trail-section";
     sec.setAttribute("aria-labelledby", "inline-trail-title");
     sec.innerHTML = `
       <div class="trail-header">
-        <h2 id="inline-trail-title">沿途分岔足迹</h2>
-        <span>回到走过的路口重新抉择，火漆书简不受影响</span>
-      </div>
-      <div class="lantern-trail" role="group" aria-label="选择关键节点"></div>`;
-    const trail = sec.querySelector<HTMLElement>(".lantern-trail")!;
-    for (const point of checkpoints) {
-      const btn = textButton("", () => renderCheckpointConfirm(point.key, () => renderSaveShelf(back)), "trail-milestone");
-      const label = document.createElement("span");
-      label.textContent = point.title;
-      const dayTag = document.createElement("small");
-      dayTag.textContent = `第 ${point.state.day} 天`;
-      btn.append(label, dayTag);
-      trail.append(btn);
-    }
+        <h2 id="inline-trail-title">沿途分岔脉络</h2>
+        <span>点选任意圆点节点即可回溯重选 · 火漆书简不受影响</span>
+      </div>`;
+    const curState = records.current.state;
+    sec.append(renderCheckpointTree(
+      checkpoints,
+      curState.scene,
+      getScene(curState).title,
+      curState.day,
+      key => renderCheckpointConfirm(key, () => renderSaveShelf(back)),
+    ));
     trailHost.append(sec);
   }
   focusHeading();
@@ -1546,20 +1544,20 @@ function renderCheckpointShelf(back: () => void): void {
     </section>`;
   app.querySelector<HTMLButtonElement>(".ink-back-btn")!.addEventListener("click", back);
   const list = app.querySelector<HTMLElement>(".lantern-trail")!;
-  if (!checkpoints.length) {
+  if (!checkpoints.length || !records.current) {
     const empty = document.createElement("p");
     empty.className = "empty-whisper";
     empty.textContent = "尚未经过可回望的关键分岔。";
     list.append(empty);
-  }
-  for (const point of checkpoints) {
-    const btn = textButton("", () => renderCheckpointConfirm(point.key, back), "trail-milestone");
-    const label = document.createElement("span");
-    label.textContent = point.title;
-    const dayTag = document.createElement("small");
-    dayTag.textContent = `第 ${point.state.day} 天`;
-    btn.append(label, dayTag);
-    list.append(btn);
+  } else {
+    const curState = records.current.state;
+    list.append(renderCheckpointTree(
+      checkpoints,
+      curState.scene,
+      getScene(curState).title,
+      curState.day,
+      key => renderCheckpointConfirm(key, back),
+    ));
   }
   focusHeading();
 }
