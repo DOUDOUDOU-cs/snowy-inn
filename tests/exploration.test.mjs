@@ -464,9 +464,9 @@ test('融合程度较高时仍能退房，只改变文字感受', () => {
 
 function atDeepRecovery() {
   let state = atBasementShore(true);
-  state = follow(state, 'back-basement-stairs', 'back-basement-door', 'back-ground-hall', 'back-reception', 'breakfast-offer', 'accept-breakfast', 'eat-breakfast', 'back-reception', 'return-room', 'back-room', 'rest-another-night');
+  state = follow(state, 'back-basement-stairs', 'back-basement-door', 'back-reception', 'breakfast-offer', 'accept-breakfast', 'eat-breakfast', 'back-reception', 'return-room', 'back-room', 'rest-another-night');
   assert.equal(state.fusion, 2);
-  state = follow(state, 'leave-room', 'go-reception', 'ground-hall', 'basement-door', 'enter-basement', 'descend', 'wade', 'look-hole', 'jump', 'seek-air', 'wake');
+  state = follow(state, 'leave-room', 'go-reception', 'ground-hall', 'basement-door', 'descend', 'wade', 'look-hole', 'jump', 'seek-air', 'wake');
   assert.equal(state.scene, 'recoveryRoom');
   assert.equal(state.fusion, 4);
   return state;
@@ -493,7 +493,7 @@ test('高融合前台结局可由正常选择抵达，也能在坐下前退回�
 test('一次获救后再跳水只会进入溺水结局，融合不会重复增加', () => {
   let state = follow(atBasementShore(true), 'wade', 'look-hole', 'jump', 'seek-air', 'wake');
   assert.equal(state.fusion, 2);
-  state = follow(state, 'leave-room', 'go-reception', 'ground-hall', 'basement-door', 'enter-basement', 'descend', 'wade', 'look-hole');
+  state = follow(state, 'leave-room', 'go-reception', 'ground-hall', 'basement-door', 'descend', 'wade', 'look-hole');
   assert.ok(getScene(state).paragraphs.join('').includes('还会不会出现'));
   state = follow(state, 'jump', 'seek-air');
   assert.equal(state.scene, 'drownedEnding');
@@ -502,7 +502,7 @@ test('一次获救后再跳水只会进入溺水结局，融合不会重复增�
 
 test('高融合时仍可沿真相对话退房，身份疑问保留原设计的回答', () => {
   let state = follow(atDeepRecovery(), 'stay-one-more-night', 'leave-room', 'go-reception');
-  state = follow(state, 'ground-hall', 'basement-door', 'enter-basement', 'descend', 'wade', 'follow-wall', 'back-passage', 'back-shore', 'back-basement-stairs', 'back-basement-door', 'back-ground-hall', 'back-reception', 'confront-basement', 'press-emily', 'continue-truth', 'ask-identity', 'ask-if-emily');
+  state = follow(state, 'ground-hall', 'basement-door', 'descend', 'wade', 'follow-wall', 'back-passage', 'back-shore', 'back-basement-stairs', 'back-basement-door', 'back-reception', 'confront-basement', 'press-emily', 'continue-truth', 'ask-identity', 'ask-if-emily');
   assert.ok(getScene(state).paragraphs.join('').includes('那我算不算她'));
   state = follow(state, 'back-dialogue', 'ask-wedding', 'what-after-wedding', 'ask-why-stay', 'back-dialogue', 'ask-inn', 'ask-leave-now', 'open-registry', 'write-checkout');
   assert.equal(state.scene, 'checkoutEnding');
@@ -542,16 +542,16 @@ test('隔壁房间的水可观察并喝一次，水井与地下室保留感官�
   assert.ok(getScene(state).paragraphs.join('').includes('铁味'));
   state = follow(state, 'leave-neighbor-water', 'inspect-neighbor-water');
   assert.equal(getScene(state).choices.some(choice => choice.id === 'drink-neighbor-water'), false);
-  state = follow(state, 'leave-neighbor-water', 'back-hallway', 'back-room', 'investigate', 'follow-night-sound', 'back-reception', 'leave-inn', 'well');
+  state = follow(state, 'leave-neighbor-water', 'back-hallway', 'back-room', 'investigate', 'follow-night-sound', 'leave-inn', 'well');
   assert.ok(getScene(state).paragraphs.join('').includes('隔壁'));
   assert.ok(getScene({ ...state, scene: 'basementShore' }).paragraphs.join('').includes('凉涩'));
 });
 
-test('第一夜可循声进入原设计厨房，早餐与野猪形成矛盾', () => {
-  let state = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'investigate', 'follow-night-sound', 'kitchen-threshold');
+test('第一夜可循声经前厅进入原设计厨房，早餐与野猪形成矛盾', () => {
+  let state = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'investigate', 'follow-night-sound', 'ground-hall', 'kitchen-threshold');
   assert.equal(state.scene, 'nightKitchen');
   assert.ok(getScene(state).paragraphs.join('').includes('半只剥了皮的野猪'));
-  state = follow(state, 'greet-night-kitchen', 'ask-night-meat', 'leave-night-kitchen', 'back-hallway', 'back-room', 'lie-down', 'sleep', 'leave-room', 'go-reception', 'breakfast-offer', 'accept-breakfast', 'inspect-food', 'eat-breakfast');
+  state = follow(state, 'greet-night-kitchen', 'ask-night-meat', 'leave-night-kitchen', 'back-reception', 'return-room', 'back-room', 'lie-down', 'sleep', 'leave-room', 'go-reception', 'breakfast-offer', 'accept-breakfast', 'inspect-food', 'eat-breakfast');
   assert.ok(getScene(state).paragraphs.join('').includes('鹿肉'));
   assert.ok(knownClues(state).some(text => text.includes('野猪对不上')));
   const dialogue = { ...state, scene: 'truthHub' };
@@ -559,17 +559,20 @@ test('第一夜可循声进入原设计厨房，早餐与野猪形成矛盾', ()
   assert.ok(getScene(choose(dialogue, 'ask-kitchen')).paragraphs.join('').includes('你昨夜真的来过'));
 });
 
-test('旧宴会厅位于厨房旁，夜间只能观察，白天可调查并提出矛盾', () => {
-  let state = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'investigate', 'follow-night-sound', 'banquet-door');
+test('旧宴会厅位于厨房旁，夜间只能观察，白天一步推门并可经厨房侧门形成物理闭环', () => {
+  let state = route('approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'investigate', 'follow-night-sound', 'ground-hall', 'banquet-door');
   assert.equal(getScene(state).choices.some(choice => choice.id === 'enter-banquet'), false);
   state = follow(state, 'back-night-kitchen', 'peek-banquet-door');
   assert.equal(state.scene, 'banquetDoor');
-  state = follow(state, 'back-ground-hall', 'back-hallway', 'back-room', 'lie-down', 'sleep', 'leave-room', 'go-reception', 'breakfast-offer', 'decline-breakfast', 'ground-hall', 'banquet-door', 'enter-banquet', 'inspect-banquet-table', 'back-banquet', 'listen-banquet');
+  state = follow(state, 'back-ground-hall', 'back-reception', 'return-room', 'back-room', 'lie-down', 'sleep', 'leave-room', 'go-reception', 'breakfast-offer', 'decline-breakfast', 'ground-hall', 'banquet-door', 'inspect-banquet-table', 'back-banquet', 'listen-banquet');
   assert.ok(getScene(state).paragraphs.join('').includes('先把门打开'));
   assert.equal(state.flags.banquetTableSeen, true);
   assert.equal(state.flags.banquetEchoHeard, true);
-  state = follow(state, 'back-banquet', 'through-kitchen-side', 'through-banquet-side', 'back-banquet-door', 'back-ground-hall');
+  state = follow(state, 'back-banquet', 'through-kitchen-side', 'through-banquet-side', 'back-banquet-door');
+  assert.equal(state.scene, 'groundHall');
   assert.ok(getScene(state).paragraphs.join('').includes('厨房旁'));
+  // 3D 物理连通验证：一楼走廊不提供穿墙直上二楼的幽灵入口
+  assert.equal(getScene(state).choices.some(choice => choice.id === 'back-hallway'), false);
   const dialogue = { ...state, scene: 'truthHub' };
   assert.equal(getScene(dialogue).choices.some(choice => choice.id === 'ask-banquet'), true);
   assert.ok(getScene(choose(dialogue, 'ask-banquet')).paragraphs.join('').includes('先把门打开'));

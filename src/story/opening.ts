@@ -212,6 +212,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
             ? "大厅依旧温暖，柜台后暂时没人。登记簿仍摊在桌上，仿佛一直在等下一行名字。"
             : "柜台后暂时没人。厨房的方向传来轻微的碗碟声，登记簿仍摊在桌上。"
         : "前台的灯还亮着。前台小姐把手里的纸页放回登记簿。",
+      ...(!state.flags.firstNightSlept && state.time === "night" ? ["右侧一楼走廊深处传来断续沉闷的剁切声，厨房门缝下透出暖光。"] : []),
       ...(state.flags.firstNightSlept && state.breakfast === "unresolved" && !(state.flags.choseToStay && state.fusion >= 5) ? [state.flags.basementTruthSeen || state.flags.rescuedFromBasement ? "桌边还留着早饭。她轻声问你要不要吃一点。" : "“昨晚休息得好吗？要不要吃点早饭？”她问。"] : []),
     ] : [
       "你推开旅馆的门，把风雪留在身后。前台的桌子后面，挂着一幅很大的肖像画。",
@@ -233,7 +234,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
       { id: "breakfast-offer", text: "回应早餐邀请", next: "breakfastOffer", available: current => current.flags.firstNightSlept && current.breakfast === "unresolved" && !(current.flags.choseToStay && current.fusion >= 5) },
       { id: "look-registry", text: "翻看登记簿", next: "registry", apply: current => ({ ...current, flags: { ...current.flags, registrySeen: true, ownEntrySeen: true } }) },
       { id: "look-hall-portrait", text: "查看柜台后的肖像画", next: "hallPortrait", apply: current => ({ ...current, flags: { ...current.flags, hallPortraitSeen: true } }) },
-      { id: "ground-hall", text: "沿一楼走廊看看", next: "groundHall", available: current => current.flags.firstNightSlept },
+      { id: "ground-hall", text: state.flags.firstNightSlept ? "沿一楼走廊看看" : "沿一楼走廊循声查看", next: "groundHall", available: current => current.flags.firstNightSlept || current.time === "night" },
       { id: "search-desk", text: "趁前台没人，看看抽屉", next: "deskDrawer", available: current => current.flags.firstNightSlept && current.breakfast !== "unresolved" && !hasItem(current, "oldLedger"), apply: current => addItem(current, "oldLedger") },
       { id: "inspect-cabinet", text: "查看抽屉下方的锁柜", next: "cabinet", available: current => current.flags.firstNightSlept && current.breakfast !== "unresolved" },
       { id: "return-room", text: "沿楼梯上二楼走廊", next: "hallway", apply: current => current.flags.firstNightSlept ? current : { ...current, time: "night" } },
@@ -335,9 +336,9 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
       ? ["白天再看，走廊似乎比昨夜更长。大部分房门仍紧闭着。", "隔壁那扇门依旧虚掩，门缝里露出一线灯光。", ...(state.time === "morning" && state.flags.edwardNoteHidden && !hasItem(state, "edwardNote") ? ["紧闭的 204 门框缝隙里多了一角旧纸，黄得近乎褐色。你记得爱德华把便条塞进这里时，纸还是新的。"] : [])]
       : ["走廊比想象中长。门一扇接着一扇，大多紧闭，墙上挂着保养得很好的肖像画。", "远处安静下来，只有隔壁的一扇门没有完全合拢。"],
     choices: [
-      { id: "neighbor-door", text: "走近虚掩的房门", next: "neighborDoor" },
+      { id: "neighbor-door", text: state.flags.neighborRoomSeen ? "走进隔壁 201 房" : "走近虚掩的房门", next: state.flags.neighborRoomSeen ? "neighborRoom" : "neighborDoor" },
       { id: "take-hallway-note", text: "从 204 门框缝隙抽出泛黄的旧纸", next: "hallwayNoteFind", available: current => current.time === "morning" && !!current.flags.edwardNoteHidden && !hasItem(current, "edwardNote"), apply: current => ({ ...addItem(current, "edwardNote"), flags: { ...current.flags, edwardNoteFound: true } }) },
-      { id: "follow-night-sound", text: "沿楼梯寻找楼下的响动", next: "groundHall", available: current => current.time === "night" },
+      { id: "follow-night-sound", text: "沿楼梯下楼寻找响动", next: "reception", available: current => current.time === "night" },
       { id: "go-reception", text: "沿楼梯下楼回前台", next: "reception", available: current => current.time === "morning" },
       { id: "back-room", text: "回自己的房间", next: state.flags.rescuedFromBasement ? "recoveryRoom" : state.flags.firstNightSlept ? "morningRoom" : "guestRoom" },
     ],
@@ -765,9 +766,8 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     paragraphs: ["走廊两侧挂着一幅幅肖像画，画框上的灰尘很少。", state.time === "night" ? "厨房门下透出光，断续的剁切声从里面传来。" : "尽头有一道通往厨房的门，里面传来碗碟相碰的轻响。", "厨房旁是一扇较宽的旧双开门。门楣上还留着褪色的花饰。", ...(state.flags.neighborRoomSeen ? ["你记起隔壁房间地板下的声音，发现墙角还有一道向下的窄楼梯。"] : ["墙角另有一道向下的窄楼梯。越往下，光线越暗。"])],
     choices: [
       { id: "kitchen-threshold", text: state.time === "night" ? "推开亮着灯的厨房门" : "走到厨房门口", next: state.time === "night" ? "nightKitchen" : "kitchenThreshold", apply: current => current.time === "night" ? { ...current, flags: { ...current.flags, nightKitchenSeen: true } } : current },
-      { id: "banquet-door", text: "查看厨房旁的旧双开门", next: "banquetDoor" },
-      { id: "basement-door", text: "沿窄楼梯走向地下室", next: "basementDoor" },
-      { id: "back-hallway", text: "从楼梯回到二楼走廊", next: "hallway", available: current => current.time === "night" && current.flags.checkedIn },
+      { id: "banquet-door", text: state.flags.firstNightSlept ? "推开旧双开门走进宴会厅" : "查看厨房旁的旧双开门", next: state.flags.firstNightSlept ? "banquetHall" : "banquetDoor" },
+      { id: "basement-door", text: state.flags.basementUnlocked ? "推门走下地下室螺旋楼梯" : "走到尽头的地下室门前", next: state.flags.basementUnlocked ? "basementStairs" : "basementDoor" },
       { id: "back-reception", text: "回到前台", next: "reception" },
     ],
   }),
@@ -811,12 +811,12 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
   }),
   banquetHall: state => ({
     location: "一楼 · 旧宴会厅", title: "留在桌边的座位",
-    paragraphs: ["厅里没有人。长桌和餐椅积着薄灰，几把椅子却被推向门口，地上留着较新的拖痕。", "一端的桌面有几圈深色杯印，厨房侧门就在不远处。", ...(hasItem(state, "oldLedger") ? ["你想起账本里为婚宴准备的啤酒、蛋糕与香肠。"] : []), ...(state.flags.weddingStoryHeard ? ["艾米莉说过，婚宴之后大家在这里住了一晚。"] : [])],
+    paragraphs: ["厅里没有人。长桌和餐椅积着薄灰，几把椅子却被推向门口，地上留着较新的拖痕。", "一端的桌面有几圈深色杯印，左侧墙上的厨房侧门虚掩着，透出些微暖光；右侧高耸的哥特雪窗外，只有无边的冷杉林。", ...(hasItem(state, "oldLedger") ? ["你想起账本里为婚宴准备的啤酒、蛋糕与香肠。"] : []), ...(state.flags.weddingStoryHeard ? ["艾米莉说过，婚宴之后大家在这里住了一晚。"] : [])],
     choices: [
       { id: "inspect-banquet-table", text: "查看杯印和椅脚拖痕", next: "banquetTable", apply: current => ({ ...current, flags: { ...current.flags, banquetTableSeen: true } }) },
       { id: "listen-banquet", text: "停下来听一听", next: "banquetEcho", available: current => !!current.flags.banquetTableSeen, apply: current => ({ ...current, flags: { ...current.flags, banquetEchoHeard: true } }) },
-      { id: "through-kitchen-side", text: "从侧门走到厨房门口", next: "kitchenThreshold" },
-      { id: "back-banquet-door", text: "从双开门回到走廊", next: "banquetDoor" },
+      { id: "through-kitchen-side", text: "从左侧门走到厨房门口", next: "kitchenThreshold" },
+      { id: "back-banquet-door", text: "从双开门回到一楼走廊", next: "groundHall" },
     ],
   }),
   banquetTable: state => ({
@@ -827,7 +827,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
   banquetEcho: () => ({
     location: "一楼 · 旧宴会厅", title: "杯盏之后",
     paragraphs: ["你站着没动，听见两只杯子轻轻碰在一起，随后是一段被椅脚声盖住的话。", "“……先把门打开。”", "声音停了。桌边仍然空着，通向门口的拖痕就在你脚下。"],
-    choices: [{ id: "back-banquet", text: "再看一眼空厅", next: "banquetHall" }, { id: "back-banquet-door", text: "离开旧宴会厅", next: "banquetDoor" }],
+    choices: [{ id: "back-banquet", text: "再看一眼空厅", next: "banquetHall" }, { id: "back-banquet-door", text: "离开旧宴会厅", next: "groundHall" }],
   }),
   deskDrawer: () => ({
     location: "旅馆前台", title: "抽屉里的旧账本",
@@ -846,33 +846,33 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     ],
   }),
   basementStairs: () => ({
-    location: "旅馆 · 地下室", title: "潮湿的螺旋楼梯",
-    paragraphs: ["你跨过门槛，顺着螺旋楼梯往下走，酒精的气息越来越浓。", "砌得整齐的石砖渐渐变成粗糙的石块，缝隙里伸出藤蔓。台阶上开始有积水。"],
-    choices: [{ id: "descend", text: "继续走到台阶尽头", next: "basementShore" }, { id: "back-basement-door", text: "返回地下室门前", next: "basementDoor" }],
+    location: "旅馆 · 地下室螺旋梯", title: "逼仄的石砌螺旋塔井",
+    paragraphs: ["你跨过门槛，挤进一条内径仅两米、双肩几乎擦壁的中世纪石砌螺旋塔井。粗凿不平的楔形石阶围绕中央圆石柱顺时针陡然盘旋向下，下面漆黑一片，根本望不见尽头。", "弧形石壁上的铁壁灯摇曳不定，每往下踏一步，空气里潮湿的酒香与地底寒意便更沉一分。"],
+    choices: [{ id: "descend", text: "沿螺旋石阶盘旋向下", next: "basementShore" }, { id: "back-basement-door", text: "沿螺旋石阶回到一楼走廊", next: "groundHall" }],
   }),
   basementShore: state => ({
-    location: "旅馆 · 地下室深处", title: "没有酒桶的酒窖",
-    paragraphs: ["台阶尽头没有酒桶，只有一片浅浅的水。水汽贴着石壁上升，空气中有淡淡的啤酒清香。", "你站在水边，能看到更深处有一段黑暗的通道。水面几乎不动。", ...(state.flags.neighborWaterDrank ? ["潮气钻进嘴里，那一点凉涩让你想起隔壁床头的水。这里又混着酒香，你不能确定两处水是否相同。"] : [])],
-    choices: [{ id: "wade", text: "涉水走向黑暗的通道", next: "floodedPassage" }, { id: "back-basement-stairs", text: "沿台阶返回", next: "basementStairs" }],
+    location: "旅馆 · 地下室底端", title: "没有酒桶的酒窖",
+    paragraphs: ["转过二十多级粗糙湿滑的螺旋石阶，脚下终于踏入没过鞋底的冰凉黑水。身后窄塔没入深暗，眼前是一道低矮收束的石砌拱门，通向旅馆地基正下方的积水通道。", ...(state.flags.neighborWaterDrank ? ["潮气钻进嘴里，那一点凉涩让你想起隔壁床头的水。这里又混着酒香，你不能确定两处水是否相同。"] : [])],
+    choices: [{ id: "wade", text: "涉水走向低矮拱道", next: "floodedPassage" }, { id: "back-basement-stairs", text: "沿螺旋石阶向上返回", next: "basementStairs" }],
   }),
   floodedPassage: state => ({
-    location: "旅馆 · 地下室水道", title: "水流的方向",
-    paragraphs: ["水没过脚踝，越往前越深。表面看似静止的水，正缓缓向一个方向汇聚。", "你用手里的灯照去，发现前面有一个圆形孔洞，水流从那里落入更深的黑暗。", ...(state.flags.doorplatesSeen ? ["支撑通道的石料让你想起村庄遗迹里那些残存的墙。"] : [])],
-    choices: [{ id: "look-hole", text: "走近圆形孔洞", next: "drainHole" }, { id: "follow-wall", text: "不跳下去，沿墙继续寻找", next: "fleshCorridor", apply: current => ({ ...current, flags: { ...current.flags, basementTruthSeen: true } }) }, { id: "back-shore", text: "退回水边", next: "basementShore" }],
+    location: "旅馆 · 地下 T 型路口", title: "分叉的暗道",
+    paragraphs: ["水没过脚踝。沿积水拱道涉行十余步后，前方被一面古旧石墙截断，分作左右两条岔路。", "左侧拱口下，水面正缓缓打着旋涡汇入一只圆形石砌排水孔；右侧拱口的石砖缝隙间，暗红潮湿的肉质筋膜正像活物般顺着拱壁往外蔓延。", ...(state.flags.doorplatesSeen ? ["支撑通道的石料让你想起村庄遗迹里那些残存的墙。"] : [])],
+    choices: [{ id: "look-hole", text: "向左岔路走近圆形排水孔", next: "drainHole" }, { id: "follow-wall", text: "向右岔路走入渗出血肉的长廊", next: "fleshCorridor", apply: current => ({ ...current, flags: { ...current.flags, basementTruthSeen: true } }) }, { id: "back-shore", text: "退回螺旋石阶底端", next: "basementShore" }],
   }),
   drainHole: state => ({
-    location: "旅馆 · 地下室水道", title: "圆形的洞口",
+    location: "旅馆 · 地下室左岔", title: "圆形的洞口",
     paragraphs: ["洞口边缘被水磨得光滑。往下看，灯光照不到底。", "水流不断被卷进去，像有什么东西在下方缓慢地呼吸。", ...(state.flags.rescuedFromBasement ? ["你记得上一次落入水中时伸来的手，却不知道它还会不会出现。"] : [])],
-    choices: [{ id: "jump", text: state.flags.rescuedFromBasement ? "再次跳入洞口" : "跳入洞口", next: "underwater" }, { id: "follow-wall", text: "沿墙找另一条路", next: "fleshCorridor", apply: current => ({ ...current, flags: { ...current.flags, basementTruthSeen: true } }) }, { id: "back-passage", text: "退回水道", next: "floodedPassage" }],
+    choices: [{ id: "jump", text: state.flags.rescuedFromBasement ? "再次跳入洞口" : "跳入洞口", next: "underwater" }, { id: "follow-wall", text: "转身走向右侧血肉长廊", next: "fleshCorridor", apply: current => ({ ...current, flags: { ...current.flags, basementTruthSeen: true } }) }, { id: "back-passage", text: "退回 T 型路口", next: "floodedPassage" }],
   }),
   fleshCorridor: state => ({
-    location: "旅馆 · 地下室深处", title: "像墙又不像墙",
-    paragraphs: ["石壁渐渐掺进木头的纹理。远处有一张仿佛摆着烤火鸡的桌子；走近了，那只是长成食物形状的粉色肉瘤。", "水里的酒香更浓了。墙上竟有一个像酒桶龙头的东西，旁边横着一根倒塌的石柱。", ...(state.flags.doorplatesSeen ? ["石柱的雕纹像是你在村庄遗迹见过的样式。"] : [])],
+    location: "旅馆 · 地下室右岔", title: "被血肉闭合的长廊",
+    paragraphs: ["越往深处走，石壁便越快被温热起伏的暗红血肉吞没。两侧墙体与低矮顶棚不断向内挤压收窄，直至尽头彻底被厚重蠕动的活体肉壁封死，再无前路。", "水里的酒香更浓了。右侧半石半肉的墙面上嵌着一只氧化的黄铜龙头，脚边水中横着一根被肉筋缠住的倒塌石柱。", ...(state.flags.doorplatesSeen ? ["石柱的雕纹像是你在村庄遗迹见过的样式。"] : [])],
     choices: [
       { id: "inspect-pillar", text: "仔细看倒塌的石柱", next: "brokenPillar", apply: current => ({ ...current, flags: { ...current.flags, pillarExamined: true } }) },
       { id: "inspect-tap", text: "查看墙上的龙头", next: "wallTap", apply: current => ({ ...current, flags: { ...current.flags, tapExamined: true } }) },
-      { id: "listen-wall", text: "停下，听墙里的声音", next: "wallVoice", apply: current => ({ ...current, flags: { ...current.flags, basementVoiceHeard: true } }) },
-      { id: "back-passage", text: "沿水道返回", next: "floodedPassage" },
+      { id: "listen-wall", text: "停下，听血肉闭合处传来的声音", next: "wallVoice", apply: current => ({ ...current, flags: { ...current.flags, basementVoiceHeard: true } }) },
+      { id: "back-passage", text: "退回 T 型路口", next: "floodedPassage" },
     ],
   }),
   brokenPillar: state => ({

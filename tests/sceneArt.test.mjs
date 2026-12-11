@@ -197,7 +197,7 @@ test('第一夜走近虚掩房门仍显示暗长廊，入房才显示水杯和�
 test('夜间厨房有制作香肠的人，清晨台面清理；第一夜隔壁房没有亮灯', () => {
   let state = follow(createGame(), 'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'neighbor-door', 'enter-neighbor');
   assert.equal(artForScene(state).src, '/scenes/neighbor-room-night.webp');
-  state = follow(state, 'back-hallway', 'follow-night-sound', 'kitchen-threshold');
+  state = follow(state, 'back-hallway', 'follow-night-sound', 'ground-hall', 'kitchen-threshold');
   assert.equal(artForScene(state).src, '/scenes/night-kitchen-attended-v2.webp');
   const morning = { ...state, scene: 'groundHall', time: 'morning', flags: { ...state.flags, firstNightSlept: true } };
   assert.equal(artForScene(morning).src, '/scenes/ground-hall-morning.webp');
