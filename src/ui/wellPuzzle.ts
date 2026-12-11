@@ -37,11 +37,11 @@ interface VerletNode {
 const W = 1536;
 const H = 1024;
 const GROOVE_X = 992; // Carved recessed center groove on geometrically true well-v3 wooden roller (64.58%)
-const LOOSE_X = 1064; // Stage 0 slipping position on smooth barrel right of center groove
+const LOOSE_X = 1054; // Stage 0 slipping position on smooth barrel right of center groove
 const DROP_X = 996; // 64.84% dead center of dark well water ripples in well-v3
-const TAIL_X = 1074; // Clean loose pull-tail hang zone clear to the right of bucket line
-const TAIL_CLEAT_X = 1144; // Right timber post anchor when tail is gripped taut (Stages 2-5)
-const TAIL_CLEAT_Y = 678;
+const TAIL_X = 1086; // Clean loose pull-tail hang zone clear to the right of bucket line
+const TAIL_CLEAT_X = 1192; // Inner face of right timber post (x=1185..1295) where iron tie-off cleat sits
+const TAIL_CLEAT_Y = 668;
 const AXLE_X = 1245; // Outer right iron bearing plate on right timber post (81.05%)
 const AXLE_Y = 562; // 54.88%
 const WELL_WATER_Y = 0.752 * H;
@@ -53,6 +53,28 @@ function rollerCenterY(x: number): number {
 
 function rollerRadius(x: number): number {
   return 34 + (x - 850) * (5 / 285);
+}
+
+/** Generate a true 3/4-perspective 3D helical C-curve hugging the wooden cylinder.
+ *  Because the camera stands East-South looking North-West, each loop bulges left at the front
+ *  and curves ~22px to the right as it crests over the top and tucks under the bottom of the log. */
+function buildCylinderArc(
+  wx: number,
+  cy: number,
+  radius: number,
+  tStart: number,
+  tEnd: number,
+  steps: number,
+  skewX = 22,
+): { x: number; y: number }[] {
+  const pts: { x: number; y: number }[] = [];
+  for (let s = 0; s <= steps; s += 1) {
+    const theta = tStart + ((tEnd - tStart) * s) / steps;
+    const x = wx + skewX * (1 - Math.cos(theta));
+    const y = cy + radius * Math.sin(theta);
+    pts.push({ x, y });
+  }
+  return pts;
 }
 
 // Orthonormal 3D basis extending outward-right & slightly toward viewer from the right timber post
@@ -381,7 +403,7 @@ export function openWellPuzzle(
   let crankLiveProgress = 0;
   let bucketDisplayY = BUCKET_Y_STAGE[initial.stage]!;
   let wrapAnchorX = isIdle || initial.stage >= 1 ? GROOVE_X : LOOSE_X;
-  let displayedWraps = isIdle ? 8 : [9, 8, 9, 11, 13, 13][initial.stage]!;
+  let displayedWraps = isIdle ? 7 : [6, 7, 8, 9, 11, 11][initial.stage]!;
   let slipImpulse = 0;
   let tailSlipImpulse = 0;
   let animCrankRemain = 0;
@@ -749,101 +771,105 @@ export function openWellPuzzle(
         slipImpulse * Math.sin(now * 0.032) * 3.5;
     bucketWrap.style.setProperty("--bucket-sway", `${swayDeg.toFixed(2)}deg`);
 
-    // 4. Photographic braided hemp rope coils hugging the wooden roller tightly & symmetrically
+    // 4. Photographic 3D-curved braided hemp rope coils matching well-morning / well-night-v2 paintings
     backRopeCtx.clearRect(0, 0, W, H);
     ropeCtx.clearRect(0, 0, W, H);
 
-    const settledWraps = isIdle ? 8 : [7, 8, 9, 11, 13, 13][view.stage]!;
-    const liveWrapsFloat = settledWraps + (!isIdle && view.stage >= 2 && view.stage <= 3 ? crankLiveProgress * 2 : 0);
+    const settledWraps = isIdle ? 7 : [6, 7, 8, 9, 11, 11][view.stage]!;
+    const liveWrapsFloat = settledWraps + (!isIdle && view.stage >= 2 && view.stage <= 3 ? crankLiveProgress * 1.5 : 0);
     displayedWraps += (liveWrapsFloat - displayedWraps) * Math.min(1, dt * 10);
     const wrapCount = Math.ceil(displayedWraps);
-    const coilPitch = 11.4;
-    // Center the coil pack cleanly around GROOVE_X (x=992) once seated; in Stage 0 the active wrap slips right toward wrapAnchorX.
-    const packCenter = isIdle || view.stage >= 1 ? GROOVE_X : GROOVE_X - 8;
+    const coilPitch = 15.2;
+    // Center the coil pack cleanly around GROOVE_X - 10 (compensating for +22px rightward 3/4 C-curve crest!)
+    const packCenter = isIdle || view.stage >= 1 ? GROOVE_X - 8 : GROOVE_X - 18;
     const packStartX = Math.max(862, packCenter - ((wrapCount - 1) * coilPitch) / 2);
 
+    // Subtle cast contact shadow on the bare wooden roller immediately beneath & right of the coil pack
+    const rightMostCoilX = Math.min(1098, Math.max(packStartX + (wrapCount - 1) * coilPitch, !isIdle && view.stage === 0 ? wrapAnchorX : 0));
+    ropeCtx.save();
+    const woodShadow = ropeCtx.createLinearGradient(rightMostCoilX - 4, 0, rightMostCoilX + 34, 0);
+    woodShadow.addColorStop(0, isMorning ? "rgba(18, 15, 12, 0.56)" : "rgba(4, 3, 2, 0.72)");
+    woodShadow.addColorStop(0.55, isMorning ? "rgba(18, 15, 12, 0.24)" : "rgba(4, 3, 2, 0.34)");
+    woodShadow.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ropeCtx.fillStyle = woodShadow;
+    const shadowCy = rollerCenterY(rightMostCoilX);
+    const shadowR = rollerRadius(rightMostCoilX);
+    ropeCtx.beginPath();
+    ropeCtx.ellipse(rightMostCoilX + 12, shadowCy, 24, shadowR + 2, 0, -Math.PI * 0.5, Math.PI * 0.5);
+    ropeCtx.fill();
+    ropeCtx.restore();
+
+    // Draw coils left-to-right so right-closer loops naturally overlap left-farther loops in 3/4 perspective!
     for (let i = 0; i < wrapCount; i += 1) {
       const isSlippingWrap = !isIdle && view.stage === 0 && i === wrapCount - 1;
-      const wx = isSlippingWrap ? wrapAnchorX : packStartX + i * coilPitch;
-      if (wx < 858 || wx > 1122) continue;
+      // Subtle organic hand-wound ±1.2px irregularity per loop so coils never look sterile/cloned
+      const jitterX = Math.sin(i * 2.7 + 0.6) * 1.1;
+      const jitterR = Math.cos(i * 1.9 + 1.1) * 1.1;
+      const wx = (isSlippingWrap ? wrapAnchorX - 12 : packStartX + i * coilPitch) + jitterX;
+      if (wx < 854 || wx > 1102) continue;
       const alphaScale = Math.min(1, displayedWraps - i);
-      const r = rollerRadius(wx) * (Math.abs(wx - GROOVE_X) < 8 ? 0.96 : 1.0);
+      const r = rollerRadius(wx) + 6.5 + jitterR;
       const cy = rollerCenterY(wx);
-      const topY = cy - r;
-      const botY = cy + r;
+      const skewX = 21 + (wx - 950) * 0.025;
 
-      // Subtle back crest hugging top & bottom edges of the wooden cylinder (never floating above!)
+      // Back top & bottom arcs tucking behind the wooden cylinder (seen protruding behind top/bottom edges)
+      const backTopPts = buildCylinderArc(wx, cy, r, -Math.PI * 0.76, -Math.PI * 0.44, 5, skewX);
+      const backBotPts = buildCylinderArc(wx, cy, r, Math.PI * 0.44, Math.PI * 0.76, 5, skewX);
       backRopeCtx.save();
       backRopeCtx.globalAlpha = alphaScale;
-      strokePhotorealRopePath(
-        backRopeCtx,
-        [
-          { x: wx - 4, y: topY + 5 },
-          { x: wx + 1, y: topY - 2 },
-          { x: wx + 7, y: topY + 5 },
-        ],
-        ropeImg,
-        isMorning,
-        12.4,
-        fiberPhase + i * 21,
-        0.18,
-      );
-      strokePhotorealRopePath(
-        backRopeCtx,
-        [
-          { x: wx - 3, y: botY - 4 },
-          { x: wx + 2, y: botY + 2 },
-          { x: wx + 7, y: botY - 4 },
-        ],
-        ropeImg,
-        isMorning,
-        12.4,
-        fiberPhase + i * 21 + 18,
-        0.18,
-      );
+      backRopeCtx.filter = isMorning ? "brightness(0.76) saturate(0.76)" : "brightness(0.62) saturate(0.88)";
+      strokePhotorealRopePath(backRopeCtx, backTopPts, ropeImg, isMorning, 15.2, fiberPhase + i * 21, 0.34);
+      strokePhotorealRopePath(backRopeCtx, backBotPts, ropeImg, isMorning, 15.2, fiberPhase + i * 21 + 19, 0.42);
+      backRopeCtx.filter = "none";
       backRopeCtx.restore();
 
-      // Front helical loop hugging cylinder profile tightly
+      // Front 3D curved helical C-loop hugging the roller from top crest (-86deg) across front (0deg) to underside (+86deg)
+      const frontPts = buildCylinderArc(wx, cy, r, -Math.PI * 0.49, Math.PI * 0.49, 10, skewX);
+
+      // Deep dark crevice shadow ring right underneath each coil so adjacent loops separate with rich 3D depth
       ropeCtx.save();
       ropeCtx.globalAlpha = alphaScale;
-      strokePhotorealRopePath(
-        ropeCtx,
-        [
-          { x: wx + 5, y: topY + 1 },
-          { x: wx + 2, y: cy - r * 0.35 },
-          { x: wx - 2, y: cy + r * 0.35 },
-          { x: wx + 1, y: botY - 1 },
-        ],
-        ropeImg,
-        isMorning,
-        14.2,
-        fiberPhase + i * 26,
-        0.34,
-      );
+      ropeCtx.lineCap = "round";
+      ropeCtx.lineJoin = "round";
+      ropeCtx.strokeStyle = isMorning ? "rgba(18, 15, 11, 0.72)" : "rgba(5, 3, 2, 0.84)";
+      ropeCtx.lineWidth = 19.6;
+      ropeCtx.beginPath();
+      ropeCtx.moveTo(frontPts[0]!.x - 2, frontPts[0]!.y + 1);
+      for (let p = 1; p < frontPts.length; p += 1) ropeCtx.lineTo(frontPts[p]!.x - 2, frontPts[p]!.y + 1);
+      ropeCtx.stroke();
+
+      // Scene-matched color & directional lantern lighting (right coils catch warmer lantern light at night!)
+      const lanternProximity = Math.max(0, Math.min(1, (wx - 880) / 200));
+      ropeCtx.filter = isMorning
+        ? `brightness(${(0.83 + lanternProximity * 0.05).toFixed(2)}) saturate(0.76) contrast(1.12)`
+        : `brightness(${(0.68 + lanternProximity * 0.28).toFixed(2)}) saturate(${(0.86 + lanternProximity * 0.14).toFixed(2)}) contrast(1.14)`;
+      strokePhotorealRopePath(ropeCtx, frontPts, ropeImg, isMorning, 16.4, fiberPhase + i * 27, 0);
+      ropeCtx.filter = "none";
       ropeCtx.restore();
     }
 
-    // Subtle cylindrical top/bottom shading across the coil pack so coils wrap 3D around the wooden roller
-    const coilSpanL = Math.max(854, packStartX - 10);
-    const coilSpanR = Math.min(1128, Math.max(packStartX + wrapCount * coilPitch + 6, wrapAnchorX + 12));
-    const cylTop = rollerCenterY(GROOVE_X) - rollerRadius(GROOVE_X) - 6;
-    const cylBot = rollerCenterY(GROOVE_X) + rollerRadius(GROOVE_X) + 6;
+    // Cylindrical 3D shading + soft frost/lantern rim across the entire coil pack
+    const coilSpanL = Math.max(848, packStartX - 18);
+    const coilSpanR = Math.min(1134, rightMostCoilX + 42);
+    const cylTop = rollerCenterY(GROOVE_X) - rollerRadius(GROOVE_X) - 14;
+    const cylBot = rollerCenterY(GROOVE_X) + rollerRadius(GROOVE_X) + 14;
     ropeCtx.save();
     ropeCtx.globalCompositeOperation = "source-atop";
     const cylGrad = ropeCtx.createLinearGradient(0, cylTop, 0, cylBot);
-    cylGrad.addColorStop(0, isMorning ? "rgba(235, 240, 248, 0.16)" : "rgba(255, 210, 150, 0.10)");
-    cylGrad.addColorStop(0.28, "rgba(0, 0, 0, 0)");
-    cylGrad.addColorStop(0.68, "rgba(0, 0, 0, 0.08)");
-    cylGrad.addColorStop(1, isMorning ? "rgba(18, 16, 14, 0.42)" : "rgba(6, 5, 4, 0.56)");
+    cylGrad.addColorStop(0, isMorning ? "rgba(224, 232, 242, 0.22)" : "rgba(255, 200, 125, 0.14)");
+    cylGrad.addColorStop(0.22, "rgba(0, 0, 0, 0)");
+    cylGrad.addColorStop(0.62, "rgba(10, 8, 6, 0.10)");
+    cylGrad.addColorStop(0.86, isMorning ? "rgba(18, 16, 14, 0.44)" : "rgba(6, 4, 3, 0.58)");
+    cylGrad.addColorStop(1, isMorning ? "rgba(12, 11, 10, 0.62)" : "rgba(3, 2, 2, 0.78)");
     ropeCtx.fillStyle = cylGrad;
     ropeCtx.fillRect(coilSpanL, cylTop, coilSpanR - coilSpanL, cylBot - cylTop);
     ropeCtx.restore();
 
     // Active hanging rope descending STRAIGHT DOWN from center groove (or slipping wrapAnchorX in Stage 0) to bucket bail
     const activeDropX = isIdle || view.stage >= 1 ? DROP_X : wrapAnchorX;
-    const dropTopY = rollerCenterY(activeDropX) + rollerRadius(activeDropX) - 4;
+    const dropTopY = rollerCenterY(activeDropX) + rollerRadius(activeDropX) - 2;
     const bucketBailX = DROP_X + Math.sin((swayDeg * Math.PI) / 180) * 10;
-    const bucketBailY = isIdle ? WELL_WATER_Y + 8 : (bucketDisplayY / 100) * H - 104;
+    const bucketBailY = isIdle ? WELL_WATER_Y + 8 : (bucketDisplayY / 100) * H - 102;
 
     const segTarget = Math.max(
       10,
@@ -859,11 +885,26 @@ export function openWellPuzzle(
       slipImpulse * Math.sin(now * 0.025) * 320,
       dt,
     );
-    strokePhotorealRopePath(ropeCtx, hangNodes, ropeImg, isMorning, 14.6, fiberPhase, 0.28);
+    ropeCtx.save();
+    ropeCtx.filter = isMorning
+      ? "brightness(0.86) saturate(0.78) contrast(1.08)"
+      : "brightness(0.84) saturate(0.94) contrast(1.10)";
+    strokePhotorealRopePath(ropeCtx, hangNodes, ropeImg, isMorning, 15.0, fiberPhase, 0.34);
+    ropeCtx.filter = "none";
+    // Subtle dark soaked-wet gradient near the bottom waterline / bucket
+    ropeCtx.globalCompositeOperation = "source-atop";
+    const wetGrad = ropeCtx.createLinearGradient(0, dropTopY, 0, Math.max(dropTopY + 40, bucketBailY + 12));
+    wetGrad.addColorStop(0, "rgba(0, 0, 0, 0.28)");
+    wetGrad.addColorStop(0.28, "rgba(0, 0, 0, 0)");
+    wetGrad.addColorStop(0.72, "rgba(8, 12, 16, 0.14)");
+    wetGrad.addColorStop(1, "rgba(6, 10, 14, 0.36)");
+    ropeCtx.fillStyle = wetGrad;
+    ropeCtx.fillRect(activeDropX - 60, dropTopY - 6, 120, Math.max(46, bucketBailY - dropTopY + 24));
+    ropeCtx.restore();
 
-    // Loose counter-tail: hangs cleanly to the right of the bucket in Stage 1, and pulls taut to the right post cleat in Stages 2-5
+    // Loose counter-tail: hangs cleanly to the right of the bucket in Stage 1, and ties physically onto an iron cleat on the right timber post (x=1192) in Stages 2-5
     if (!isIdle && view.stage >= 1) {
-      const tailStartX = Math.min(1112, packStartX + (wrapCount - 1) * coilPitch + 2);
+      const tailStartX = Math.min(1108, rightMostCoilX + 12);
       const tailStartY = rollerCenterY(tailStartX) + rollerRadius(tailStartX) * 0.72;
       const tailGrabEffective =
         tailGrab ??
@@ -875,7 +916,7 @@ export function openWellPuzzle(
             }
           : null);
       const windTail =
-        (reducedMotion.matches ? 0 : Math.sin(now * 0.002 + 1.2) * (view.stage === 1 ? 14 : 3)) +
+        (reducedMotion.matches ? 0 : Math.sin(now * 0.002 + 1.2) * (view.stage === 1 ? 14 : 2)) +
         tailSlipImpulse * Math.sin(now * 0.032) * 300;
       const tailSegLen = view.stage >= 2
         ? Math.hypot(TAIL_CLEAT_X - tailStartX, TAIL_CLEAT_Y - tailStartY) / (tailNodes.length - 1)
@@ -890,22 +931,64 @@ export function openWellPuzzle(
         windTail,
         dt,
       );
-      strokePhotorealRopePath(ropeCtx, tailNodes, ropeImg, isMorning, 12.6, -fiberPhase, 0.26);
+      ropeCtx.save();
+      ropeCtx.filter = isMorning
+        ? "brightness(0.84) saturate(0.76) contrast(1.08)"
+        : "brightness(0.86) saturate(0.94) contrast(1.10)";
+      strokePhotorealRopePath(ropeCtx, tailNodes, ropeImg, isMorning, 13.0, -fiberPhase, 0.30);
+      ropeCtx.filter = "none";
+      ropeCtx.restore();
+
+      // Physical dark forged-iron tie-off cleat & wrapped hitch knot anchored directly on the inner face of the right post (x=1185..1202)
+      if (view.stage >= 2 && !tailGrab) {
+        ropeCtx.save();
+        // Cast shadow on timber post
+        ropeCtx.fillStyle = "rgba(4, 5, 7, 0.56)";
+        ropeCtx.beginPath();
+        ropeCtx.ellipse(TAIL_CLEAT_X + 2, TAIL_CLEAT_Y + 5, 11, 15, 0.1, 0, Math.PI * 2);
+        ropeCtx.fill();
+        // Iron cleat bracket bolted to inner edge of post
+        ropeCtx.fillStyle = isMorning ? "#2a2724" : "#14181e";
+        ropeCtx.strokeStyle = isMorning ? "#6c645a" : "#3a424d";
+        ropeCtx.lineWidth = 1.4;
+        ropeCtx.beginPath();
+        ropeCtx.roundRect(TAIL_CLEAT_X - 4, TAIL_CLEAT_Y - 13, 12, 26, 4);
+        ropeCtx.fill();
+        ropeCtx.stroke();
+        // Two tight hemp hitch turns lashed around the cleat
+        ropeCtx.fillStyle = isMorning ? "#8f7a5e" : "#704822";
+        ropeCtx.strokeStyle = isMorning ? "#282119" : "#180f07";
+        ropeCtx.lineWidth = 1.6;
+        for (const dy of [-5, 4]) {
+          ropeCtx.beginPath();
+          ropeCtx.ellipse(TAIL_CLEAT_X + 1, TAIL_CLEAT_Y + dy, 9.5, 4.6, -0.18, 0, Math.PI * 2);
+          ropeCtx.fill();
+          ropeCtx.stroke();
+        }
+        ropeCtx.restore();
+      }
       gripBtn.style.setProperty("--grip-x", `${tailNodes[5]!.x / W * 100}%`);
       gripBtn.style.setProperty("--grip-y", `${tailNodes[5]!.y / H * 100}%`);
     }
     ropeBtn.style.setProperty("--rope-x", `${(hangNodes[4]!.x * .85 + activeDropX * .15) / W * 100}%`);
     ropeBtn.style.setProperty("--rope-y", `${hangNodes[4]!.y / H * 100}%`);
 
+    // Physical braided hemp clove-hitch knot tying the main rope cleanly onto the oak bucket's iron bail
     if (!isIdle && view.stage >= 3 && bucketBailY > 0 && bucketBailY < H) {
       ropeCtx.save();
-      ropeCtx.fillStyle = isMorning ? "#856d4c" : "#4b5563";
-      ropeCtx.strokeStyle = isMorning ? "#281e14" : "#12171e";
-      ropeCtx.lineWidth = 1.4;
+      ropeCtx.fillStyle = "rgba(4, 6, 9, 0.45)";
       ropeCtx.beginPath();
-      ropeCtx.ellipse(bucketBailX, bucketBailY + 3, 7.5, 5.2, 0.14, 0, Math.PI * 2);
+      ropeCtx.ellipse(bucketBailX + 1, bucketBailY + 6, 11, 7, 0.1, 0, Math.PI * 2);
       ropeCtx.fill();
-      ropeCtx.stroke();
+      ropeCtx.fillStyle = isMorning ? "#867258" : "#6b4724";
+      ropeCtx.strokeStyle = isMorning ? "#241d15" : "#140d07";
+      ropeCtx.lineWidth = 1.6;
+      for (const [dx, dy, ang] of [[-1, 0, -0.22], [1, 5, 0.24]] as const) {
+        ropeCtx.beginPath();
+        ropeCtx.ellipse(bucketBailX + dx, bucketBailY + dy, 10.5, 5.2, ang, 0, Math.PI * 2);
+        ropeCtx.fill();
+        ropeCtx.stroke();
+      }
       ropeCtx.restore();
     }
 
