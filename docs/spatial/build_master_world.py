@@ -236,9 +236,9 @@ def main() -> None:
             bg_top=(14, 22, 36), bg_bot=(26, 36, 48), fog_color=(22, 30, 44), fog_dist=46.0,
         ), "02 · 统一门前 inn-entrance（正门主景 + 右中景庭院石井 + 左林路）"),
         ("03_Well", dict(
-            eye=(6.9, -5.6, 1.62), target=(2.3, -0.5, 1.55), fov_deg=68.0,
-            bg_top=(14, 22, 36), bg_bot=(26, 36, 48), fog_color=(22, 30, 44), fog_dist=36.0,
-        ), "03 · 水井与小游戏 well（同坐标严格锁死）"),
+            eye=(7.55, -6.35, 1.82), target=(2.45, -0.35, 1.48), fov_deg=64.0,
+            bg_top=(14, 22, 36), bg_bot=(26, 36, 48), fog_color=(22, 30, 44), fog_dist=42.0,
+        ), "03 · 水井与小游戏 well（严格左灭点透视 + 廊前石井同位）"),
         ("04_GuestRoom_202", dict(
             eye=(0.35, 3.95, 5.15), target=(-0.35, -4.5, 4.65), fov_deg=70.0,
             bg_top=(12, 20, 34), bg_bot=(24, 34, 46), fog_color=(20, 28, 42), fog_dist=42.0,

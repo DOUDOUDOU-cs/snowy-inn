@@ -52,9 +52,9 @@
 /* Rising oak bucket stays behind the rope and front coping stones in stages 0-5. */
 .well-bucket-wrap {
   position: absolute;
-  left: 79.3%;
+  left: 64.84%;
   top: var(--bucket-y, 92%);
-  width: 10.6%;
+  width: 11.4%;
   translate: -50% -50%;
   transform: rotate(var(--bucket-sway, 0deg));
   transform-origin: 50% 8%;
@@ -111,8 +111,8 @@
 .well-zone:focus-visible { outline: none; }
 
 .well-zone--groove {
-  left: 78.45%;
-  top: 53.5%;
+  left: 64.58%;
+  top: 54.4%;
   width: 9%;
   height: 14%;
 }
@@ -122,8 +122,8 @@
 }
 
 .well-zone--rope {
-  left: var(--rope-x, 79.3%);
-  top: var(--rope-y, 64%);
+  left: var(--rope-x, 64.84%);
+  top: var(--rope-y, 65%);
   width: 8%;
   height: 24%;
   cursor: grab;
@@ -131,7 +131,7 @@
 }
 
 .well-zone--grip {
-  left: var(--grip-x, 84.3%);
+  left: var(--grip-x, 70.44%);
   top: var(--grip-y, 65%);
   width: 8.5%;
   height: 20%;
@@ -145,27 +145,28 @@
 }
 
 .well-zone--crank {
-  left: var(--crank-x, 94.5%);
-  top: var(--crank-y, 54%);
-  width: 12.5%;
-  height: 22%;
+  left: var(--crank-x, 86%);
+  top: var(--crank-y, 56%);
+  width: 14%;
+  height: 24%;
   cursor: grab;
   touch-action: none;
-}
-
-.well-zone--crank .well-zone-label {
-  left: 32%;
 }
 
 .well-zone--crank.is-dragging { cursor: grabbing; }
 
 .well-zone--bucket {
-  left: 79.3%;
-  top: var(--bucket-hit-y, 75%);
-  width: 13%;
+  left: 64.84%;
+  top: var(--bucket-hit-y, 76%);
+  width: 14%;
   height: 18%;
   cursor: pointer;
   touch-action: none;
+}
+
+.well-stage[data-stage="4"] .well-zone--bucket,
+.well-stage[data-stage="5"] .well-zone--bucket {
+  z-index: 10;
 }
 
 .well-stage[data-stage="4"] .well-zone--bucket::before {

@@ -36,21 +36,21 @@ interface VerletNode {
 
 const W = 1536;
 const H = 1024;
-const GROOVE_X = 1205; // Carved recessed center groove on new right-side wooden roller (78.45%)
-const LOOSE_X = 1268; // Stage 0 slipping position on smooth barrel right of center groove
-const DROP_X = 1218; // 79.30% dead center of dark well water in new right-side well scene
-const TAIL_X = 1295; // Loose pull-tail hang zone right of bucket line
-const AXLE_X = 1476; // Outer right iron bearing plate on right timber post (96.09%)
-const AXLE_Y = 542; // 52.93%
-const WELL_WATER_Y = 0.758 * H;
+const GROOVE_X = 992; // Carved recessed center groove on geometrically true well-v3 wooden roller (64.58%)
+const LOOSE_X = 1066; // Stage 0 slipping position on smooth barrel right of center groove
+const DROP_X = 996; // 64.84% dead center of dark well water ripples in well-v3
+const TAIL_X = 1082; // Loose pull-tail hang zone right of bucket line
+const AXLE_X = 1245; // Outer right iron bearing plate on right timber post (81.05%)
+const AXLE_Y = 562; // 54.88%
+const WELL_WATER_Y = 0.752 * H;
 const ROPE_TILE_PERIOD = 64;
 
 function rollerCenterY(x: number): number {
-  return 554 - (x - 1085) * 0.036;
+  return 558 - (x - 850) * 0.004;
 }
 
 function rollerRadius(x: number): number {
-  return 38 + (x - 1085) * (5 / 250);
+  return 34 + (x - 850) * (6 / 285);
 }
 
 // Orthonormal 3D basis extending outward-right & slightly toward viewer from the right timber post
@@ -69,7 +69,7 @@ const OBSERVATIONS = [
   "银白色钥匙已收进随身物品，可以收起井边操作继续探索。",
 ];
 
-const BUCKET_Y_STAGE: readonly number[] = [96, 96, 93, 81.5, 72.5, 66.5];
+const BUCKET_Y_STAGE: readonly number[] = [96, 96, 92, 83, 74.5, 68.5];
 
 function positiveMod(value: number, period: number): number {
   const m = value % period;
@@ -488,13 +488,13 @@ export function openWellPuzzle(
   function drawRollerMotionAnd3DCrank(): void {
     rollerCrankCtx.clearRect(0, 0, W, H);
 
-    // 1. Subtle rolling bark/ridge motion bands clipped ONLY inside bare middle section of new right-side roller
+    // 1. Subtle rolling bark/ridge motion bands clipped ONLY inside bare middle section of well-v3 roller
     rollerCrankCtx.save();
     rollerCrankCtx.beginPath();
-    rollerCrankCtx.moveTo(1088, rollerCenterY(1088) - rollerRadius(1088) * 0.85);
-    rollerCrankCtx.lineTo(1332, rollerCenterY(1332) - rollerRadius(1332) * 0.85);
-    rollerCrankCtx.lineTo(1332, rollerCenterY(1332) + rollerRadius(1332) * 0.96);
-    rollerCrankCtx.lineTo(1088, rollerCenterY(1088) + rollerRadius(1088) * 0.96);
+    rollerCrankCtx.moveTo(852, rollerCenterY(852) - rollerRadius(852) * 0.85);
+    rollerCrankCtx.lineTo(1130, rollerCenterY(1130) - rollerRadius(1130) * 0.85);
+    rollerCrankCtx.lineTo(1130, rollerCenterY(1130) + rollerRadius(1130) * 0.96);
+    rollerCrankCtx.lineTo(852, rollerCenterY(852) + rollerRadius(852) * 0.96);
     rollerCrankCtx.closePath();
     rollerCrankCtx.clip();
 
@@ -503,8 +503,8 @@ export function openWellPuzzle(
       const cosP = Math.cos(phi);
       if (cosP <= -0.1) continue;
       const sinP = Math.sin(phi);
-      const yL = rollerCenterY(1088) + sinP * rollerRadius(1088) * 0.92;
-      const yR = rollerCenterY(1332) + sinP * rollerRadius(1332) * 0.92;
+      const yL = rollerCenterY(852) + sinP * rollerRadius(852) * 0.92;
+      const yR = rollerCenterY(1130) + sinP * rollerRadius(1130) * 0.92;
       rollerCrankCtx.strokeStyle =
         k % 2 === 0
           ? isMorning
@@ -515,8 +515,8 @@ export function openWellPuzzle(
             : `rgba(128, 148, 176, ${(0.12 * cosP).toFixed(3)})`;
       rollerCrankCtx.lineWidth = 2.4;
       rollerCrankCtx.beginPath();
-      rollerCrankCtx.moveTo(1088, yL);
-      rollerCrankCtx.lineTo(1332, yR);
+      rollerCrankCtx.moveTo(852, yL);
+      rollerCrankCtx.lineTo(1130, yR);
       rollerCrankCtx.stroke();
     }
     rollerCrankCtx.restore();
@@ -528,9 +528,9 @@ export function openWellPuzzle(
     const dirY = cosA * U_FWD.y + sinA * U_UP.y;
     const dirZ = cosA * U_FWD.z + sinA * U_UP.z; // >0 = swinging toward viewer, <0 = behind axle
 
-    const stubLen = 14;
-    const armLen = 58;
-    const gripLen = 36;
+    const stubLen = 18;
+    const armLen = 78;
+    const gripLen = 56;
 
     const hub = { x: AXLE_X, y: AXLE_Y };
     const stub = { x: AXLE_X + stubLen * U_AXIS.x, y: AXLE_Y + stubLen * U_AXIS.y };
@@ -740,7 +740,7 @@ export function openWellPuzzle(
       const wx = i < baseCoils
         ? baseStartX + i * (baseEndX - baseStartX) / (baseCoils - 1)
         : looseCoilX + (i - baseCoils) * coilPitch;
-      if (wx > 1326) break;
+      if (wx > 1124) break;
       const alphaScale = Math.min(1, displayedWraps - i);
       const r = rollerRadius(wx) * (Math.abs(wx - GROOVE_X) < 12 ? 0.94 : 1.0);
       const cy = rollerCenterY(wx);
