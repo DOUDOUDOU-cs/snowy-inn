@@ -251,9 +251,11 @@ export function openReceptionDrawer(shell: HTMLElement, frame: HTMLElement, opti
   const { content, status, signal, sound, destroy } = mountReceptionStage(shell, frame, "drawer", options.onClose);
   content.innerHTML = `
     <img class="rc-bg" src="/ui/desk-drawer.webp" alt="拉开的旧橡木抽屉，边缘散放着旧纸和封蜡" draggable="false" />
-    <button class="rc-ledger rc-object" type="button" disabled aria-label="取出旧账本"><img src="/ui/desk-ledger-closed.webp" alt="" draggable="false" /></button>
-    <button class="rc-paper rc-paper-left" type="button" aria-label="拨开左边的旧收据"></button>
-    <button class="rc-paper rc-paper-right" type="button" aria-label="拨开右边的旧收据"></button>`;
+    <div class="rc-drawer-well">
+      <button class="rc-ledger rc-object" type="button" disabled aria-label="取出旧账本"><img src="/ui/desk-ledger-closed.webp" alt="" draggable="false" /></button>
+      <button class="rc-paper rc-paper-left" type="button" aria-label="拨开左边的旧收据"></button>
+      <button class="rc-paper rc-paper-right" type="button" aria-label="拨开右边的旧收据"></button>
+    </div>`;
   const ledger = content.querySelector<HTMLButtonElement>(".rc-ledger")!;
   const papers = [...content.querySelectorAll<HTMLButtonElement>(".rc-paper")];
   let cleared = 0;
