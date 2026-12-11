@@ -283,3 +283,15 @@ test('所有画外返回出口统一位于左下角，且镜中邻房通过画�
     }
   }
 });
+
+test('积水通道与圆形孔洞均为画中直接点击的独立场景，跳入洞口不再藏于对话选项中', () => {
+  const passage = { ...createGame(), scene: 'floodedPassage' };
+  const holeEntry = actionGroup(passage, 'look-hole');
+  assert.ok(holeEntry?.anchor, '积水通道中的水下圆形孔洞应为画中可点击热区');
+  const drain = follow(passage, 'look-hole');
+  assert.equal(drain.scene, 'drainHole');
+  assert.equal(present(drain).space, 'basement-drain-hole');
+  assert.equal(present(drain).mode, 'environment');
+  const jumpGroup = actionGroup(drain, 'jump');
+  assert.ok(jumpGroup?.anchor, '圆形孔洞独立场景中跳入洞口应直接绑定画中漩涡石洞热区');
+});

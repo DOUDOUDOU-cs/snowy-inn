@@ -18,8 +18,9 @@ export const BASEMENT_WALK_TARGETS: Record<string, {
   "back-basement-stairs": { from: ["basementShore"], direction: "back", wet: false, target: "/scenes/basement-stairs.webp" },
   wade: { from: ["basementShore"], direction: "forward", wet: true, target: "/scenes/basement-passage.webp" },
   "back-shore": { from: ["floodedPassage"], direction: "back", wet: true, target: "/scenes/basement.webp" },
+  "look-hole": { from: ["floodedPassage"], direction: "forward", wet: true, target: "/scenes/basement-drain-hole.webp" },
   "follow-wall": { from: ["floodedPassage", "drainHole"], direction: "forward", wet: true, target: "/scenes/basement-flesh.webp" },
-  "back-passage": { from: ["fleshCorridor"], direction: "back", wet: true, target: "/scenes/basement-passage.webp" },
+  "back-passage": { from: ["fleshCorridor", "drainHole"], direction: "back", wet: true, target: "/scenes/basement-passage.webp" },
 };
 
 export function mountBasementLantern(shell: HTMLElement, frame: HTMLElement, scene: SceneId): BasementLanternHandle {

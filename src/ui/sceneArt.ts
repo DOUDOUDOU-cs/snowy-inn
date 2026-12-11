@@ -51,7 +51,7 @@ const artwork: Record<ArtId, ArtDefinition> = {
   banquet: { src: "/scenes/banquet-hall-observed.webp", alt: "空着的旧宴会厅，长桌留下杯印，移开的餐椅与椅脚拖痕朝向双开门，一侧小门通向厨房。", caption: "一楼 · 旧宴会厅", tone: "hearth" },
   basement: { src: "/scenes/basement.webp", alt: "石阶降入积水的地下通道，水面消失在昏暗拐角。", caption: "地下室 · 湿冷石道", tone: "deep" },
   basementStairs: { src: "/scenes/basement-stairs.webp", alt: "湿滑石阶沿左侧铁扶手向下延伸，尽头石柱挂着微弱壁灯，下方是通向暗处的积水拱道。", caption: "地下室 · 湿滑石阶", tone: "deep" },
-  basementPassage: { src: "/scenes/basement-passage.webp", alt: "穿过石拱后的狭长积水石道，两侧潮湿石壁缠着暗根，冷灰水雾在深处弥漫。", caption: "地下室 · 积水通道", tone: "deep" },
+  basementPassage: { src: "/scenes/basement-passage.webp", alt: "穿过石拱后的狭长积水石道，前景暗水中显露一口带湿石沿与漩涡的圆形孔洞，两侧潮湿石壁缠着暗根，冷灰水雾在深处弥漫。", caption: "地下室 · 积水通道", tone: "deep" },
   entrance: { src: "/scenes/inn-entrance.webp", alt: "雪夜旅馆门前，覆雪石阶通向厚木门，拱形石门框两侧挂着暖灯。", caption: "旅馆外 · 门前", tone: "frost" },
   receptionAttended: { src: "/scenes/reception-attended.webp", alt: "前台小姐在旧木柜台后，身后挂着男子肖像，旁边是楼梯与一楼走廊。", caption: "一楼 · 前台接待", tone: "hearth" },
   hallPortrait: { src: "/scenes/hall-portrait.webp", alt: "柜台后保养完好的男子肖像，灰发与胡须清楚，画中目光朝向观看的人。", caption: "前台 · 灯下的肖像", tone: "hearth" },
