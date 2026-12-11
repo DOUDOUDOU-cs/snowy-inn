@@ -120,7 +120,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
   }),
   entrance: state => ({
     location: "旅馆外", title: "孤零零的旅馆",
-    paragraphs: ["旅馆的规模不小，周围却看不到完整的村庄。门边不远处，有几口水井。", ...(state.flags.ruinsSeen ? ["想起那片村庄遗迹，你忽然觉得水井离旅馆太近了。"] : []), ...(state.flags.enteredInn ? ["你已经认得门内的暖意。回头望向来路，林间的脚印却像都朝着旅馆而来。", ...(state.forestSteps >= 5 ? ["门框上的漆又平整了。你记得自己在林中看见过那些裂痕。"] : [])] : state.forestSteps >= 8 ? ["门边的木板已被风蚀得发灰，招牌斜挂着；灯光却像第一次看见时一样亮。"] : state.forestSteps >= 5 ? ["招牌上的字迹比初见时淡了许多，屋檐裂开一道细缝。"] : state.forestSteps >= 2 ? ["门框上的新漆不知何时起了皮。"] : []), ...(state.flags.enteredInn && state.forestSteps >= 13 ? ["我不想再踏上那条只会绕回这里的路。也许该从旅馆本身寻找答案。"] : []), "再往前，就是旅馆的门。"],
+    paragraphs: ["旅馆的规模不小，周围却看不到完整的村庄。门前右侧不远处，立着一口带雪顶的石井。", ...(state.flags.ruinsSeen ? ["想起那片村庄遗迹，你忽然觉得水井离旅馆太近了。"] : []), ...(state.flags.enteredInn ? ["你已经认得门内的暖意。回头望向来路，林间的脚印却像都朝着旅馆而来。", ...(state.forestSteps >= 5 ? ["门框上的漆又平整了。你记得自己在林中看见过那些裂痕。"] : [])] : state.forestSteps >= 8 ? ["门边的木板已被风蚀得发灰，招牌斜挂着；灯光却像第一次看见时一样亮。"] : state.forestSteps >= 5 ? ["招牌上的字迹比初见时淡了许多，屋檐裂开一道细缝。"] : state.forestSteps >= 2 ? ["门框上的新漆不知何时起了皮。"] : []), ...(state.flags.enteredInn && state.forestSteps >= 13 ? ["我不想再踏上那条只会绕回这里的路。也许该从旅馆本身寻找答案。"] : []), "再往前，就是旅馆的门。"],
     choices: [
       { id: "well", text: "走近水井看看", next: "well" },
       { id: "enter", text: "进入旅馆", next: "reception", apply: current => ({ ...current, flags: { ...current.flags, enteredInn: true, emilySawRing: current.flags.emilySawRing || hasItem(current, "ring") } }) },

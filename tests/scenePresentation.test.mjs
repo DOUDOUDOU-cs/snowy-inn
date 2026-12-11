@@ -82,9 +82,9 @@ test('所有节点在多种规则状态下可用选择恰好分组一次，且�
 
 test('真实门前到大厅调查及返回同属大厅空间，办理与画像入口对准不同对象', () => {
   const entrance = follow(createGame(), 'approach');
-  assert.deepEqual(actionGroup(entrance, 'enter').anchor, { x: 47, y: 51 });
-  // 门前近景里水井就画在右侧，直接点它。
-  assert.deepEqual(actionGroup(entrance, 'well').anchor, { x: 93, y: 55 });
+  assert.deepEqual(actionGroup(entrance, 'enter').anchor, { x: 48, y: 57 });
+  // 门前庭院中景里水井就画在右前方东木廊前，直接点它。
+  assert.deepEqual(actionGroup(entrance, 'well').anchor, { x: 83, y: 62 });
   const reception = follow(entrance, 'enter');
   assert.equal(actionGroup(reception, 'start-check-in').kind, 'person');
   assert.equal(actionGroup(reception, 'look-hall-portrait').id, 'hall-portrait');
@@ -177,9 +177,9 @@ test('门前清晨与衰老都用近景锚点，空柜台不放人物热点', ()
     { time: 'night', forestSteps: 8 }, { time: 'morning', forestSteps: 8 },
   ]) {
     const state = { ...base, scene: 'entrance', ...variant };
-    // 近景里门在正中、水井在右侧，都是画中可点区域，不再退成画外箭头或远景坐标。
-    assert.deepEqual(actionGroup(state, 'enter').anchor, { x: 47, y: 51 }, JSON.stringify(variant));
-    assert.deepEqual(actionGroup(state, 'well').anchor, { x: 93, y: 55 }, JSON.stringify(variant));
+    // 统一 3D 庭院机位：拱门居中偏左，石井位于右中景东木廊前，四变体同构锁死。
+    assert.deepEqual(actionGroup(state, 'enter').anchor, { x: 48, y: 57 }, JSON.stringify(variant));
+    assert.deepEqual(actionGroup(state, 'well').anchor, { x: 83, y: 62 }, JSON.stringify(variant));
     assert.equal(actionGroup(state, 'well').edge, undefined);
   }
   const empty = { ...base, scene: 'reception', fusion: 5, flags: { ...base.flags, checkedIn: true, firstNightSlept: true, choseToStay: true, basementTruthSeen: true } };

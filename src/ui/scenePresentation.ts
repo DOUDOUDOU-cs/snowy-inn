@@ -34,11 +34,11 @@ const frame = (space: string, mode: Mode, ...groups: GroupDefinition[]): Present
 // These describe presentation, never availability. Only getScene's supplied choices become actions.
 // Reused choice IDs are assigned in their own scene; no text matching or target execution is needed.
 // Coordinates and extents follow the actual WebP pictures, including their day/night variants.
-const forestRoad = exit("forest-road", "林间小路", ["walk", "keep-walking"], 44, 86, 24, 14);
-const distantInn = exit("inn", "旅馆灯光", ["approach"], 64, 48, 22, 20);
+const forestRoad = exit("forest-road", "林间小路", ["walk", "keep-walking"], 46, 88, 26, 14);
+const distantInn = exit("inn", "旅馆灯光", ["approach"], 50, 45, 32, 28);
 const ruinsInnRoad = exit("inn-road", "回旅馆的旧路", ["approach"], 80, 86, 22, 14);
-const forestRuinsRoad = exit("ruins-road", "村庄遗迹", ["ruins"], 18, 74, 18, 16);
-const entranceRuinsRoad = exit("ruins-road", "村庄遗迹", ["ruins"], 12, 81, 18, 16);
+const forestRuinsRoad = exit("ruins-road", "村庄遗迹", ["ruins"], 17, 76, 16, 16);
+const entranceRuinsRoad = exit("ruins-road", "村庄遗迹", ["ruins"], 13, 66, 14, 14);
 const ruinsReturn = toward("left", exit("ruins-return", "回到遗迹旁", ["ruins", "leave-ring"]));
 const receptionReturn = toward("left", exit("reception-return", "回到柜台前", ["back-reception"]));
 const frontDesk = group("front-desk", "前台小姐", "person", ["start-check-in", "confront-basement", "meet-mirror-evidence", "ask-rescue", "breakfast-offer"], 23, 39, 11, 20);
@@ -79,8 +79,8 @@ const definitions: Record<SceneId, PresentationDefinition> = {
   arrival: frame("forest", "environment", distantInn, forestRoad),
   forest: frame("forest", "environment", distantInn, forestRoad, forestRuinsRoad),
   entrance: frame("entrance", "environment",
-    exit("inn-door", "旅馆木门", ["enter"], 47, 51, 14, 34), exit("well-road", "门旁水井", ["well"], 93, 55, 9, 15),
-    exit("forest-road", "林间小路", ["walk", "keep-walking"], 50, 90, 24, 11), entranceRuinsRoad),
+    exit("inn-door", "旅馆木门", ["enter"], 48, 57, 13, 24), exit("well-road", "门旁水井", ["well"], 83, 62, 18, 30),
+    exit("forest-road", "林间小路", ["walk", "keep-walking"], 48, 90, 28, 12), entranceRuinsRoad),
   // 林间道路：旅馆近处与村庄遗迹之间的过渡场景。
   // 道路由左下弯向右上；两处方向均直接落于画面雪道之上。
   forestRoad: frame("forestRoad", "environment",
