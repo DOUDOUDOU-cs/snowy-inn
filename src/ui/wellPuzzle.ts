@@ -37,9 +37,11 @@ interface VerletNode {
 const W = 1536;
 const H = 1024;
 const GROOVE_X = 992; // Carved recessed center groove on geometrically true well-v3 wooden roller (64.58%)
-const LOOSE_X = 1066; // Stage 0 slipping position on smooth barrel right of center groove
+const LOOSE_X = 1064; // Stage 0 slipping position on smooth barrel right of center groove
 const DROP_X = 996; // 64.84% dead center of dark well water ripples in well-v3
-const TAIL_X = 1082; // Loose pull-tail hang zone right of bucket line
+const TAIL_X = 1074; // Clean loose pull-tail hang zone clear to the right of bucket line
+const TAIL_CLEAT_X = 1144; // Right timber post anchor when tail is gripped taut (Stages 2-5)
+const TAIL_CLEAT_Y = 678;
 const AXLE_X = 1245; // Outer right iron bearing plate on right timber post (81.05%)
 const AXLE_Y = 562; // 54.88%
 const WELL_WATER_Y = 0.752 * H;
@@ -50,7 +52,7 @@ function rollerCenterY(x: number): number {
 }
 
 function rollerRadius(x: number): number {
-  return 34 + (x - 850) * (6 / 285);
+  return 34 + (x - 850) * (5 / 285);
 }
 
 // Orthonormal 3D basis extending outward-right & slightly toward viewer from the right timber post
@@ -747,96 +749,109 @@ export function openWellPuzzle(
         slipImpulse * Math.sin(now * 0.032) * 3.5;
     bucketWrap.style.setProperty("--bucket-sway", `${swayDeg.toFixed(2)}deg`);
 
-    // 4. Photographic braided hemp rope coils around roller + Verlet vertical lines
+    // 4. Photographic braided hemp rope coils hugging the wooden roller tightly & symmetrically
     backRopeCtx.clearRect(0, 0, W, H);
     ropeCtx.clearRect(0, 0, W, H);
 
-    const baseCoils = 7;
-    const settledWraps = isIdle ? 8 : [9, 8, 9, 11, 13, 13][view.stage]!;
+    const settledWraps = isIdle ? 8 : [7, 8, 9, 11, 13, 13][view.stage]!;
     const liveWrapsFloat = settledWraps + (!isIdle && view.stage >= 2 && view.stage <= 3 ? crankLiveProgress * 2 : 0);
     displayedWraps += (liveWrapsFloat - displayedWraps) * Math.min(1, dt * 10);
     const wrapCount = Math.ceil(displayedWraps);
-    const coilPitch = 12.2;
-    const baseStartX = GROOVE_X - 54;
-    const baseEndX = GROOVE_X + 32;
-    const seatedWrapX = baseEndX + coilPitch;
-    const looseCoilX = seatedWrapX + (wrapAnchorX - GROOVE_X) * (LOOSE_X - seatedWrapX) / (LOOSE_X - GROOVE_X);
+    const coilPitch = 11.4;
+    // Center the coil pack cleanly around GROOVE_X (x=992) once seated; in Stage 0 the active wrap slips right toward wrapAnchorX.
+    const packCenter = isIdle || view.stage >= 1 ? GROOVE_X : GROOVE_X - 8;
+    const packStartX = Math.max(862, packCenter - ((wrapCount - 1) * coilPitch) / 2);
 
     for (let i = 0; i < wrapCount; i += 1) {
-      const wx = i < baseCoils
-        ? baseStartX + i * (baseEndX - baseStartX) / (baseCoils - 1)
-        : looseCoilX + (i - baseCoils) * coilPitch;
-      if (wx > 1124) break;
+      const isSlippingWrap = !isIdle && view.stage === 0 && i === wrapCount - 1;
+      const wx = isSlippingWrap ? wrapAnchorX : packStartX + i * coilPitch;
+      if (wx < 858 || wx > 1122) continue;
       const alphaScale = Math.min(1, displayedWraps - i);
-      const r = rollerRadius(wx) * (Math.abs(wx - GROOVE_X) < 12 ? 0.94 : 1.0);
+      const r = rollerRadius(wx) * (Math.abs(wx - GROOVE_X) < 8 ? 0.96 : 1.0);
       const cy = rollerCenterY(wx);
       const topY = cy - r;
       const botY = cy + r;
 
-      // Back crest & bottom arc behind roller cylinder
+      // Subtle back crest hugging top & bottom edges of the wooden cylinder (never floating above!)
       backRopeCtx.save();
       backRopeCtx.globalAlpha = alphaScale;
       strokePhotorealRopePath(
         backRopeCtx,
         [
-          { x: wx - 5, y: topY + 6 },
-          { x: wx + 2, y: topY - 12 },
-          { x: wx + 11, y: topY + 7 },
+          { x: wx - 4, y: topY + 5 },
+          { x: wx + 1, y: topY - 2 },
+          { x: wx + 7, y: topY + 5 },
         ],
         ropeImg,
         isMorning,
-        13.6,
+        12.4,
         fiberPhase + i * 21,
-        0.22,
+        0.18,
       );
       strokePhotorealRopePath(
         backRopeCtx,
         [
-          { x: wx - 3, y: botY - 5 },
-          { x: wx + 3, y: botY + 10 },
-          { x: wx + 10, y: botY - 4 },
+          { x: wx - 3, y: botY - 4 },
+          { x: wx + 2, y: botY + 2 },
+          { x: wx + 7, y: botY - 4 },
         ],
         ropeImg,
         isMorning,
-        13.6,
+        12.4,
         fiberPhase + i * 21 + 18,
-        0.22,
+        0.18,
       );
       backRopeCtx.restore();
 
-      // Front oblique helical loop hugging barrel surface cleanly
+      // Front helical loop hugging cylinder profile tightly
       ropeCtx.save();
       ropeCtx.globalAlpha = alphaScale;
       strokePhotorealRopePath(
         ropeCtx,
         [
-          { x: wx + 10, y: topY + 3 },
-          { x: wx + 2, y: cy - r * 0.36 },
-          { x: wx - 4, y: cy + r * 0.36 },
-          { x: wx + 2, y: botY - 2 },
+          { x: wx + 5, y: topY + 1 },
+          { x: wx + 2, y: cy - r * 0.35 },
+          { x: wx - 2, y: cy + r * 0.35 },
+          { x: wx + 1, y: botY - 1 },
         ],
         ropeImg,
         isMorning,
-        15.6,
+        14.2,
         fiberPhase + i * 26,
-        0.38,
+        0.34,
       );
       ropeCtx.restore();
     }
 
-    // Active hanging rope descending from roller to oak bucket bail (or straight into calm well water when idle)
-    const activeDropX = isIdle ? DROP_X : looseCoilX + Math.max(0, displayedWraps - baseCoils - 1) * coilPitch + 2;
-    const dropTopY = rollerCenterY(activeDropX) + rollerRadius(activeDropX) - 2;
-    const bucketBailX = DROP_X + Math.sin((swayDeg * Math.PI) / 180) * 14;
-    const bucketBailY = isIdle ? WELL_WATER_Y + 8 : (bucketDisplayY / 100) * H - 114;
+    // Subtle cylindrical top/bottom shading across the coil pack so coils wrap 3D around the wooden roller
+    const coilSpanL = Math.max(854, packStartX - 10);
+    const coilSpanR = Math.min(1128, Math.max(packStartX + wrapCount * coilPitch + 6, wrapAnchorX + 12));
+    const cylTop = rollerCenterY(GROOVE_X) - rollerRadius(GROOVE_X) - 6;
+    const cylBot = rollerCenterY(GROOVE_X) + rollerRadius(GROOVE_X) + 6;
+    ropeCtx.save();
+    ropeCtx.globalCompositeOperation = "source-atop";
+    const cylGrad = ropeCtx.createLinearGradient(0, cylTop, 0, cylBot);
+    cylGrad.addColorStop(0, isMorning ? "rgba(235, 240, 248, 0.16)" : "rgba(255, 210, 150, 0.10)");
+    cylGrad.addColorStop(0.28, "rgba(0, 0, 0, 0)");
+    cylGrad.addColorStop(0.68, "rgba(0, 0, 0, 0.08)");
+    cylGrad.addColorStop(1, isMorning ? "rgba(18, 16, 14, 0.42)" : "rgba(6, 5, 4, 0.56)");
+    ropeCtx.fillStyle = cylGrad;
+    ropeCtx.fillRect(coilSpanL, cylTop, coilSpanR - coilSpanL, cylBot - cylTop);
+    ropeCtx.restore();
+
+    // Active hanging rope descending STRAIGHT DOWN from center groove (or slipping wrapAnchorX in Stage 0) to bucket bail
+    const activeDropX = isIdle || view.stage >= 1 ? DROP_X : wrapAnchorX;
+    const dropTopY = rollerCenterY(activeDropX) + rollerRadius(activeDropX) - 4;
+    const bucketBailX = DROP_X + Math.sin((swayDeg * Math.PI) / 180) * 10;
+    const bucketBailY = isIdle ? WELL_WATER_Y + 8 : (bucketDisplayY / 100) * H - 104;
 
     const segTarget = Math.max(
-      12,
+      10,
       Math.hypot(bucketBailX - activeDropX, bucketBailY - dropTopY) / (hangNodes.length - 1),
     );
     solveVerletChain(
       hangNodes,
-      view.stage >= 2 ? segTarget * 0.992 : segTarget,
+      view.stage >= 2 ? segTarget * 0.996 : segTarget,
       { x: activeDropX, y: dropTopY },
       { x: bucketBailX, y: bucketBailY },
       ropeGrab,
@@ -844,39 +859,42 @@ export function openWellPuzzle(
       slipImpulse * Math.sin(now * 0.025) * 320,
       dt,
     );
-    strokePhotorealRopePath(ropeCtx, hangNodes, ropeImg, isMorning, 15.2, fiberPhase, 0.32);
+    strokePhotorealRopePath(ropeCtx, hangNodes, ropeImg, isMorning, 14.6, fiberPhase, 0.28);
 
-    // Dangling counter-tail hanging beside active wrap (only visible when lifting taut rope!)
-    if (!isIdle) {
-      const tailStartX = wrapAnchorX + 16;
-      const tailStartY = rollerCenterY(tailStartX) + rollerRadius(tailStartX) * 0.65;
+    // Loose counter-tail: hangs cleanly to the right of the bucket in Stage 1, and pulls taut to the right post cleat in Stages 2-5
+    if (!isIdle && view.stage >= 1) {
+      const tailStartX = Math.min(1112, packStartX + (wrapCount - 1) * coilPitch + 2);
+      const tailStartY = rollerCenterY(tailStartX) + rollerRadius(tailStartX) * 0.72;
       const tailGrabEffective =
         tailGrab ??
         (view.stage >= 2
           ? {
               index: tailNodes.length - 1,
-              x: TAIL_X,
-              y: Math.min(WELL_WATER_Y - 110, tailStartY + 145),
+              x: TAIL_CLEAT_X,
+              y: TAIL_CLEAT_Y,
             }
           : null);
       const windTail =
-        (reducedMotion.matches ? 0 : Math.sin(now * 0.002 + 1.2) * (view.stage === 1 ? 18 : 6)) +
-        tailSlipImpulse * Math.sin(now * 0.032) * 320;
+        (reducedMotion.matches ? 0 : Math.sin(now * 0.002 + 1.2) * (view.stage === 1 ? 14 : 3)) +
+        tailSlipImpulse * Math.sin(now * 0.032) * 300;
+      const tailSegLen = view.stage >= 2
+        ? Math.hypot(TAIL_CLEAT_X - tailStartX, TAIL_CLEAT_Y - tailStartY) / (tailNodes.length - 1)
+        : 15.5;
       solveVerletChain(
         tailNodes,
-        view.stage >= 2 ? 18 : 22,
+        tailSegLen,
         { x: tailStartX, y: tailStartY },
-        null,
+        view.stage >= 2 && !tailGrab ? { x: TAIL_CLEAT_X, y: TAIL_CLEAT_Y } : null,
         tailGrabEffective,
-        view.stage === 1 ? 470 : 380,
+        view.stage === 1 ? 470 : 240,
         windTail,
         dt,
       );
-      strokePhotorealRopePath(ropeCtx, tailNodes, ropeImg, isMorning, 13.6, -fiberPhase, 0.30);
+      strokePhotorealRopePath(ropeCtx, tailNodes, ropeImg, isMorning, 12.6, -fiberPhase, 0.26);
       gripBtn.style.setProperty("--grip-x", `${tailNodes[5]!.x / W * 100}%`);
       gripBtn.style.setProperty("--grip-y", `${tailNodes[5]!.y / H * 100}%`);
     }
-    ropeBtn.style.setProperty("--rope-x", `${(hangNodes[4]!.x * .85 + wrapAnchorX * .15) / W * 100}%`);
+    ropeBtn.style.setProperty("--rope-x", `${(hangNodes[4]!.x * .85 + activeDropX * .15) / W * 100}%`);
     ropeBtn.style.setProperty("--rope-y", `${hangNodes[4]!.y / H * 100}%`);
 
     if (!isIdle && view.stage >= 3 && bucketBailY > 0 && bucketBailY < H) {
