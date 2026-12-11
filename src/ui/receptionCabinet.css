@@ -41,15 +41,15 @@
 .rc-ledger { left: 48.5%; top: 48%; width: 22.5%; translate: -50% -50%; transform: rotate(-4deg); }
 .rc-ledger img { filter: brightness(.82) saturate(.9) drop-shadow(5px 9px 10px #000d); }
 .rc-ledger:not(:disabled):is(:hover, :focus-visible) img { filter: brightness(1.02) saturate(.96) drop-shadow(0 0 8px #cba46466) drop-shadow(5px 9px 10px #000d); }
-.rc-paper { position: absolute; width: 21%; height: 34%; padding: 0; border: 0; border-radius: 2px 4px 3px 2px; background: radial-gradient(ellipse at 18% 78%, #5e3f2178, transparent 48%), radial-gradient(ellipse at 85% 22%, #4a311855, transparent 42%), repeating-linear-gradient(6deg, #5c412012 0 1px, transparent 1px 4px), linear-gradient(132deg, #a98e62, #8e744c 54%, #9c8258); box-shadow: 4px 8px 12px #000b, inset 0 0 16px #3a261288; cursor: grab; touch-action: none; transition: left 460ms cubic-bezier(.22, .61, .36, 1), top 460ms ease, transform 460ms ease; }
-.rc-paper::before { content: ""; position: absolute; inset: 15% 14%; opacity: .24; background: repeating-linear-gradient(176deg, transparent 0 13px, #3b2a16 14px 15px, transparent 16px 21px); clip-path: polygon(0 0, 81% 0, 94% 20%, 73% 30%, 98% 48%, 67% 60%, 89% 82%, 55% 100%, 0 100%); }
-.rc-paper::after { content: ""; position: absolute; inset: 0; background: linear-gradient(83deg, transparent 48%, #3c281238 49%, #c9b0862e 50%, transparent 52%); pointer-events: none; }
-.rc-paper-left { left: 33%; top: 28%; transform: rotate(-10deg); }
-.rc-paper-right { left: 45%; top: 32%; transform: rotate(8deg); }
-.rc-paper:focus-visible { outline: 1px solid #dac195; outline-offset: 4px; }
+.rc-paper { position: absolute; width: 20.5%; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; transition: left 460ms cubic-bezier(.22, .61, .36, 1), top 460ms ease, transform 460ms ease; }
+.rc-paper img { display: block; width: 100%; height: auto; pointer-events: none; filter: brightness(.78) saturate(.92) drop-shadow(5px 9px 10px #000c); transition: filter 220ms ease; }
+.rc-paper:not(.is-moved):is(:hover, :focus-visible) img { filter: brightness(.92) saturate(.96) drop-shadow(0 0 8px #d7b27244) drop-shadow(5px 9px 10px #000c); }
+.rc-paper-left { left: 32%; top: 24%; transform: rotate(-10deg); }
+.rc-paper-right { left: 45.5%; top: 28%; transform: rotate(8deg); }
+.rc-paper:focus-visible { outline: none; }
 .rc-paper:active { cursor: grabbing; }
-.rc-paper-left.is-moved { left: 11.5%; top: 38%; transform: rotate(-17deg) scale(.92); }
-.rc-paper-right.is-moved { left: 67.5%; top: 42%; transform: rotate(16deg) scale(.92); }
+.rc-paper-left.is-moved { left: 11.5%; top: 34%; transform: rotate(-17deg) scale(.92); }
+.rc-paper-right.is-moved { left: 67.5%; top: 38%; transform: rotate(16deg) scale(.92); }
 .rc-paper.is-moved { pointer-events: none; }
 
 /* Behind-the-counter unified inspection hotspots (calibrated against GPT behind-desk art) */
