@@ -36,40 +36,40 @@ interface VerletNode {
 
 const W = 1536;
 const H = 1024;
-const GROOVE_X = 465; // Carved recessed groove on original tilted wooden roller
-const LOOSE_X = 540; // Stage 0 slipping position on smooth barrel right of groove
-const DROP_X = 534; // 34.77% dead center of dark well water in original scene
-const TAIL_X = 598; // Loose pull-tail hang zone right of bucket line
-const AXLE_X = 112; // Outer left face of left timber post aligned along roller axis (7.29%)
-const AXLE_Y = 266; // 25.98%
-const WELL_WATER_Y = 0.72 * H;
+const GROOVE_X = 1205; // Carved recessed center groove on new right-side wooden roller (78.45%)
+const LOOSE_X = 1268; // Stage 0 slipping position on smooth barrel right of center groove
+const DROP_X = 1218; // 79.30% dead center of dark well water in new right-side well scene
+const TAIL_X = 1295; // Loose pull-tail hang zone right of bucket line
+const AXLE_X = 1476; // Outer right iron bearing plate on right timber post (96.09%)
+const AXLE_Y = 542; // 52.93%
+const WELL_WATER_Y = 0.758 * H;
 const ROPE_TILE_PERIOD = 64;
 
 function rollerCenterY(x: number): number {
-  return 307 + (x - 290) * 0.2314;
+  return 554 - (x - 1085) * 0.036;
 }
 
 function rollerRadius(x: number): number {
-  return 54 - (x - 290) * (14 / 350);
+  return 38 + (x - 1085) * (5 / 250);
 }
 
-// Orthonormal 3D basis extending leftward along original well-morning.webp +13.03deg axle
-const U_AXIS = { x: -0.94, y: -0.225, z: 0.25 };
-const U_UP = { x: -0.225, y: 0.974, z: 0 };
-const U_FWD = { x: 0.24, y: 0.056, z: 0.969 };
+// Orthonormal 3D basis extending outward-right & slightly toward viewer from the right timber post
+const U_AXIS = { x: 0.72, y: -0.04, z: 0.693 };
+const U_UP = { x: 0.04, y: 0.999, z: 0 };
+const U_FWD = { x: -0.692, y: 0.028, z: 0.721 };
 const TOP_BORE = { x: 0.5942, y: 0.1172 };
 const BOT_BORE = { x: 0.5349, y: 0.9250 };
 
 const OBSERVATIONS = [
   "湿麻绳正搭在平滑的横木滚筒右半段打滑。顺着木轴向左拨进中间刻出的凹槽里。",
   "井绳已经卡进木轴凹槽，可右下方垂下的绳头仍在滑动。拽紧并握稳那截松绳头。",
-  "绳身已绷紧在轮轴凹槽里，握住左侧锻铁手摇把顺着滚木轮轴圆周摇转，横木滚筒会跟着卷起井绳。",
-  "水桶还在井下。继续摇转左侧铁摇把，把湿橡木桶拉到青石井沿下。",
+  "绳身已绷紧在轮轴凹槽里，握住右侧锻铁手摇把顺着滚木轮轴圆周摇转，横木滚筒会跟着卷起井绳。",
+  "水桶还在井下。继续摇转右侧铁摇把，把湿橡木桶拉到青石井沿下。",
   "湿橡木桶已经升到井沿下。低头看看桶内，取走里面躺着的物件。",
   "银白色钥匙已收进随身物品，可以收起井边操作继续探索。",
 ];
 
-const BUCKET_Y_STAGE: readonly number[] = [95, 95, 93, 76.5, 65.5, 57.5];
+const BUCKET_Y_STAGE: readonly number[] = [96, 96, 93, 81.5, 72.5, 66.5];
 
 function positiveMod(value: number, period: number): number {
   const m = value % period;
@@ -286,7 +286,7 @@ export function openWellPuzzle(
     <button class="well-zone well-zone--grip" type="button" data-part="grip" aria-label="松出的绳头：拉紧握稳">
       <span class="well-zone-label">握稳绳头</span>
     </button>
-    <button class="well-zone well-zone--crank" type="button" data-part="crank" aria-label="左侧锻铁手摇把：顺着滚木轮轴圆周摇动">
+    <button class="well-zone well-zone--crank" type="button" data-part="crank" aria-label="右侧锻铁手摇把：顺着滚木轮轴圆周摇动">
       <span class="well-zone-label">转动摇把</span>
     </button>
     <button class="well-zone well-zone--bucket" type="button" data-part="bucket" aria-label="井中木桶：察看或低头查看桶内">
@@ -488,13 +488,13 @@ export function openWellPuzzle(
   function drawRollerMotionAnd3DCrank(): void {
     rollerCrankCtx.clearRect(0, 0, W, H);
 
-    // 1. Subtle rolling bark/ridge motion bands clipped ONLY inside bare middle section of original roller
+    // 1. Subtle rolling bark/ridge motion bands clipped ONLY inside bare middle section of new right-side roller
     rollerCrankCtx.save();
     rollerCrankCtx.beginPath();
-    rollerCrankCtx.moveTo(228, rollerCenterY(228) - rollerRadius(228) * 0.72);
-    rollerCrankCtx.lineTo(638, rollerCenterY(638) - rollerRadius(638) * 0.72);
-    rollerCrankCtx.lineTo(638, rollerCenterY(638) + rollerRadius(638) * 0.96);
-    rollerCrankCtx.lineTo(228, rollerCenterY(228) + rollerRadius(228) * 0.96);
+    rollerCrankCtx.moveTo(1088, rollerCenterY(1088) - rollerRadius(1088) * 0.85);
+    rollerCrankCtx.lineTo(1332, rollerCenterY(1332) - rollerRadius(1332) * 0.85);
+    rollerCrankCtx.lineTo(1332, rollerCenterY(1332) + rollerRadius(1332) * 0.96);
+    rollerCrankCtx.lineTo(1088, rollerCenterY(1088) + rollerRadius(1088) * 0.96);
     rollerCrankCtx.closePath();
     rollerCrankCtx.clip();
 
@@ -503,8 +503,8 @@ export function openWellPuzzle(
       const cosP = Math.cos(phi);
       if (cosP <= -0.1) continue;
       const sinP = Math.sin(phi);
-      const yL = rollerCenterY(228) + sinP * rollerRadius(228) * 0.92;
-      const yR = rollerCenterY(638) + sinP * rollerRadius(638) * 0.92;
+      const yL = rollerCenterY(1088) + sinP * rollerRadius(1088) * 0.92;
+      const yR = rollerCenterY(1332) + sinP * rollerRadius(1332) * 0.92;
       rollerCrankCtx.strokeStyle =
         k % 2 === 0
           ? isMorning
@@ -513,24 +513,24 @@ export function openWellPuzzle(
           : isMorning
             ? `rgba(182, 166, 146, ${(0.14 * cosP).toFixed(3)})`
             : `rgba(128, 148, 176, ${(0.12 * cosP).toFixed(3)})`;
-      rollerCrankCtx.lineWidth = 2.6;
+      rollerCrankCtx.lineWidth = 2.4;
       rollerCrankCtx.beginPath();
-      rollerCrankCtx.moveTo(228, yL);
-      rollerCrankCtx.lineTo(638, yR);
+      rollerCrankCtx.moveTo(1088, yL);
+      rollerCrankCtx.lineTo(1332, yR);
       rollerCrankCtx.stroke();
     }
     rollerCrankCtx.restore();
 
-    // 2. True 3D Projected Forged-Iron Crank + Axial Turned-Oak Grip aligned along U_AXIS (+13.03deg)
+    // 2. True 3D Projected Forged-Iron Crank + Axial Turned-Oak Grip on the right timber post
     const cosA = Math.cos(crankRad);
     const sinA = Math.sin(crankRad);
     const dirX = cosA * U_FWD.x + sinA * U_UP.x;
     const dirY = cosA * U_FWD.y + sinA * U_UP.y;
     const dirZ = cosA * U_FWD.z + sinA * U_UP.z; // >0 = swinging toward viewer, <0 = behind axle
 
-    const stubLen = 22;
-    const armLen = 76;
-    const gripLen = 66;
+    const stubLen = 14;
+    const armLen = 58;
+    const gripLen = 36;
 
     const hub = { x: AXLE_X, y: AXLE_Y };
     const stub = { x: AXLE_X + stubLen * U_AXIS.x, y: AXLE_Y + stubLen * U_AXIS.y };
@@ -730,9 +730,9 @@ export function openWellPuzzle(
     const liveWrapsFloat = settledWraps + (view.stage >= 2 && view.stage <= 3 ? crankLiveProgress * 2 : 0);
     displayedWraps += (liveWrapsFloat - displayedWraps) * Math.min(1, dt * 10);
     const wrapCount = Math.ceil(displayedWraps);
-    const coilPitch = 15;
-    const baseStartX = GROOVE_X - 72;
-    const baseEndX = GROOVE_X + 42;
+    const coilPitch = 11.5;
+    const baseStartX = GROOVE_X - 54;
+    const baseEndX = GROOVE_X + 32;
     const seatedWrapX = baseEndX + coilPitch;
     const looseCoilX = seatedWrapX + (wrapAnchorX - GROOVE_X) * (LOOSE_X - seatedWrapX) / (LOOSE_X - GROOVE_X);
 
@@ -740,7 +740,7 @@ export function openWellPuzzle(
       const wx = i < baseCoils
         ? baseStartX + i * (baseEndX - baseStartX) / (baseCoils - 1)
         : looseCoilX + (i - baseCoils) * coilPitch;
-      if (wx > 612) break;
+      if (wx > 1326) break;
       const alphaScale = Math.min(1, displayedWraps - i);
       const r = rollerRadius(wx) * (Math.abs(wx - GROOVE_X) < 12 ? 0.94 : 1.0);
       const cy = rollerCenterY(wx);
@@ -949,11 +949,11 @@ export function openWellPuzzle(
     if (event.detail === 0) triggerInteraction("grip");
   });
 
-  // Gesture 3: 360-degree circular turning on the true 3D-projected left-post iron crank
+  // Gesture 3: 360-degree circular turning on the true 3D-projected right-post iron crank
   let crankDrag: { id: number; lastAngle: number; accum: number; moved: boolean } | null = null;
   function pointerCrankAngle(clientX: number, clientY: number): number {
     const pt = clientToStage(clientX, clientY);
-    return (Math.atan2(pt.y - AXLE_Y, pt.x - (AXLE_X - 24)) * 180) / Math.PI;
+    return (Math.atan2(pt.y - AXLE_Y, pt.x - (AXLE_X + 20)) * 180) / Math.PI;
   }
   crankBtn.addEventListener("pointerdown", event => {
     if (closed || event.button > 0) return;

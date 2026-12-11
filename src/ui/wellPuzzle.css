@@ -52,9 +52,9 @@
 /* Rising oak bucket stays behind the rope and front coping stones in stages 0-5. */
 .well-bucket-wrap {
   position: absolute;
-  left: 34.77%;
-  top: var(--bucket-y, 88%);
-  width: 11.6%;
+  left: 79.3%;
+  top: var(--bucket-y, 92%);
+  width: 10.6%;
   translate: -50% -50%;
   transform: rotate(var(--bucket-sway, 0deg));
   transform-origin: 50% 8%;
@@ -111,8 +111,8 @@
 .well-zone:focus-visible { outline: none; }
 
 .well-zone--groove {
-  left: 30.27%;
-  top: 33.9%;
+  left: 78.45%;
+  top: 53.5%;
   width: 9%;
   height: 14%;
 }
@@ -122,19 +122,20 @@
 }
 
 .well-zone--rope {
-  left: var(--rope-x, 34.77%);
-  top: var(--rope-y, 52%);
+  left: var(--rope-x, 79.3%);
+  top: var(--rope-y, 64%);
   width: 8%;
-  height: 26%;
+  height: 24%;
   cursor: grab;
   touch-action: none;
 }
 
 .well-zone--grip {
-  left: var(--grip-x, 39.2%);
-  top: var(--grip-y, 53%);
+  left: var(--grip-x, 84.3%);
+  top: var(--grip-y, 65%);
   width: 8.5%;
-  height: 22%;
+  height: 20%;
+  z-index: 9;
   cursor: grab;
   touch-action: none;
 }
@@ -144,25 +145,25 @@
 }
 
 .well-zone--crank {
-  left: var(--crank-x, 6.2%);
-  top: var(--crank-y, 26.2%);
-  width: 13.8%;
-  height: 24.5%;
+  left: var(--crank-x, 94.5%);
+  top: var(--crank-y, 54%);
+  width: 12.5%;
+  height: 22%;
   cursor: grab;
   touch-action: none;
 }
 
 .well-zone--crank .well-zone-label {
-  left: 66%;
+  left: 32%;
 }
 
 .well-zone--crank.is-dragging { cursor: grabbing; }
 
 .well-zone--bucket {
-  left: 34.77%;
-  top: var(--bucket-hit-y, 68%);
+  left: 79.3%;
+  top: var(--bucket-hit-y, 75%);
   width: 13%;
-  height: 20%;
+  height: 18%;
   cursor: pointer;
   touch-action: none;
 }
@@ -324,11 +325,11 @@
   color: #fff6e0;
 }
 
-/* Quiet Diegetic Reaction Whisper at bottom-right clear of stone well */
+/* Quiet Diegetic Reaction Whisper at bottom-left clear of right-side stone well */
 .well-whisper-bar {
   position: absolute;
   z-index: 14;
-  right: clamp(18px, 3vw, 40px);
+  left: clamp(84px, 7.8vw, 118px);
   bottom: clamp(18px, 3vh, 34px);
   max-width: min(26em, 44%);
   padding: 12px 18px 14px;
@@ -403,7 +404,7 @@
 @media (max-aspect-ratio: 1/1), (max-width: 760px) {
   .well-stage { position: relative; overflow: visible; }
   .well-stage-bg { position: relative; height: auto; aspect-ratio: 3 / 2; }
-  .well-whisper-bar { position: relative; right: auto; bottom: auto; max-width: none; margin-top: 12px; }
+  .well-whisper-bar { position: relative; left: auto; bottom: auto; max-width: none; margin-top: 12px; }
   .well-stage .well-back-curio { left: 10px; bottom: 10px; top: auto; }
 }
 
