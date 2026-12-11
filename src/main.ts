@@ -596,7 +596,7 @@ function renderStory(): void {
   }, { signal: trayEvents.signal });
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || heldItem === null || document.querySelector("dialog[open], .scene-menu")
-      || activeRuinStage || activeWellStage || activeWardrobeStage || activeLloydStage || activeCabinetStage || activeDrawerStage || activeRegistryStage) return;
+      || activeRuinStage || (activeWellStage && shell.dataset.wellStage === "active") || activeWardrobeStage || activeLloydStage || activeCabinetStage || activeDrawerStage || activeRegistryStage) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     putDown();
@@ -645,6 +645,21 @@ function renderStory(): void {
   let acted = false;
   let puzzleOpen = false;
   const onChoose = (choiceId: string, button: HTMLButtonElement, followupChoice?: string): void => {
+      // Allow leaving cleanly from the inline well stage even after direct rope interaction advanced well -> rope* / silverKey.
+      if (choiceId === "leave-well" && activeWellStage && shell.dataset.wellStage === "inline" && !acted && epoch === viewEpoch && game) {
+        acted = true;
+        button.disabled = true;
+        activeWellStage.destroy();
+        activeWellStage = null;
+        if (getScene(game).choices.some(candidate => candidate.id === "leave-rope")) {
+          commitRecords(recordChoice(records, "leave-rope"));
+        }
+        if (game && getScene(game).choices.some(candidate => candidate.id === "leave-well")) {
+          commitRecords(recordChoice(records, "leave-well"));
+        }
+        renderStory();
+        return;
+      }
       const choice = scene.choices.find(candidate => candidate.id === choiceId);
       // 校验视图和当前规则产物；视觉回调永不补写选择。
       if (!choice || acted || puzzleOpen || epoch !== viewEpoch || game !== snapshot) return;
@@ -927,6 +942,56 @@ function renderStory(): void {
       });
       if (snapshot.scene === "banquetTable") {
         activeBanquetTable = mountBanquetTableLayer(frame!);
+      }
+      if (["well", "ropeSlips", "ropeOnWindlass", "ropeWrapped", "ropeWoundOnce", "ropeWoundTwice", "ringDropped", "silverKey"].includes(snapshot.scene)) {
+        const journeyId = records.current?.id;
+        const canPullRope = snapshot.scene === "well" && scene.choices.some(candidate => candidate.id === "pull-rope");
+        const existingWell = wellPuzzleView(snapshot);
+        const isIdleWell = !canPullRope && (!existingWell || existingWell.stage === 5);
+        const initialWell = existingWell ?? {
+          stage: 0 as const,
+          title: "井绳与旧轱辘",
+          description: isIdleWell
+            ? "井绳垂在暗水里，木辘轳静静架在井口。"
+            : "井绳似乎被什么东西拉得很紧。直接顺着木轴向左拨进凹槽，或握住右侧摇把试探。",
+          hint: "先把湿滑的井绳向左拨进木轴中央凹槽，再握稳松绳头并摇转右侧铁摇把。",
+        };
+        activeWellStage = openWellPuzzle(shell, frame!, initialWell, snapshot.time, interaction => {
+          if (epoch !== viewEpoch || records.current?.id !== journeyId || !game) return null;
+          if (isIdleWell) {
+            const idleMsg = interaction === "crank"
+              ? "木辘轳空转了一圈，井底没有挂着重物。"
+              : "湿麻绳在水里晃了晃，井底空荡荡的，只带起一圈冷波。";
+            return { view: initialWell, feedback: idleMsg };
+          }
+          // If still on 'well', transparently commit 'pull-rope' on the player's very first physical gesture!
+          if (game.scene === "well" && getScene(game).choices.some(candidate => candidate.id === "pull-rope")) {
+            commitRecords(recordChoice(records, "pull-rope"));
+          }
+          if (!game || !wellPuzzleView(game)) return null;
+          const before = game;
+          const proposal = wellPuzzleAction(before, interaction);
+          if (proposal.choiceId && getScene(before).choices.some(candidate => candidate.id === proposal.choiceId)) {
+            commitRecords(recordChoice(records, proposal.choiceId));
+          }
+          const view = wellPuzzleView(game!);
+          if (!view) return null;
+          if (!before.inventory.includes("silverKey") && game!.inventory.includes("silverKey")) {
+            feedback = "已收好：银白色钥匙";
+            window.setTimeout(() => {
+              if (epoch === viewEpoch && records.current?.id === journeyId) renderStory();
+            }, 380);
+          }
+          return { view, feedback: proposal.feedback, warning: recordStore.message || undefined };
+        }, () => {
+          if (epoch !== viewEpoch || records.current?.id !== journeyId) return;
+          activeWellStage = null;
+          renderStory();
+        }, recordStore.message || undefined, {
+          inline: true,
+          idle: isIdleWell,
+          startQuiet: snapshot.scene === "well" || snapshot.scene === "ringDropped" || snapshot.scene === "silverKey",
+        });
       }
       if (snapshot.scene === "ringFind" && !snapshot.flags.ringFound) {
         const journeyId = records.current?.id ?? "";

@@ -7,6 +7,67 @@
   display: none !important;
 }
 
+/* Inline well stage: lives seamlessly inside the normal well scene without hiding HUD, door exit, or ring-drop */
+.game-shell[data-well-stage="inline"] .scene-hotspots {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.game-shell[data-well-stage="inline"] .scene-hotspots .hotspot {
+  pointer-events: auto;
+}
+
+.game-shell[data-well-stage="inline"] .scene-hotspots .hotspot[data-group="well-rope"],
+.game-shell[data-well-stage="inline"] .scene-hotspots .hotspot[data-group="windlass"],
+.game-shell[data-well-stage="inline"] .scene-hotspots .hotspot[data-group="bucket"] {
+  display: none;
+}
+
+.game-shell[data-well-stage="inline"][data-well-interacted="true"] .scene-text {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.well-stage.is-inline {
+  z-index: 2;
+  pointer-events: none;
+  animation: none;
+}
+
+.well-stage.is-inline .well-zone,
+.well-stage.is-inline .well-whisper-bar,
+.well-stage.is-inline .well-bucket-inspect.is-open {
+  pointer-events: auto;
+}
+
+.well-stage.is-inline .well-back-curio {
+  display: none;
+}
+
+.well-stage.is-inline.is-quiet .well-whisper-bar {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px);
+}
+
+.well-stage.is-inline .well-whisper-bar {
+  left: clamp(20px, 3vw, 44px);
+  bottom: clamp(18px, 3vh, 30px);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.game-shell[data-well-stage="inline"][data-mode="detail"] .well-whisper-bar {
+  left: clamp(78px, 7.8vw, 108px);
+}
+
+.well-stage.is-idle .well-zone--groove,
+.well-stage.is-idle .well-zone--grip,
+.well-stage.is-idle .well-zone--bucket,
+.well-stage.is-idle .well-bucket-wrap {
+  display: none;
+}
+
 .well-stage {
   position: absolute;
   inset: 0;
@@ -38,7 +99,7 @@
 
 .well-stage-bg,
 .well-front-lip {
-  object-fit: cover;
+  object-fit: fill;
   user-select: none;
   -webkit-user-drag: none;
 }

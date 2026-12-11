@@ -237,6 +237,12 @@ function strokePhotorealRopePath(
   }
 }
 
+export interface WellPuzzleOptions {
+  inline?: boolean;
+  idle?: boolean;
+  startQuiet?: boolean;
+}
+
 export function openWellPuzzle(
   shell: HTMLElement,
   frame: HTMLElement,
@@ -245,8 +251,13 @@ export function openWellPuzzle(
   onInteract: (interaction: WellInteraction) => WellResult | null,
   onClose: () => void,
   initialWarning?: string,
+  options?: WellPuzzleOptions,
 ): WellStageHandle {
-  shell.dataset.wellStage = "active";
+  const isInline = Boolean(options?.inline);
+  const isIdle = Boolean(options?.idle);
+  let isQuiet = Boolean(options?.startQuiet ?? isInline);
+  shell.dataset.wellStage = isInline ? "inline" : "active";
+  if (!isQuiet) shell.dataset.wellInteracted = "true";
   const previousFocus = document.activeElement;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const isMorning = time === "morning";
@@ -261,6 +272,9 @@ export function openWellPuzzle(
 
   const stage = document.createElement("div");
   stage.className = "well-stage";
+  if (isInline) stage.classList.add("is-inline");
+  if (isIdle) stage.classList.add("is-idle");
+  if (isQuiet) stage.classList.add("is-quiet");
   stage.dataset.stage = String(initial.stage);
   stage.dataset.tone = time;
   stage.setAttribute("role", "region");
@@ -364,8 +378,8 @@ export function openWellPuzzle(
   let fiberPhase = 0;
   let crankLiveProgress = 0;
   let bucketDisplayY = BUCKET_Y_STAGE[initial.stage]!;
-  let wrapAnchorX = initial.stage >= 1 ? GROOVE_X : LOOSE_X;
-  let displayedWraps = [9, 8, 9, 11, 13, 13][initial.stage]!;
+  let wrapAnchorX = isIdle || initial.stage >= 1 ? GROOVE_X : LOOSE_X;
+  let displayedWraps = isIdle ? 8 : [9, 8, 9, 11, 13, 13][initial.stage]!;
   let slipImpulse = 0;
   let tailSlipImpulse = 0;
   let animCrankRemain = 0;
@@ -421,8 +435,9 @@ export function openWellPuzzle(
   function renderUI(): void {
     stage.dataset.stage = String(view.stage);
 
-    stageLabelEl.textContent =
-      view.stage === 5
+    stageLabelEl.textContent = isIdle
+      ? "井绳与木辘轳 · 井下空荡"
+      : view.stage === 5
         ? "木桶已上井沿 · 银白色钥匙已收好"
         : view.stage === 4
           ? "木桶已升到井沿 · 可查看桶内"
@@ -437,24 +452,35 @@ export function openWellPuzzle(
     const bucketLbl = bucketBtn.querySelector<HTMLElement>(".well-zone-label")!;
     bucketLbl.textContent = view.stage < 4 ? "井下木桶" : view.stage === 4 ? "低头查看桶内" : "察看空桶";
 
-    hintText.hidden = hintLevel === 0;
-    hintText.textContent = hintLevel === 0 ? "" : hintLevel === 1 ? OBSERVATIONS[view.stage]! : view.hint;
+    hintToggle.hidden = isIdle;
+    hintText.hidden = isIdle || hintLevel === 0;
+    hintText.textContent = isIdle || hintLevel === 0 ? "" : hintLevel === 1 ? OBSERVATIONS[view.stage]! : view.hint;
     hintToggle.textContent = hintLevel === 0 ? "察看细节" : hintLevel === 1 ? "再看提示" : "收起提示";
-    hintToggle.setAttribute("aria-expanded", String(hintLevel > 0));
+    hintToggle.setAttribute("aria-expanded", String(!isIdle && hintLevel > 0));
 
     if (!feedbackEl.textContent) feedbackEl.textContent = view.description;
   }
 
+  function markInteracted(): void {
+    if (!isQuiet) return;
+    isQuiet = false;
+    stage.classList.remove("is-quiet");
+    shell.dataset.wellInteracted = "true";
+  }
+
   function triggerInteraction(part: WellInteraction): boolean {
     if (closed || interacting) return false;
+    markInteracted();
     interacting = true;
     try {
       const prevStage = view.stage;
       const result = onInteract(part);
       if (closed) return false;
       if (!result) {
-        teardown();
-        onClose();
+        if (!isInline) {
+          teardown();
+          onClose();
+        }
         return false;
       }
       const advanced = result.view.stage !== prevStage;
@@ -708,7 +734,7 @@ export function openWellPuzzle(
 
     // 3. Smoothly slide wrapAnchorX from slippery LOOSE_X into carved GROOVE_X when seated
     const desiredAnchorX =
-      view.stage >= 1
+      isIdle || view.stage >= 1
         ? GROOVE_X
         : ropeGrab
           ? Math.max(GROOVE_X - 8, Math.min(LOOSE_X + 26, ropeGrab.x))
@@ -721,16 +747,16 @@ export function openWellPuzzle(
         slipImpulse * Math.sin(now * 0.032) * 3.5;
     bucketWrap.style.setProperty("--bucket-sway", `${swayDeg.toFixed(2)}deg`);
 
-    // 4. Photographic braided hemp rope coils around +13.03deg tilted roller + Verlet vertical lines
+    // 4. Photographic braided hemp rope coils around roller + Verlet vertical lines
     backRopeCtx.clearRect(0, 0, W, H);
     ropeCtx.clearRect(0, 0, W, H);
 
     const baseCoils = 7;
-    const settledWraps = [9, 8, 9, 11, 13, 13][view.stage]!;
-    const liveWrapsFloat = settledWraps + (view.stage >= 2 && view.stage <= 3 ? crankLiveProgress * 2 : 0);
+    const settledWraps = isIdle ? 8 : [9, 8, 9, 11, 13, 13][view.stage]!;
+    const liveWrapsFloat = settledWraps + (!isIdle && view.stage >= 2 && view.stage <= 3 ? crankLiveProgress * 2 : 0);
     displayedWraps += (liveWrapsFloat - displayedWraps) * Math.min(1, dt * 10);
     const wrapCount = Math.ceil(displayedWraps);
-    const coilPitch = 11.5;
+    const coilPitch = 12.2;
     const baseStartX = GROOVE_X - 54;
     const baseEndX = GROOVE_X + 32;
     const seatedWrapX = baseEndX + coilPitch;
@@ -759,9 +785,9 @@ export function openWellPuzzle(
         ],
         ropeImg,
         isMorning,
-        12.5,
+        13.6,
         fiberPhase + i * 21,
-        0.24,
+        0.22,
       );
       strokePhotorealRopePath(
         backRopeCtx,
@@ -772,13 +798,13 @@ export function openWellPuzzle(
         ],
         ropeImg,
         isMorning,
-        12.5,
+        13.6,
         fiberPhase + i * 21 + 18,
-        0.24,
+        0.22,
       );
       backRopeCtx.restore();
 
-      // Front oblique helical loop hugging barrel surface cleanly along +13deg tilt
+      // Front oblique helical loop hugging barrel surface cleanly
       ropeCtx.save();
       ropeCtx.globalAlpha = alphaScale;
       strokePhotorealRopePath(
@@ -791,18 +817,18 @@ export function openWellPuzzle(
         ],
         ropeImg,
         isMorning,
-        14.2,
+        15.6,
         fiberPhase + i * 26,
-        0.44,
+        0.38,
       );
       ropeCtx.restore();
     }
 
-    // Active hanging rope descending from rightmost active coil to oak bucket bail
-    const activeDropX = looseCoilX + Math.max(0, displayedWraps - baseCoils - 1) * coilPitch + 2;
+    // Active hanging rope descending from roller to oak bucket bail (or straight into calm well water when idle)
+    const activeDropX = isIdle ? DROP_X : looseCoilX + Math.max(0, displayedWraps - baseCoils - 1) * coilPitch + 2;
     const dropTopY = rollerCenterY(activeDropX) + rollerRadius(activeDropX) - 2;
     const bucketBailX = DROP_X + Math.sin((swayDeg * Math.PI) / 180) * 14;
-    const bucketBailY = (bucketDisplayY / 100) * H - 114;
+    const bucketBailY = isIdle ? WELL_WATER_Y + 8 : (bucketDisplayY / 100) * H - 114;
 
     const segTarget = Math.max(
       12,
@@ -818,40 +844,42 @@ export function openWellPuzzle(
       slipImpulse * Math.sin(now * 0.025) * 320,
       dt,
     );
-    strokePhotorealRopePath(ropeCtx, hangNodes, ropeImg, isMorning, 13.8, fiberPhase, 0.36);
+    strokePhotorealRopePath(ropeCtx, hangNodes, ropeImg, isMorning, 15.2, fiberPhase, 0.32);
 
-    // Dangling counter-tail hanging beside active wrap
-    const tailStartX = wrapAnchorX + 16;
-    const tailStartY = rollerCenterY(tailStartX) + rollerRadius(tailStartX) * 0.65;
-    const tailGrabEffective =
-      tailGrab ??
-      (view.stage >= 2
-        ? {
-            index: tailNodes.length - 1,
-            x: TAIL_X,
-            y: Math.min(WELL_WATER_Y - 110, tailStartY + 145),
-          }
-        : null);
-    const windTail =
-      (reducedMotion.matches ? 0 : Math.sin(now * 0.002 + 1.2) * (view.stage === 1 ? 18 : 6)) +
-      tailSlipImpulse * Math.sin(now * 0.032) * 320;
-    solveVerletChain(
-      tailNodes,
-      view.stage >= 2 ? 18 : 22,
-      { x: tailStartX, y: tailStartY },
-      null,
-      tailGrabEffective,
-      view.stage === 1 ? 470 : 380,
-      windTail,
-      dt,
-    );
-    strokePhotorealRopePath(ropeCtx, tailNodes, ropeImg, isMorning, 12.6, -fiberPhase, 0.34);
+    // Dangling counter-tail hanging beside active wrap (only visible when lifting taut rope!)
+    if (!isIdle) {
+      const tailStartX = wrapAnchorX + 16;
+      const tailStartY = rollerCenterY(tailStartX) + rollerRadius(tailStartX) * 0.65;
+      const tailGrabEffective =
+        tailGrab ??
+        (view.stage >= 2
+          ? {
+              index: tailNodes.length - 1,
+              x: TAIL_X,
+              y: Math.min(WELL_WATER_Y - 110, tailStartY + 145),
+            }
+          : null);
+      const windTail =
+        (reducedMotion.matches ? 0 : Math.sin(now * 0.002 + 1.2) * (view.stage === 1 ? 18 : 6)) +
+        tailSlipImpulse * Math.sin(now * 0.032) * 320;
+      solveVerletChain(
+        tailNodes,
+        view.stage >= 2 ? 18 : 22,
+        { x: tailStartX, y: tailStartY },
+        null,
+        tailGrabEffective,
+        view.stage === 1 ? 470 : 380,
+        windTail,
+        dt,
+      );
+      strokePhotorealRopePath(ropeCtx, tailNodes, ropeImg, isMorning, 13.6, -fiberPhase, 0.30);
+      gripBtn.style.setProperty("--grip-x", `${tailNodes[5]!.x / W * 100}%`);
+      gripBtn.style.setProperty("--grip-y", `${tailNodes[5]!.y / H * 100}%`);
+    }
     ropeBtn.style.setProperty("--rope-x", `${(hangNodes[4]!.x * .85 + wrapAnchorX * .15) / W * 100}%`);
     ropeBtn.style.setProperty("--rope-y", `${hangNodes[4]!.y / H * 100}%`);
-    gripBtn.style.setProperty("--grip-x", `${tailNodes[5]!.x / W * 100}%`);
-    gripBtn.style.setProperty("--grip-y", `${tailNodes[5]!.y / H * 100}%`);
 
-    if (view.stage >= 3 && bucketBailY > 0 && bucketBailY < H) {
+    if (!isIdle && view.stage >= 3 && bucketBailY > 0 && bucketBailY < H) {
       ropeCtx.save();
       ropeCtx.fillStyle = isMorning ? "#856d4c" : "#4b5563";
       ropeCtx.strokeStyle = isMorning ? "#281e14" : "#12171e";
@@ -1085,6 +1113,7 @@ export function openWellPuzzle(
     cancelAnimationFrame(rafId);
     document.removeEventListener("keydown", onKeyDown);
     delete shell.dataset.wellStage;
+    delete shell.dataset.wellInteracted;
     stage.remove();
   }
 
@@ -1100,12 +1129,13 @@ export function openWellPuzzle(
   function onKeyDown(event: KeyboardEvent): void {
     if (closed || document.querySelector("dialog[open]") || shell.dataset.view !== "story") return;
     if (event.key === "Escape") {
-      event.preventDefault();
       if (inspectBucket) {
+        event.preventDefault();
         inspectBucket = false;
         renderInspectOverlay();
         bucketBtn.focus({ preventScroll: true });
-      } else {
+      } else if (!isInline) {
+        event.preventDefault();
         finishClose();
       }
     }
@@ -1121,7 +1151,9 @@ export function openWellPuzzle(
   }
   renderUI();
   rafId = requestAnimationFrame(drawSceneEffects);
-  stage.querySelector<HTMLElement>("#well-puzzle-title")!.focus({ preventScroll: true });
+  if (!isInline) {
+    stage.querySelector<HTMLElement>("#well-puzzle-title")!.focus({ preventScroll: true });
+  }
 
   return { destroy: teardown };
 }
