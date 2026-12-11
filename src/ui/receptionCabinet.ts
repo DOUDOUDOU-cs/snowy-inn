@@ -2,6 +2,22 @@ import "./receptionCabinet.css";
 
 export interface CabinetStageHandle { destroy: () => void; }
 export interface DrawerStageHandle { destroy: () => void; }
+export interface BehindDeskStageHandle { destroy: () => void; }
+
+interface BehindDeskOptions {
+  time: "night" | "morning";
+  canOpenRegistry: boolean;
+  canSearchDrawer: boolean;
+  alreadyHasLedger: boolean;
+  canInspectCabinet: boolean;
+  alreadyHasPhoto: boolean;
+  canSitBehindDesk: boolean;
+  onOpenRegistry: () => void;
+  onOpenDrawer: () => void;
+  onOpenCabinet: () => void;
+  onSitBehindDesk: () => void;
+  onClose: () => void;
+}
 
 interface CabinetOptions {
   hasBronzeKey: boolean;
@@ -16,9 +32,9 @@ interface DrawerOptions {
   onClose: () => void;
 }
 
-function mountReceptionStage(shell: HTMLElement, frame: HTMLElement, kind: "cabinet" | "drawer", onClose: () => void) {
+function mountReceptionStage(shell: HTMLElement, frame: HTMLElement, kind: "cabinet" | "drawer" | "behind-desk", onClose: () => void) {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const datasetKey = kind === "cabinet" ? "cabinetStage" : "drawerStage";
+  const datasetKey = kind === "cabinet" ? "cabinetStage" : kind === "drawer" ? "drawerStage" : "behindDeskStage";
   const previousFocus = document.activeElement;
   const hud = shell.querySelector<HTMLElement>(".scene-hud")!;
   const hudWasInert = hud.inert;
@@ -28,8 +44,8 @@ function mountReceptionStage(shell: HTMLElement, frame: HTMLElement, kind: "cabi
   stage.className = `reception-stage rc-${kind}`;
   stage.setAttribute("role", "dialog");
   stage.setAttribute("aria-modal", "true");
-  stage.setAttribute("aria-label", kind === "cabinet" ? "前台的旧橡木锁柜" : "前台的旧橡木抽屉");
-  const backLabel = kind === "cabinet" ? "退回前台" : "合上抽屉";
+  stage.setAttribute("aria-label", kind === "cabinet" ? "前台的旧橡木锁柜" : kind === "drawer" ? "前台的旧橡木抽屉" : "旅馆前台柜台后");
+  const backLabel = kind === "cabinet" ? "退回柜台后" : kind === "drawer" ? "合上抽屉" : "退回大厅";
   stage.innerHTML = `
     <div class="rc-contents"></div>
     <p class="rc-whisper" role="status" aria-live="polite"></p>
@@ -276,5 +292,45 @@ export function openReceptionDrawer(shell: HTMLElement, frame: HTMLElement, opti
   }
   ledger.addEventListener("click", () => { destroy(); options.onTakeLedger(); }, { signal });
   papers[0]!.focus({ preventScroll: true });
+  return { destroy };
+}
+
+export function openReceptionBehindDesk(shell: HTMLElement, frame: HTMLElement, options: BehindDeskOptions): BehindDeskStageHandle {
+  const { content, status, back, signal, destroy } = mountReceptionStage(shell, frame, "behind-desk", options.onClose);
+  const bgSrc = options.time === "morning" ? "/ui/behind-desk-morning.webp" : "/ui/behind-desk-night.webp";
+  content.innerHTML = `
+    <img class="rc-bg" src="${bgSrc}" alt="站在空荡的旅馆前台柜台后，台面摊着登记簿，内侧可见木抽屉、下方锁柜与一旁空椅。" draggable="false" />
+    <button class="rc-bd-spot rc-bd-registry" type="button" ${options.canOpenRegistry ? "" : "hidden"} aria-label="翻看台面上的登记簿">
+      <span class="rc-bd-label">摊开的登记簿</span>
+    </button>
+    <button class="rc-bd-spot rc-bd-drawer" type="button" ${options.canSearchDrawer || options.alreadyHasLedger ? "" : "hidden"} aria-label="${options.alreadyHasLedger ? "查看已翻过的木抽屉" : "拉开台面内侧的木抽屉"}">
+      <span class="rc-bd-label">${options.alreadyHasLedger ? "空木抽屉" : "微掩的木抽屉"}</span>
+    </button>
+    <button class="rc-bd-spot rc-bd-cabinet" type="button" ${options.canInspectCabinet ? "" : "hidden"} aria-label="${options.alreadyHasPhoto ? "查看敞开的木柜" : "查看抽屉下方的带锁木柜"}">
+      <span class="rc-bd-label">${options.alreadyHasPhoto ? "敞开的木柜" : "带铜锁的木柜"}</span>
+    </button>
+    <button class="rc-bd-spot rc-bd-chair" type="button" ${options.canSitBehindDesk ? "" : "hidden"} aria-label="走近柜台后的空木椅">
+      <span class="rc-bd-label">柜台后的空椅</span>
+    </button>`;
+  const registryBtn = content.querySelector<HTMLButtonElement>(".rc-bd-registry")!;
+  const drawerBtn = content.querySelector<HTMLButtonElement>(".rc-bd-drawer")!;
+  const cabinetBtn = content.querySelector<HTMLButtonElement>(".rc-bd-cabinet")!;
+  const chairBtn = content.querySelector<HTMLButtonElement>(".rc-bd-chair")!;
+  status.textContent = options.canSitBehindDesk
+    ? "柜台后空着。登记簿、抽屉和那把木椅各自留在原位，像是在等你站回这里。"
+    : "你绕到了空无一人的柜台后。台面摊着登记簿，内侧木板下还留着抽屉与一道带锁的小柜。";
+
+  registryBtn.addEventListener("click", () => { destroy(); options.onOpenRegistry(); }, { signal });
+  drawerBtn.addEventListener("click", () => {
+    if (options.alreadyHasLedger || !options.canSearchDrawer) {
+      status.textContent = "抽屉里只剩几张泛黄的旧收据，旧账本已经收进了行囊。";
+      return;
+    }
+    destroy();
+    options.onOpenDrawer();
+  }, { signal });
+  cabinetBtn.addEventListener("click", () => { destroy(); options.onOpenCabinet(); }, { signal });
+  chairBtn.addEventListener("click", () => { destroy(); options.onSitBehindDesk(); }, { signal });
+  (options.canOpenRegistry ? registryBtn : back).focus({ preventScroll: true });
   return { destroy };
 }

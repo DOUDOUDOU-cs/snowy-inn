@@ -1,14 +1,15 @@
 .game-shell[data-cabinet-stage] { --rc-anchor: 30% 75%; }
 .game-shell[data-drawer-stage] { --rc-anchor: 30% 63%; }
-.game-shell:is([data-cabinet-stage], [data-drawer-stage]) .scene-frame { overflow: hidden; }
-.game-shell:is([data-cabinet-stage], [data-drawer-stage]) :is(.scene-hotspots, .scene-text, .scene-edges, .scene-hud) { display: none !important; }
-.game-shell:is([data-cabinet-stage], [data-drawer-stage]) .scene-art-image { transform-origin: var(--rc-anchor); }
-.game-shell:is([data-cabinet-stage="entering"], [data-drawer-stage="entering"]) .scene-art-image { animation: rc-room-in 580ms cubic-bezier(.22, .61, .36, 1) forwards; }
-.game-shell:is([data-cabinet-stage="active"], [data-drawer-stage="active"]) .scene-art-image { transform: scale(1.9); filter: blur(1.4px) brightness(.9); }
-.game-shell:is([data-cabinet-stage="leaving"], [data-drawer-stage="leaving"]) .scene-art-image { animation: rc-room-out 380ms cubic-bezier(.22, .61, .36, 1) forwards; }
+.game-shell[data-behind-desk-stage] { --rc-anchor: 25% 58%; }
+.game-shell:is([data-cabinet-stage], [data-drawer-stage], [data-behind-desk-stage]) .scene-frame { overflow: hidden; }
+.game-shell:is([data-cabinet-stage], [data-drawer-stage], [data-behind-desk-stage]) :is(.scene-hotspots, .scene-text, .scene-edges, .scene-hud) { display: none !important; }
+.game-shell:is([data-cabinet-stage], [data-drawer-stage], [data-behind-desk-stage]) .scene-art-image { transform-origin: var(--rc-anchor); }
+.game-shell:is([data-cabinet-stage="entering"], [data-drawer-stage="entering"], [data-behind-desk-stage="entering"]) .scene-art-image { animation: rc-room-in 580ms cubic-bezier(.22, .61, .36, 1) forwards; }
+.game-shell:is([data-cabinet-stage="active"], [data-drawer-stage="active"], [data-behind-desk-stage="active"]) .scene-art-image { transform: scale(1.9); filter: blur(1.4px) brightness(.9); }
+.game-shell:is([data-cabinet-stage="leaving"], [data-drawer-stage="leaving"], [data-behind-desk-stage="leaving"]) .scene-art-image { animation: rc-room-out 380ms cubic-bezier(.22, .61, .36, 1) forwards; }
 .reception-stage { position: absolute; inset: 0; z-index: 5; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none; }
-.game-shell:is([data-cabinet-stage="entering"], [data-drawer-stage="entering"]) .reception-stage { animation: rc-stage-in 580ms cubic-bezier(.22, .61, .36, 1) both; }
-.game-shell:is([data-cabinet-stage="leaving"], [data-drawer-stage="leaving"]) .reception-stage { animation: rc-stage-out 380ms cubic-bezier(.22, .61, .36, 1) forwards; pointer-events: none; }
+.game-shell:is([data-cabinet-stage="entering"], [data-drawer-stage="entering"], [data-behind-desk-stage="entering"]) .reception-stage { animation: rc-stage-in 580ms cubic-bezier(.22, .61, .36, 1) both; }
+.game-shell:is([data-cabinet-stage="leaving"], [data-drawer-stage="leaving"], [data-behind-desk-stage="leaving"]) .reception-stage { animation: rc-stage-out 380ms cubic-bezier(.22, .61, .36, 1) forwards; pointer-events: none; }
 .rc-contents, .rc-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rc-bg { object-fit: cover; pointer-events: none; }
 .rc-open-bg { opacity: 0; transition: opacity 480ms ease; }
@@ -46,6 +47,18 @@
 .rc-paper-left.is-moved { left: 5%; top: 31%; transform: rotate(-27deg); }
 .rc-paper-right.is-moved { left: 74%; top: 27%; transform: rotate(24deg); }
 .rc-paper.is-moved { pointer-events: none; }
+
+/* Behind-the-counter unified inspection hotspots (calibrated against GPT behind-desk art) */
+.rc-bd-spot { position: absolute; translate: -50% -50%; padding: 0; border: 0; border-radius: 42%; background: none; cursor: pointer; z-index: 4; }
+.rc-bd-spot::before { content: ""; position: absolute; inset: -4%; border-radius: 42%; opacity: 0; pointer-events: none; mix-blend-mode: screen; background: radial-gradient(closest-side, #ffdfa882, #ffd6942e 56%, transparent); transition: opacity 220ms ease; }
+.rc-bd-spot:hover::before, .rc-bd-spot:focus-visible::before { opacity: 1; }
+.rc-bd-spot:focus-visible { outline: none; }
+.rc-bd-label { position: absolute; left: 50%; bottom: calc(100% + 4px); translate: -50% 4px; white-space: nowrap; pointer-events: none; opacity: 0; color: #fff6e4; font-family: var(--narration-font); font-size: 15px; letter-spacing: .12em; text-shadow: 0 1px 2px #000, 0 0 8px #000, 0 0 18px #000; transition: opacity 200ms ease, translate 200ms ease; }
+.rc-bd-spot:hover .rc-bd-label, .rc-bd-spot:focus-visible .rc-bd-label { opacity: 1; translate: -50% 0; }
+.rc-bd-registry { left: 36.5%; top: 37.5%; width: 34%; height: 17%; }
+.rc-bd-drawer { left: 44%; top: 55.5%; width: 35%; height: 11%; }
+.rc-bd-cabinet { left: 44%; top: 77%; width: 34%; height: 30%; }
+.rc-bd-chair { left: 82.5%; top: 67%; width: 29%; height: 64%; }
 @keyframes rc-room-in { from { transform: scale(1); filter: blur(0) brightness(1); } to { transform: scale(1.9); filter: blur(1.4px) brightness(.9); } }
 @keyframes rc-room-out { from { transform: scale(1.9); filter: blur(1.4px) brightness(.9); } to { transform: scale(1); filter: blur(0) brightness(1); } }
 @keyframes rc-stage-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }

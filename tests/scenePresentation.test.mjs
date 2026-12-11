@@ -295,3 +295,18 @@ test('积水通道与圆形孔洞均为画中直接点击的独立场景，跳�
   const jumpGroup = actionGroup(drain, 'jump');
   assert.ok(jumpGroup?.anchor, '圆形孔洞独立场景中跳入洞口应直接绑定画中漩涡石洞热区');
 });
+
+test('前台空柜台时不再在大厅剧透抽屉和锁柜，统一收敛为“站到柜台后看看”入口', () => {
+  const afterBreakfast = follow(
+    createGame(),
+    'approach', 'enter', 'start-check-in', 'finish-check-in', 'go-room', 'back-room', 'lie-down', 'sleep',
+    'leave-room', 'go-reception', 'breakfast-offer', 'decline-breakfast', 'back-reception',
+  );
+  const frame = present(afterBreakfast);
+  assert.equal(frame.groups.some(group => group.id === 'desk-drawer' || group.id === 'desk-cabinet'), false, '大厅中不得直接露出抽屉/锁柜热区');
+  const counter = frame.groups.find(group => group.id === 'reception-counter');
+  assert.ok(counter, '空柜台应提供统一的“站到柜台后看看”热区');
+  assert.equal(counter.label, '站到柜台后看看');
+  const ids = counter.choices.map(choice => choice.id);
+  assert.ok(ids.includes('look-registry') && ids.includes('search-desk') && ids.includes('inspect-cabinet'));
+});

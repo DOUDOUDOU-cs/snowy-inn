@@ -10,7 +10,7 @@ import { normalizeLloydBoxDials } from "./game/lloydBox";
 import { mountRuinsRingStage, type RuinPryHandle, type RuinPrySnapshot } from "./ui/ruinsBeamsPuzzle";
 import { openWardrobeMirror, type WardrobeStageHandle } from "./ui/wardrobeMirror";
 import { openLloydBoxStage, type LloydBoxStageHandle } from "./ui/lloydBox";
-import { openReceptionCabinet, openReceptionDrawer, type CabinetStageHandle, type DrawerStageHandle } from "./ui/receptionCabinet";
+import { openReceptionBehindDesk, openReceptionCabinet, openReceptionDrawer, type BehindDeskStageHandle, type CabinetStageHandle, type DrawerStageHandle } from "./ui/receptionCabinet";
 import { openRegistryBook, type RegistryStageHandle } from "./ui/registryBook";
 import { BASEMENT_LANTERN_SCENES, mountBasementLantern, type BasementLanternHandle } from "./ui/basementLantern";
 import { mountSceneAtmosphere, type AtmosphereHandle } from "./ui/sceneAtmosphere";
@@ -55,7 +55,9 @@ let activeWardrobeStage: WardrobeStageHandle | null = null;
 let activeLloydStage: LloydBoxStageHandle | null = null;
 let activeCabinetStage: CabinetStageHandle | null = null;
 let activeDrawerStage: DrawerStageHandle | null = null;
+let activeBehindDeskStage: BehindDeskStageHandle | null = null;
 let activeRegistryStage: RegistryStageHandle | null = null;
+let returnToBehindDesk = false;
 let activeBasementLantern: BasementLanternHandle | null = null;
 let activeAtmosphere: AtmosphereHandle | null = null;
 let activeCrowdMotion: CrowdMotionHandle | null = null;
@@ -108,6 +110,8 @@ function beginView(view: "story" | "system" | "title"): number {
   activeCabinetStage = null;
   activeDrawerStage?.destroy();
   activeDrawerStage = null;
+  activeBehindDeskStage?.destroy();
+  activeBehindDeskStage = null;
   activeRegistryStage?.destroy();
   activeRegistryStage = null;
   activeBasementLantern?.destroy();
@@ -596,7 +600,7 @@ function renderStory(): void {
   }, { signal: trayEvents.signal });
   document.addEventListener("keydown", event => {
     if (event.key !== "Escape" || heldItem === null || document.querySelector("dialog[open], .scene-menu")
-      || activeRuinStage || (activeWellStage && shell.dataset.wellStage === "active") || activeWardrobeStage || activeLloydStage || activeCabinetStage || activeDrawerStage || activeRegistryStage) return;
+      || activeRuinStage || (activeWellStage && shell.dataset.wellStage === "active") || activeWardrobeStage || activeLloydStage || activeCabinetStage || activeDrawerStage || activeBehindDeskStage || activeRegistryStage) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     putDown();
@@ -686,16 +690,19 @@ function renderStory(): void {
           mondExodusDone: !!registryState.flags.mondExodusDone,
           fusion: registryState.fusion,
           onStartCheckIn: () => {
+            returnToBehindDesk = false;
             activeRegistryStage = null;
             commitRecords(recordChoice(records, "start-check-in"));
             renderStory();
           },
           onCheckout: () => {
+            returnToBehindDesk = false;
             activeRegistryStage = null;
             commitRecords(recordChoice(records, "write-checkout"));
             renderStory();
           },
           onFarewellCheckout: () => {
+            returnToBehindDesk = false;
             activeRegistryStage = null;
             commitRecords(recordChoice(records, "farewell-checkout"));
             renderStory();
@@ -862,6 +869,52 @@ function renderStory(): void {
       renderStory();
   };
 
+  const openBehindDeskHub = (triggerBtn?: HTMLButtonElement): void => {
+    if (acted || puzzleOpen || epoch !== viewEpoch || game !== snapshot) return;
+    puzzleOpen = true;
+    stage.closeMenu();
+    const fallbackBtn = triggerBtn ?? document.createElement("button");
+    const hasChoice = (id: string) => scene.choices.some(candidate => candidate.id === id);
+    activeBehindDeskStage = openReceptionBehindDesk(shell, frame!, {
+      time: snapshot.time,
+      canOpenRegistry: hasChoice("look-registry"),
+      canSearchDrawer: hasChoice("search-desk"),
+      alreadyHasLedger: snapshot.inventory.includes("oldLedger"),
+      canInspectCabinet: hasChoice("inspect-cabinet"),
+      alreadyHasPhoto: snapshot.inventory.includes("adultPhoto"),
+      canSitBehindDesk: hasChoice("approach-empty-desk"),
+      onOpenRegistry: () => {
+        activeBehindDeskStage = null;
+        puzzleOpen = false;
+        returnToBehindDesk = true;
+        onChoose("look-registry", fallbackBtn);
+      },
+      onOpenDrawer: () => {
+        activeBehindDeskStage = null;
+        puzzleOpen = false;
+        returnToBehindDesk = true;
+        onChoose("search-desk", fallbackBtn);
+      },
+      onOpenCabinet: () => {
+        activeBehindDeskStage = null;
+        puzzleOpen = false;
+        returnToBehindDesk = true;
+        onChoose("inspect-cabinet", fallbackBtn);
+      },
+      onSitBehindDesk: () => {
+        activeBehindDeskStage = null;
+        puzzleOpen = false;
+        returnToBehindDesk = false;
+        onChoose("approach-empty-desk", fallbackBtn);
+      },
+      onClose: () => {
+        activeBehindDeskStage = null;
+        puzzleOpen = false;
+        returnToBehindDesk = false;
+      },
+    });
+  };
+
   const readingKey = JSON.stringify([records.current?.id, snapshot.scene, scene.paragraphs]);
   const speaker = snapshot.scene === "wallVoice" || snapshot.scene === "wallVoiceReply" ? "wall"
     : snapshot.scene === "newGuest" ? "guest"
@@ -871,6 +924,13 @@ function renderStory(): void {
     art, mode: presentation.mode, groups: presentation.groups, transition,
     realm: MIRROR_REALM_SCENES.has(snapshot.scene) ? "mirror" : "real",
     title: scene.title, paragraphs: scene.paragraphs, lead, tail, onChoose,
+    onActivateGroup: (group, trigger) => {
+      if (group.id === "reception-counter") {
+        openBehindDeskHub(trigger);
+        return true;
+      }
+      return false;
+    },
     speaker,
     onSpeak: (who, pitchShift) => ambientAudio.playSpeechBlip(who, pitchShift),
     onUseItemOnGroup: (group, trigger) => {
@@ -882,7 +942,7 @@ function renderStory(): void {
       if (heldItem === "ring" && (group.id === "well" || groupHas("drop-ring", "well"))) {
         if (hasChoice("drop-ring")) choiceId = "drop-ring";
         else if (snapshot.scene === "entrance" && hasChoice("well")) choiceId = "well";
-      } else if (heldItem === "bronzeKey" && (group.id === "desk-cabinet" || groupHas("unlock-cabinet", "inspect-cabinet"))) {
+      } else if (heldItem === "bronzeKey" && (group.id === "desk-cabinet" || group.id === "reception-counter" || groupHas("unlock-cabinet", "inspect-cabinet"))) {
         if (snapshot.scene === "cabinet" && hasChoice("unlock-cabinet")) choiceId = "unlock-cabinet";
         else if (snapshot.scene === "reception" && hasChoice("inspect-cabinet")) choiceId = "inspect-cabinet";
       } else if (heldItem === "silverKey" && (group.id === "basement-door" || groupHas("unlock-basement", "basement-door"))) {
@@ -942,6 +1002,12 @@ function renderStory(): void {
       });
       if (snapshot.scene === "banquetTable") {
         activeBanquetTable = mountBanquetTableLayer(frame!);
+      }
+      if (snapshot.scene === "reception" && returnToBehindDesk) {
+        returnToBehindDesk = false;
+        if (presentation.groups.some(group => group.id === "reception-counter")) {
+          openBehindDeskHub();
+        }
       }
       if (["well", "ropeSlips", "ropeOnWindlass", "ropeWrapped", "ropeWoundOnce", "ropeWoundTwice", "ringDropped", "silverKey"].includes(snapshot.scene)) {
         const journeyId = records.current?.id;

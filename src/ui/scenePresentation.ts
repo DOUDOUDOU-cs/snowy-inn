@@ -281,6 +281,33 @@ export function presentationForScene(state: GameState, scene: Scene, art: SceneA
     }
     groups.push(current);
   }
+  // When behind-the-counter investigation is available at reception, unify registry, drawer, cabinet,
+  // and behind-desk seat into ONE natural invitation ("站到柜台后看看") instead of spoiling drawers/cabinets from across the lobby.
+  if (state.scene === "reception") {
+    const behindIds = new Set(["desk-drawer", "desk-cabinet", "behind-desk"]);
+    const mergeIds = new Set(["registry", "desk-drawer", "desk-cabinet", "behind-desk"]);
+    if (groups.some(item => behindIds.has(item.id))) {
+      const mergedChoices: Choice[] = [];
+      let insertAt = -1;
+      for (let index = groups.length - 1; index >= 0; index -= 1) {
+        const item = groups[index]!;
+        if (!mergeIds.has(item.id)) continue;
+        mergedChoices.unshift(...item.choices);
+        insertAt = index;
+        groups.splice(index, 1);
+      }
+      if (mergedChoices.length) {
+        groups.splice(Math.max(0, insertAt), 0, {
+          id: "reception-counter",
+          label: "站到柜台后看看",
+          kind: "object",
+          anchor: { x: 25, y: 58 },
+          area: { w: 28, h: 28 },
+          choices: mergedChoices,
+        });
+      }
+    }
+  }
   // New content remains reachable before its explicit object configuration is added.
   // Each fallback retains the authored action label instead of masquerading as a spatial hotspot.
   for (const [index, choice] of scene.choices.entries()) {

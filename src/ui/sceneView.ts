@@ -40,6 +40,7 @@ export interface ScenePresentOptions {
   /** Revealed with the options once the narration has been read (endings). */
   tail?: HTMLElement[];
   onChoose: (choiceId: string, trigger: HTMLButtonElement) => void;
+  onActivateGroup?: (group: SceneActionGroup, trigger: HTMLButtonElement) => boolean;
   onUseItemOnGroup?: (group: SceneActionGroup, trigger: HTMLButtonElement) => boolean;
   speaker?: "emily" | "wall" | "guest" | "edward" | "mond";
   onSpeak?: (speaker: "emily" | "wall" | "guest" | "edward" | "mond" | "narrator", pitchShift?: number) => void;
@@ -234,6 +235,7 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
 
   function activate(group: SceneActionGroup, trigger: HTMLButtonElement, at: { x: number; y: number }): void {
     if (current?.onUseItemOnGroup?.(group, trigger)) return;
+    if (current?.onActivateGroup?.(group, trigger)) return;
     // Touch has no hover preview, so a tap first shows what the object offers.
     if (group.choices.length === 1 && lastPointer !== "touch") choose(group.choices[0]!.id, trigger);
     else openMenu(group, trigger, at);
