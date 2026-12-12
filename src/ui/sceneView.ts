@@ -8,6 +8,15 @@ export type SceneTransition = "move" | "inspect" | "dialogue" | "return" | "endi
 export type SceneKeyIntent = "close-menu" | "toggle-text" | "restore-text" | "next" | "prev" | "choose" | "none";
 
 /**
+ * Pure visibility rule for the narration tail (choices / options / ending card).
+ * Gameplay choices & dialogue options stay visible from frame 0 so players never wait on narration;
+ * only endings hold their epilogue card until the final page finishes revealing.
+ */
+export function shouldRevealTail(mode: SceneMode, last: boolean, revealing: boolean): boolean {
+  return mode !== "ending" || (last && !revealing);
+}
+
+/**
  * Pure key decision. Hidden text is a viewing mode: only H (toggle) and Space/Enter (restore)
  * do anything, so invisible pager/options can never be advanced by keyboard.
  */
@@ -307,12 +316,6 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
     line = document.createElement("p");
     line.className = "scene-text-line";
     line.setAttribute("aria-live", "polite");
-    line.addEventListener("click", event => {
-      if (revealing || page < pages.length - 1) {
-        event.stopPropagation();
-        turn(1);
-      }
-    });
     pager = document.createElement("div");
     pager.className = "scene-text-pager";
     const back = document.createElement("button");
@@ -362,7 +365,7 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
     clearReveal();
     line.textContent = pages[page] ?? "";
     const last = page >= pages.length - 1;
-    tail.hidden = !last;
+    tail.hidden = !shouldRevealTail(current.mode, last, false);
     text.dataset.read = String(last);
     scheduleAutoPlay();
   }
@@ -385,7 +388,7 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
       line.classList.remove("is-entering");
       void line.offsetWidth;
       line.classList.add("is-entering");
-      tail.hidden = !last;
+      tail.hidden = !shouldRevealTail(current.mode, last, false);
       text.dataset.read = String(last);
       scheduleAutoPlay();
       return;
@@ -400,7 +403,7 @@ export function createSceneView(elements: { shell: HTMLElement; frame: HTMLEleme
     let proseCount = 0;
     revealing = true;
     line.textContent = "";
-    tail.hidden = true;
+    tail.hidden = !shouldRevealTail(active.mode, last, true);
     text.dataset.read = "false";
 
     function step(): void {

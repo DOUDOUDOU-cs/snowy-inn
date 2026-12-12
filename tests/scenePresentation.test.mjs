@@ -310,3 +310,35 @@ test('前台空柜台时不再在大厅剧透抽屉和锁柜，统一收敛为�
   const ids = counter.choices.map(choice => choice.id);
   assert.ok(ids.includes('look-registry') && ids.includes('search-desk') && ids.includes('inspect-cabinet'));
 });
+
+test('多物件细节场景支持直切相邻线索或直接离场，无需反复先退出房间', () => {
+  const base = createGame();
+  const morning = { ...base, time: 'morning', flags: { ...base.flags, checkedIn: true, firstNightSlept: true } };
+  // 宴会厅：看完长桌拖痕后可直接倾听回声，听完回声可直接切回长桌或去厨房侧门
+  const table = follow({ ...morning, scene: 'banquetHall' }, 'inspect-banquet-table');
+  assert.equal(table.scene, 'banquetTable');
+  assert.ok(actionGroup(table, 'listen-banquet'));
+  const echo = follow(table, 'listen-banquet');
+  assert.equal(echo.scene, 'banquetEcho');
+  assert.ok(actionGroup(echo, 'inspect-banquet-table')?.anchor);
+  assert.ok(actionGroup(echo, 'through-kitchen-side')?.anchor);
+
+  // 地下室血肉长廊：石柱、龙头、墙声回复间可直接互切，且不在特写画上误放房间热区
+  const pillar = follow({ ...morning, scene: 'fleshCorridor' }, 'inspect-pillar');
+  assert.equal(pillar.scene, 'brokenPillar');
+  assert.equal(actionGroup(pillar, 'inspect-tap')?.anchor, undefined);
+  const tap = follow(pillar, 'inspect-tap');
+  assert.equal(tap.scene, 'wallTap');
+  const voice = follow(tap, 'listen-wall');
+  assert.equal(voice.scene, 'wallVoice');
+  const reply = follow(voice, 'answer-wall-voice');
+  assert.equal(reply.scene, 'wallVoiceReply');
+  assert.ok(actionGroup(reply, 'inspect-pillar'));
+  assert.ok(actionGroup(reply, 'inspect-tap'));
+
+  // 镜中 201 账条与 202 取楔后可直接退出回长廊
+  const samTally = { ...morning, scene: 'mirrorSamTally', inventory: ['samTally'] };
+  assert.equal(follow(samTally, 'return-mirror-hallway').scene, 'mirrorHallway');
+  const lloydBoxWithWedge = { ...morning, scene: 'mirrorLloydBox', inventory: ['doorWedge'] };
+  assert.equal(follow(lloydBoxWithWedge, 'return-mirror-hallway').scene, 'mirrorHallway');
+});

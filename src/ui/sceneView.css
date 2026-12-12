@@ -393,8 +393,7 @@
 }
 .scene-text[data-slide="right"] { left: auto; right: 4%; translate: 0 0; }
 .scene-text-title { margin: 0 0 8px; font-size: calc(12px * var(--narration-scale, 1)); letter-spacing: .4em; opacity: .66; }
-.scene-text-line { margin: 0; font-size: calc(17px * var(--narration-scale, 1)); line-height: 1.95; }
-.scene-text[data-read="false"] .scene-text-line { pointer-events: auto; cursor: pointer; }
+.scene-text-line { margin: 0; font-size: calc(17px * var(--narration-scale, 1)); line-height: 1.95; pointer-events: none; }
 .scene-text-line.is-entering { animation: scene-rise 560ms ease-out; }
 .scene-text-pager { display: flex; justify-content: center; align-items: center; gap: 14px; margin-top: 6px; font-size: calc(12px * var(--narration-scale, 1)); opacity: .72; pointer-events: auto; }
 .scene-text-pager[hidden] { display: none; }

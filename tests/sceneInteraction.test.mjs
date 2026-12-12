@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { keyIntent, prepareSceneImage } from '../src/ui/sceneView.ts';
+import { keyIntent, prepareSceneImage, shouldRevealTail } from '../src/ui/sceneView.ts';
 
 const fakeImage = behavior => class {
   decoding = 'async';
@@ -55,4 +55,17 @@ test('场景图加载的成功、失败、解码失败、中止与超时都走�
 
   const timedOut = await prepareSceneImage('/slow.webp', new AbortController().signal, () => new (fakeImage('slow'))(), 15);
   assert.equal(timedOut, undefined);
+});
+
+test('非结局场景的选项从首帧立即可见且不阻塞于旁白逐字或分页，仅结局卡片等尾页播完', () => {
+  for (const mode of ['environment', 'detail', 'dialogue', 'decision']) {
+    assert.equal(shouldRevealTail(mode, false, true), true, `${mode} 首页打字中也应立即显示选项`);
+    assert.equal(shouldRevealTail(mode, false, false), true, `${mode} 首页播完也应保持显示选项`);
+    assert.equal(shouldRevealTail(mode, true, true), true, `${mode} 末页打字中也应立即显示选项`);
+    assert.equal(shouldRevealTail(mode, true, false), true, `${mode} 末页播完保持显示选项`);
+  }
+  assert.equal(shouldRevealTail('ending', false, true), false);
+  assert.equal(shouldRevealTail('ending', false, false), false);
+  assert.equal(shouldRevealTail('ending', true, true), false);
+  assert.equal(shouldRevealTail('ending', true, false), true);
 });

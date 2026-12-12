@@ -17,8 +17,9 @@ import { mountSceneAtmosphere, type AtmosphereHandle } from "./ui/sceneAtmospher
 import { mountMirrorCrowdMotion, type CrowdMotionHandle } from "./ui/mirrorCrowdMotion";
 import { mountSceneSensory, type SensoryHandle } from "./ui/sceneSensory";
 import { mountBanquetTableLayer, type BanquetTableHandle } from "./ui/banquetTable";
-import { createAmbientAudio, type AudioZone } from "./ui/ambientAudio";
-import { artForScene, MIRROR_REALM_SCENES, type SceneTone } from "./ui/sceneArt";
+import { createAmbientAudio } from "./ui/ambientAudio";
+import { audioProfileForScene } from "./ui/sceneAudio";
+import { artForScene, MIRROR_REALM_SCENES } from "./ui/sceneArt";
 import { presentationForScene } from "./ui/scenePresentation";
 import { createSceneView, type SceneTransition } from "./ui/sceneView";
 import { itemArt } from "./ui/itemArt";
@@ -156,16 +157,6 @@ function updateScenery(state: GameState | null): void {
   shell.dataset.realm = state && MIRROR_REALM_SCENES.has(state.scene) ? "mirror" : "real";
   // Story views swap the picture themselves once it has loaded.
   if (shell.dataset.view !== "story") stage.setStill(art);
-}
-
-function audioZoneFor(state: GameState, tone: SceneTone): AudioZone {
-  if (["underwater", "underwaterRescue", "drownedEnding"].includes(state.scene)) return "underwater";
-  if (BASEMENT_LANTERN_SCENES.has(state.scene)) return "basement";
-  if (MIRROR_REALM_SCENES.has(state.scene)) return "mirror";
-  if (tone === "frost") return "wind";
-  if (tone === "ember") return "kitchen";
-  if (tone === "stone") return "corridor";
-  return "hearth";
 }
 
 const FONT_SCALE_KEY = "snowy-inn-font-scale";
@@ -354,10 +345,9 @@ function renderStory(): void {
   updateScenery(snapshot);
   const scene = getScene(snapshot);
   const art = artForScene(snapshot);
-  const nightChop = snapshot.time === "night" && !snapshot.flags.firstNightSlept
-    && ["guestRoom", "nightNoise", "hallway", "neighborDoor", "neighborRoom", "groundHall", "nightKitchen", "nightKitchenTalk"].includes(snapshot.scene);
-  ambientAudio.setZone(audioZoneFor(snapshot, art.tone), { nightChop });
-  ambientAudio.setMusicMood(scene.ending ? "ending" : MIRROR_REALM_SCENES.has(snapshot.scene) ? "mirror" : "none");
+  const audioProfile = audioProfileForScene(snapshot, art.tone, Boolean(scene.ending));
+  ambientAudio.setZone(audioProfile.zone, { nightChop: audioProfile.nightChop });
+  ambientAudio.setMusicMood(audioProfile.musicMood);
   const presentation = presentationForScene(snapshot, scene, art);
   const previous = lastPresentation;
   const transition: SceneTransition = scene.ending ? "ending" : previous?.space !== presentation.space ? "move"

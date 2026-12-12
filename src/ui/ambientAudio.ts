@@ -1,5 +1,5 @@
-export type AudioZone = "silent" | "wind" | "hearth" | "corridor" | "kitchen" | "basement" | "underwater" | "mirror";
-export type MusicMood = "none" | "title" | "mirror" | "ending";
+export type AudioZone = "silent" | "wind" | "hearth" | "corridor" | "kitchen" | "banquet" | "mirror-banquet" | "basement" | "underwater" | "mirror";
+export type MusicMood = "none" | "title" | "mirror" | "banquet-ghost" | "banquet-feast" | "ending";
 export type SfxKind = "step" | "page" | "item" | "sip" | "drip";
 export type SpeechSpeaker = "emily" | "wall" | "guest" | "edward" | "mond" | "narrator";
 
@@ -183,11 +183,11 @@ export function createAmbientAudio(): AmbientAudioController {
     const bed = { gain, sources: [] as AudioScheduledSourceNode[], nodes: [] as AudioNode[], timer: 0 };
     active = bed;
     let distantHall: AudioNode = gain;
-    if (zone === "mirror") {
+    if (zone === "mirror" || zone === "banquet" || zone === "mirror-banquet") {
       const lowpass = audio.createBiquadFilter();
       lowpass.type = "lowpass";
-      lowpass.frequency.value = 950;
-      lowpass.Q.value = .4;
+      lowpass.frequency.value = zone === "mirror-banquet" ? 1850 : zone === "banquet" ? 780 : 950;
+      lowpass.Q.value = zone === "banquet" ? .75 : .45;
       lowpass.connect(gain);
       bed.nodes.push(lowpass);
       distantHall = lowpass;
@@ -252,6 +252,21 @@ export function createAmbientAudio(): AmbientAudioController {
         noise("bandpass", 1600, .045, false, true, 1.1);
         hum(68, .03);
         break;
+      case "banquet":
+        // 空旷蒙灰的旧宴会厅：高挑梁下的回荡空气感与窗缝微风
+        noise("bandpass", 185, .24, true, false, .9);
+        noise("lowpass", 230, .18);
+        hum(62, .036);
+        hum(124, .012);
+        break;
+      case "mirror-banquet":
+        // 镜中喧腾婚宴厅：暖炉、厅内低沉人声暖意与杯盏回响
+        noise("lowpass", 410, .34);
+        noise("bandpass", 520, .09, true, false, 1.3);
+        noise("bandpass", 920, .038, true, false, 1.6);
+        hum(74, .034);
+        hum(148, .016);
+        break;
       case "basement":
         noise("lowpass", 210, .36);
         hum(52, .062);
@@ -272,15 +287,18 @@ export function createAmbientAudio(): AmbientAudioController {
 
     const chopping = nightChop && ["hearth", "corridor", "kitchen"].includes(zone);
     const drops = zone === "basement";
-    const fire = zone === "hearth" || zone === "kitchen" || zone === "mirror";
+    const fire = zone === "hearth" || zone === "kitchen" || zone === "mirror" || zone === "mirror-banquet";
     const creak = zone === "corridor";
-    const mirrorChime = zone === "mirror";
+    const mirrorChime = zone === "mirror" || zone === "mirror-banquet";
+    const banquetGhostEcho = zone === "banquet";
     const nearChop = zone === "kitchen";
-    if (!chopping && !drops && !fire && !creak && !mirrorChime) return;
+    if (!chopping && !drops && !fire && !creak && !mirrorChime && !banquetGhostEcho) return;
     function scheduleDetail(): void {
       const interval = chopping
         ? (nearChop ? 1050 + Math.random() * 650 : 2100 + Math.random() * 1400)
+        : zone === "mirror-banquet" ? 1150 + Math.random() * 1400
         : mirrorChime ? 1600 + Math.random() * 2100
+        : banquetGhostEcho ? 3400 + Math.random() * 3400
         : fire ? 950 + Math.random() * 1700
         : drops ? 1500 + Math.random() * 2200
         : 3200 + Math.random() * 3600;
@@ -300,12 +318,23 @@ export function createAmbientAudio(): AmbientAudioController {
               noisePulse(gain, 1300 + Math.random() * 1500, .045, mirrorChime ? .09 : .14, 0, 1.8);
               if (Math.random() > .45) noisePulse(gain, 2100 + Math.random() * 1100, .032, mirrorChime ? .065 : .1, .06, 2.2);
             }
-            if (mirrorChime && Math.random() > .45) {
-              // 远厅微弱杯盏声与高拱回响
-              const clink = 1650 + Math.random() * 520;
-              tonePulse(distantHall, clink, .16, .055, 0, .96);
-              tonePulse(distantHall, clink * 1.18, .22, .028, .08, .92);
-              tonePulse(distantHall, 118 + Math.random() * 18, .5, .025, .2, .86, "triangle");
+            if (mirrorChime && Math.random() > (zone === "mirror-banquet" ? .28 : .45)) {
+              // 婚宴杯盏声与高拱回响（镜中宴会厅更近更活跃）
+              const loud = zone === "mirror-banquet";
+              const clink = 1600 + Math.random() * 620;
+              tonePulse(distantHall, clink, .16, loud ? .078 : .055, 0, .96);
+              tonePulse(distantHall, clink * 1.18, .22, loud ? .042 : .028, .08, .92);
+              tonePulse(distantHall, 118 + Math.random() * 18, .5, loud ? .034 : .025, .2, .86, "triangle");
+            }
+            if (banquetGhostEcho && Math.random() > .42) {
+              // 空宴会厅中极轻的残响：像是记忆里的碰杯或椅脚轻擦木地板
+              if (Math.random() > .48) {
+                const clink = 1480 + Math.random() * 380;
+                tonePulse(distantHall, clink, .24, .038, 0, .94);
+                tonePulse(distantHall, clink * 1.12, .32, .018, .24, .9);
+              } else {
+                tonePulse(distantHall, 128 + Math.random() * 22, .42, .036, 0, .72, "triangle");
+              }
             }
             if (creak && Math.random() > .55) {
               tonePulse(gain, 148 + Math.random() * 24, .34, .09, 0, .68, "triangle");
@@ -337,17 +366,31 @@ export function createAmbientAudio(): AmbientAudioController {
     const gain = audio.createGain();
     const filter = audio.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.value = musicMood === "mirror" ? 1450 : musicMood === "ending" ? 2100 : 2450;
-    filter.Q.value = .6;
+    filter.frequency.value = musicMood === "banquet-ghost" ? 1350
+      : musicMood === "mirror" ? 1450
+      : musicMood === "banquet-feast" ? 3200
+      : musicMood === "ending" ? 2100 : 2450;
+    filter.Q.value = musicMood === "banquet-ghost" ? .85 : .6;
+    const targetGain = musicMood === "banquet-feast" ? .31
+      : musicMood === "banquet-ghost" ? .25
+      : musicMood === "mirror" ? .22 : .28;
     gain.gain.setValueAtTime(.0001, now);
-    gain.gain.linearRampToValueAtTime(musicMood === "mirror" ? .22 : .28, now + 1.2);
+    gain.gain.linearRampToValueAtTime(targetGain, now + 1.2);
     filter.connect(gain).connect(master);
 
     const track = { gain, filter, timer: 0, step: 0 };
     activeMusic = track;
 
-    // 1860s antique Swiss music-box tine + soft muted cello pad (100% offline procedural synthesis)
-    const motifs: Record<Exclude<MusicMood, "none">, { notes: readonly (number | 0)[]; bass: readonly (number | 0)[]; beatMs: number }> = {
+    // 1860s antique Swiss music-box tine + chamber strings (100% offline procedural synthesis)
+    interface MusicScore {
+      notes: readonly (number | 0)[];
+      bass: readonly (number | 0)[];
+      waltzChords?: readonly (readonly number[] | null)[];
+      violin?: readonly (number | 0)[];
+      ghostEcho?: boolean;
+      beatMs: number;
+    }
+    const motifs: Record<Exclude<MusicMood, "none">, MusicScore> = {
       // D minor winter solitude
       title: {
         notes: [587.33, 0, 440.0, 698.46, 659.25, 0, 587.33, 523.25, 440.0, 0, 0, 0],
@@ -360,6 +403,33 @@ export function createAmbientAudio(): AmbientAudioController {
         bass: [220.0, 0, 0, 174.61, 0, 0, 196.0, 0, 0, 220.0, 0, 0],
         beatMs: 760,
       },
+      // Real-world abandoned banquet hall: slow, half-remembered cavernous echo of the same wedding waltz
+      "banquet-ghost": {
+        notes: [440.0, 0, 523.25, 659.25, 0, 0, 587.33, 523.25, 0, 493.88, 0, 0, 440.0, 0, 392.0, 329.63, 0, 0],
+        bass: [110.0, 0, 0, 0, 0, 0, 87.31, 0, 0, 98.0, 0, 0, 110.0, 0, 0, 82.41, 0, 0],
+        ghostEcho: true,
+        beatMs: 960,
+      },
+      // Living 1682 mirror wedding feast: warm unmuffled 3/4 chamber waltz with fiddle + oom-pah-pah accompaniment
+      "banquet-feast": {
+        notes: [440.0, 523.25, 659.25, 587.33, 523.25, 493.88, 440.0, 392.0, 329.63, 440.0, 523.25, 493.88,
+          440.0, 523.25, 659.25, 698.46, 659.25, 587.33, 523.25, 493.88, 440.0, 392.0, 440.0, 0],
+        violin: [440.0, 0, 659.25, 587.33, 0, 493.88, 440.0, 0, 329.63, 440.0, 0, 0,
+          440.0, 0, 659.25, 698.46, 0, 587.33, 523.25, 0, 440.0, 392.0, 440.0, 0],
+        bass: [220.0, 0, 0, 174.61, 0, 0, 196.0, 0, 0, 220.0, 0, 0,
+          220.0, 0, 0, 174.61, 0, 0, 164.81, 0, 0, 196.0, 220.0, 0],
+        waltzChords: [
+          null, [261.63, 329.63], [261.63, 329.63],
+          null, [220.0, 261.63], [220.0, 261.63],
+          null, [246.94, 293.66], [246.94, 293.66],
+          null, [261.63, 329.63], [246.94, 329.63],
+          null, [261.63, 329.63], [261.63, 329.63],
+          null, [220.0, 293.66], [220.0, 293.66],
+          null, [246.94, 329.63], [261.63, 329.63],
+          null, [246.94, 293.66], [261.63, 329.63],
+        ],
+        beatMs: 560,
+      },
       // Slow lingering resolution for endings
       ending: {
         notes: [587.33, 440.0, 698.46, 0, 659.25, 587.33, 739.99, 0, 0, 0],
@@ -369,8 +439,8 @@ export function createAmbientAudio(): AmbientAudioController {
     };
     const score = motifs[musicMood];
 
-    function pluckTine(freq: number): void {
-      const start = audio.currentTime + .02;
+    function pluckTine(freq: number, delay = 0, scale = 1): void {
+      const start = audio.currentTime + .02 + delay;
       const body = audio.createOscillator();
       const overtone = audio.createOscillator();
       const bodyGain = audio.createGain();
@@ -380,10 +450,10 @@ export function createAmbientAudio(): AmbientAudioController {
       overtone.type = "triangle";
       overtone.frequency.setValueAtTime(freq * 2.004, start);
       bodyGain.gain.setValueAtTime(.0001, start);
-      bodyGain.gain.linearRampToValueAtTime(.16, start + .012);
+      bodyGain.gain.linearRampToValueAtTime(.16 * scale, start + .012);
       bodyGain.gain.exponentialRampToValueAtTime(.0001, start + 2.4);
       overGain.gain.setValueAtTime(.0001, start);
-      overGain.gain.linearRampToValueAtTime(.038, start + .008);
+      overGain.gain.linearRampToValueAtTime(.038 * scale, start + .008);
       overGain.gain.exponentialRampToValueAtTime(.0001, start + .85);
       body.connect(bodyGain).connect(filter);
       overtone.connect(overGain).connect(filter);
@@ -394,7 +464,41 @@ export function createAmbientAudio(): AmbientAudioController {
       overtone.stop(start + .9);
     }
 
-    function bowCello(freq: number): void {
+    function bowViolin(freq: number, durSec: number): void {
+      const start = audio.currentTime + .03;
+      const bow = audio.createOscillator();
+      const bodyOsc = audio.createOscillator();
+      const vib = audio.createOscillator();
+      const vibDepth = audio.createGain();
+      const bodyFilter = audio.createBiquadFilter();
+      const env = audio.createGain();
+      bow.type = "sawtooth";
+      bow.frequency.setValueAtTime(freq, start);
+      bodyOsc.type = "triangle";
+      bodyOsc.frequency.setValueAtTime(freq, start);
+      vib.frequency.value = 5.4;
+      vibDepth.gain.value = freq * .0065;
+      vib.connect(vibDepth).connect(bow.frequency);
+      vibDepth.connect(bodyOsc.frequency);
+      bodyFilter.type = "bandpass";
+      bodyFilter.frequency.value = Math.min(1800, freq * 1.9);
+      bodyFilter.Q.value = 1.1;
+      env.gain.setValueAtTime(.0001, start);
+      env.gain.linearRampToValueAtTime(.068, start + .16);
+      env.gain.setValueAtTime(.056, start + Math.max(.2, durSec * .68));
+      env.gain.exponentialRampToValueAtTime(.0001, start + durSec);
+      bow.connect(bodyFilter).connect(env).connect(filter);
+      bodyOsc.connect(env);
+      bow.onended = () => { try { bow.disconnect(); bodyOsc.disconnect(); vib.disconnect(); vibDepth.disconnect(); bodyFilter.disconnect(); env.disconnect(); } catch {} };
+      bow.start(start);
+      bodyOsc.start(start);
+      vib.start(start);
+      bow.stop(start + durSec + .04);
+      bodyOsc.stop(start + durSec + .04);
+      vib.stop(start + durSec + .04);
+    }
+
+    function bowCello(freq: number, durSec = 4.4): void {
       const start = audio.currentTime + .04;
       const osc = audio.createOscillator();
       const fifth = audio.createOscillator();
@@ -404,15 +508,15 @@ export function createAmbientAudio(): AmbientAudioController {
       fifth.type = "sine";
       fifth.frequency.setValueAtTime(freq * 1.5, start);
       padGain.gain.setValueAtTime(.0001, start);
-      padGain.gain.linearRampToValueAtTime(.095, start + 1.1);
-      padGain.gain.exponentialRampToValueAtTime(.0001, start + 4.4);
+      padGain.gain.linearRampToValueAtTime(.095, start + Math.min(1.1, durSec * .26));
+      padGain.gain.exponentialRampToValueAtTime(.0001, start + durSec);
       osc.connect(padGain).connect(filter);
       fifth.connect(padGain);
       osc.onended = () => { try { osc.disconnect(); fifth.disconnect(); padGain.disconnect(); } catch {} };
       osc.start(start);
       fifth.start(start);
-      osc.stop(start + 4.5);
-      fifth.stop(start + 4.5);
+      osc.stop(start + durSec + .1);
+      fifth.stop(start + durSec + .1);
     }
 
     function scheduleBeat(): void {
@@ -421,8 +525,20 @@ export function createAmbientAudio(): AmbientAudioController {
         if (!muted && !document.hidden) {
           const note = score.notes[track.step % score.notes.length] ?? 0;
           const bass = score.bass[track.step % score.bass.length] ?? 0;
-          if (note > 0) pluckTine(note);
-          if (bass > 0) bowCello(bass);
+          if (note > 0) {
+            pluckTine(note, 0, score.ghostEcho ? .82 : 1);
+            if (score.ghostEcho) {
+              // 空厅深处滞后的微弱残响（略微偏低，营造久远记忆的空洞回音）
+              pluckTine(note * .995, .44, .34);
+            }
+          }
+          if (bass > 0) bowCello(bass, score.waltzChords ? 1.85 : 4.4);
+          const violinNote = score.violin?.[track.step % score.violin.length] ?? 0;
+          if (violinNote > 0) bowViolin(violinNote, (score.beatMs / 1000) * 1.9);
+          const chord = score.waltzChords?.[track.step % score.waltzChords.length];
+          if (chord) {
+            for (const tone of chord) pluckTine(tone, .01, .28);
+          }
         }
       } catch {}
       track.step += 1;
