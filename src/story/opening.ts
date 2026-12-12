@@ -869,8 +869,8 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     ],
   }),
   basementStairs: () => ({
-    location: "旅馆 · 地下室螺旋梯", title: "逼仄的石砌螺旋塔井",
-    paragraphs: ["你跨过门槛，挤进一条内径仅两米、双肩几乎擦壁的中世纪石砌螺旋塔井。粗凿不平的楔形石阶围绕中央圆石柱顺时针陡然盘旋向下，下面漆黑一片，根本望不见尽头。", "弧形石壁上的铁壁灯摇曳不定，每往下踏一步，空气里潮湿的酒香与地底寒意便更沉一分。"],
+    location: "旅馆 · 地下室螺旋梯", title: "湿冷的石砌螺旋塔井",
+    paragraphs: ["你跨过门槛，步入一座古旧而湿冷的中世纪石砌螺旋塔井。粗凿不平的楔形石阶围绕中央圆石柱盘旋上下：抬头仍可见一楼走廊半掩的厚木门与暖光，脚下石阶则顺着柱身盘入漆黑积水的地底。", "弧形石壁上的铁壁灯摇曳不定，每往下踏一步，空气里潮湿的酒香与地底寒意便更沉一分。"],
     choices: [{ id: "descend", text: "沿螺旋石阶盘旋向下", next: "basementShore" }, { id: "back-basement-door", text: "沿螺旋石阶回到一楼走廊", next: "groundHall" }],
   }),
   basementShore: state => ({
@@ -917,8 +917,8 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
     ],
   }),
   wallVoice: () => ({
-    location: "旅馆 · 地下室深处", title: "墙后断续的声音",
-    paragraphs: ["你避开滴水声，侧耳贴近混着木纹的石壁。几下轻微的敲击之后，话语从更深处挤出来。", "“……外面……雪停了吗？”", "你分不清声音是从墙里、楼上，还是沿着水道传来的。"],
+    location: "旅馆 · 地下室深处", title: "闭合处断续的声音",
+    paragraphs: ["你避开滴水声，俯身贴近尽头那道温热起伏的暗红血肉闭合处。几下闷沉轻微的敲击之后，话语从肉缝更深处挤出来。", "“……外面……雪停了吗？”", "你分不清声音是从肉壁后面、楼上，还是沿着整座旅馆传来的。"],
     choices: [
       { id: "answer-wall-voice", text: "告诉它，外面还在下雪", next: "wallVoiceReply" },
       { id: "back-flesh", text: "不作声，退回通道", next: "fleshCorridor" },
@@ -926,7 +926,7 @@ export const openingScenes: Record<SceneId, (state: GameState) => Scene> = {
   }),
   wallVoiceReply: () => ({
     location: "旅馆 · 地下室深处", title: "没有说完的话",
-    paragraphs: ["你说雪还没有停。石壁下传来三下慢而轻的敲击。", "“还是……门……”后半句话被水声盖住。", "你再问是谁，墙里只剩滴水。"],
+    paragraphs: ["你说雪还没有停。温热的血肉闭合处深处传来三下慢而轻的敲击。", "“还是……门……”后半句话被水声盖住。", "你再问是谁，肉缝里只剩潮冷薄雾与滴水。"],
     choices: [
       { id: "inspect-pillar", text: "转去查看倒塌的石柱", next: "brokenPillar", apply: current => ({ ...current, flags: { ...current.flags, pillarExamined: true } }) },
       { id: "inspect-tap", text: "转去查看墙上的龙头", next: "wallTap", apply: current => ({ ...current, flags: { ...current.flags, tapExamined: true } }) },

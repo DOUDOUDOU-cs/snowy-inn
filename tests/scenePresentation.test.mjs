@@ -220,7 +220,7 @@ test('未来新增未配置选择仍以作者原文独立可达，不能静默�
 
 test('全部环境探索使用各自物件或出口，特写与结局模式不生成不存在的通行', () => {
   const base = createGame();
-  for (const scene of ['forest', 'entrance', 'forestRoad', 'ruins', 'reception', 'guestRoom', 'hallway', 'neighborRoom', 'groundHall', 'nightKitchen', 'banquetHall', 'fleshCorridor']) {
+  for (const scene of ['forest', 'entrance', 'forestRoad', 'ruins', 'reception', 'guestRoom', 'hallway', 'neighborRoom', 'groundHall', 'nightKitchen', 'banquetHall', 'basementStairs', 'basementShore', 'floodedPassage', 'fleshCorridor']) {
     const state = { ...base, scene, forestSteps: 3, flags: { ...base.flags, checkedIn: true, firstNightSlept: true } };
     assert.ok(present(state).groups.some(group => group.anchor), `${scene} 缺少图内入口`);
     assert.ok(present(state).groups.every(group => group.edge === undefined), `${scene} 环境探索不应残留画外边缘按钮`);
