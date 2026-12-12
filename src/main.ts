@@ -12,6 +12,7 @@ import { openWardrobeMirror, type WardrobeStageHandle } from "./ui/wardrobeMirro
 import { openLloydBoxStage, type LloydBoxStageHandle } from "./ui/lloydBox";
 import { openReceptionBehindDesk, openReceptionCabinet, openReceptionDrawer, type BehindDeskStageHandle, type CabinetStageHandle, type DrawerStageHandle } from "./ui/receptionCabinet";
 import { openRegistryBook, type RegistryStageHandle } from "./ui/registryBook";
+import { loadJourneySignature, saveJourneySignature } from "./ui/inkSignature";
 import { BASEMENT_LANTERN_SCENES, mountBasementLantern, type BasementLanternHandle } from "./ui/basementLantern";
 import { mountSceneAtmosphere, type AtmosphereHandle } from "./ui/sceneAtmosphere";
 import { mountMirrorCrowdMotion, type CrowdMotionHandle } from "./ui/mirrorCrowdMotion";
@@ -667,22 +668,28 @@ function renderStory(): void {
         button.disabled = true;
         return;
       }
-      if (choice.id === "look-registry" || choice.id === "open-registry") {
-        ambientAudio.playSfx("page");
-        puzzleOpen = true;
-        stage.closeMenu();
-        commitRecords(recordChoice(records, choice.id));
+      const openRegisterOverlay = (checkInMode: boolean): void => {
         const registryState = game!;
+        const journeyId = records.current?.id;
         activeRegistryStage = openRegistryBook(shell, frame!, {
           day: registryState.day,
           checkedIn: registryState.flags.checkedIn,
+          checkInMode,
           checkoutHintSeen: registryState.flags.checkoutHintSeen,
           mondExodusDone: !!registryState.flags.mondExodusDone,
           fusion: registryState.fusion,
+          playerSignatureDataUrl: loadJourneySignature(journeyId, window.localStorage),
           onStartCheckIn: () => {
             returnToBehindDesk = false;
             activeRegistryStage = null;
             commitRecords(recordChoice(records, "start-check-in"));
+            openRegisterOverlay(true);
+          },
+          onFinishCheckIn: signatureDataUrl => {
+            returnToBehindDesk = false;
+            activeRegistryStage = null;
+            if (signatureDataUrl) saveJourneySignature(journeyId, signatureDataUrl, window.localStorage);
+            commitRecords(recordChoice(records, "finish-check-in"));
             renderStory();
           },
           onCheckout: () => {
@@ -699,12 +706,23 @@ function renderStory(): void {
           },
           onClose: () => {
             activeRegistryStage = null;
-            if (game?.scene === "registry" && getScene(game).choices.some(candidate => candidate.id === "back-reception")) {
+            if ((game?.scene === "registry" || game?.scene === "checkIn")
+              && getScene(game).choices.some(candidate => candidate.id === "back-reception")) {
               commitRecords(recordChoice(records, "back-reception"));
             }
             renderStory();
           },
         });
+      };
+
+      if (choice.id === "look-registry" || choice.id === "open-registry" || choice.id === "start-check-in" || choice.id === "finish-check-in") {
+        ambientAudio.playSfx("page");
+        puzzleOpen = true;
+        stage.closeMenu();
+        if (choice.id !== "finish-check-in") {
+          commitRecords(recordChoice(records, choice.id));
+        }
+        openRegisterOverlay(choice.id === "start-check-in" || choice.id === "finish-check-in");
         return;
       }
       if (choice.id === "search-desk" && !snapshot.inventory.includes("oldLedger")) {
