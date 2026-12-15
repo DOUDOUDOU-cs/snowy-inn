@@ -13,6 +13,10 @@ dist-ssr
 src-tauri/target
 release
 *.local
+__pycache__/
+*.pyc
+docs/spatial/verify_*.png
+场景图PNG原图备份/
 
 # Editor directories and files
 .vscode/*
